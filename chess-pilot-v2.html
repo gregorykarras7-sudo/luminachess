@@ -192,6 +192,7 @@
         }
         button:disabled { opacity: 0.4; cursor: not-allowed; }
     </style>
+    <link rel="manifest" href="manifest-pilot.webmanifest" />
 </head>
 <body class="p-3 sm:p-5">
     <div class="max-w-[1440px] mx-auto space-y-4">
@@ -2682,6 +2683,13 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
 } else {
     init();
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
 }
 </script>
 </body>
