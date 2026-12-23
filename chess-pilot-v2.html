@@ -1,0 +1,2688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Chess Pilot v2 — Interactive Chess Learning Studio</title>
+
+    <!-- Mobile Home Screen / PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Chess Pilot v2" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0f172a" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 55%, #020617 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            margin: 0;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        /* Board layout */
+        .board-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 720px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08);
+        }
+        #boardGrid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            width: 100%;
+            height: 100%;
+        }
+        .board-square {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.12s ease;
+        }
+        .sq-light { background-color: #d6c3a5; }
+        .sq-dark  { background-color: #8f6b47; }
+        .sq-last-move { box-shadow: inset 0 0 0 4px rgba(250, 204, 21, 0.55); }
+        .sq-selected  { box-shadow: inset 0 0 0 4px #38bdf8, inset 0 0 22px rgba(56, 189, 248, 0.45); }
+        .sq-check     { background-color: rgba(239, 68, 68, 0.72) !important; box-shadow: inset 0 0 24px #7f1d1d; }
+        .sq-study-origin { box-shadow: inset 0 0 0 4px #fbbf24, inset 0 0 24px rgba(251, 191, 36, 0.55); }
+        .sq-study-dest   { box-shadow: inset 0 0 0 4px #f59e0b, inset 0 0 26px rgba(245, 158, 11, 0.65); }
+
+        .study-target-ring {
+            position: absolute;
+            inset: 10%;
+            border-radius: 50%;
+            border: 4px solid #fde047;
+            box-shadow: 0 0 18px rgba(253, 224, 71, 0.85);
+            animation: pulseRing 1.3s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 15;
+        }
+        @keyframes pulseRing {
+            0%, 100% { transform: scale(0.92); opacity: 0.9; }
+            50%      { transform: scale(1.04); opacity: 0.45; }
+        }
+
+        /* Piece SVG sizing */
+        .chess-piece {
+            width: 88%;
+            height: 88%;
+            filter: drop-shadow(0 3px 4px rgba(0,0,0,0.42));
+            transition: transform 0.12s ease;
+            pointer-events: none;
+        }
+        .board-square:hover .chess-piece { transform: scale(1.04); }
+
+        /* Legal move indicators */
+        .all-legal-dot {
+            position: absolute;
+            width: 24%;
+            height: 24%;
+            border-radius: 50%;
+            background: var(--piece-color, #10b981);
+            opacity: 0.85;
+            box-shadow: 0 0 10px var(--piece-color, #10b981);
+            pointer-events: none;
+            z-index: 12;
+        }
+        .all-legal-capture {
+            position: absolute;
+            inset: 8%;
+            border-radius: 50%;
+            border: 4px solid var(--piece-color, #f59e0b);
+            box-shadow: 0 0 12px var(--piece-color-alpha, rgba(245,158,11,0.65));
+            pointer-events: none;
+            z-index: 12;
+        }
+        .selected-legal-dot {
+            position: absolute;
+            width: 30%;
+            height: 30%;
+            border-radius: 50%;
+            background: var(--piece-color, #34d399);
+            box-shadow: 0 0 16px var(--piece-color, #34d399), 0 0 0 3px rgba(255,255,255,0.85);
+            pointer-events: none;
+            z-index: 14;
+        }
+        .selected-legal-capture {
+            position: absolute;
+            inset: 5%;
+            border-radius: 50%;
+            border: 5px solid var(--piece-color, #34d399);
+            box-shadow: 0 0 16px var(--piece-color, #34d399);
+            pointer-events: none;
+            z-index: 14;
+        }
+        .dot-cluster {
+            position: absolute;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            max-width: 68%;
+            pointer-events: none;
+            z-index: 12;
+        }
+        .mini-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: var(--dot-c, #10b981);
+            box-shadow: 0 0 6px var(--dot-c, #10b981);
+            border: 1px solid rgba(255,255,255,0.7);
+        }
+
+        /* SVG overlay for arrows & piece lines */
+        #arrowOverlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 18;
+        }
+        .notation-badge {
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            font-size: 9px;
+            font-weight: 700;
+            color: rgba(15, 23, 42, 0.55);
+            pointer-events: none;
+            z-index: 8;
+        }
+        .voice-pulse {
+            animation: voicePulse 1.1s infinite;
+        }
+        @keyframes voicePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.65); }
+            50%      { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+        }
+        .speak-bars span {
+            display: inline-block;
+            width: 3px;
+            height: 12px;
+            border-radius: 2px;
+            background: #38bdf8;
+            animation: barBounce 0.7s ease-in-out infinite;
+        }
+        .speak-bars span:nth-child(2) { animation-delay: 0.15s; }
+        .speak-bars span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes barBounce {
+            0%, 100% { transform: scaleY(0.4); }
+            50%      { transform: scaleY(1.1); }
+        }
+        .legend-pill.active {
+            outline: 2px solid #fff;
+            background: rgba(255,255,255,0.16);
+        }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+    </style>
+</head>
+<body class="p-3 sm:p-5">
+    <div class="max-w-[1440px] mx-auto space-y-4">
+        <!-- Header -->
+        <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-slate-700/60 rounded-2xl px-5 py-3 shadow-xl">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg">♞</div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
+                        Chess Pilot v2
+                    </h1>
+                    <p class="text-xs text-slate-400">Every legal move lit up • 30 opening lines • 16 mate patterns • Voice &amp; Narrator</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div id="statusBadge" class="px-4 py-1.5 rounded-full text-sm font-bold bg-slate-800 border border-slate-600 text-emerald-300">
+                    White to move
+                </div>
+            </div>
+        </header>
+
+        <!-- Controls Toolbar -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-900/75 border border-slate-700/60 rounded-2xl px-4 py-2.5">
+            <button id="toggleAllLegal" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition">All Legal: ON</button>
+            <button id="togglePieceColors" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition">Piece Colors: ON</button>
+            <button id="togglePieceLines" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition">Piece Lines: ON</button>
+            <button id="toggleLearning" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Learning Mode: ON</button>
+            <button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button>
+            <button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button>
+            <select id="gameModeSelect" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-100">
+                <option value="human">Mode: Pass &amp; Play</option>
+                <option value="ai-easy">Mode: vs AI (Easy)</option>
+                <option value="ai-med">Mode: vs AI (Medium)</option>
+            </select>
+            <div class="ml-auto flex items-center gap-2">
+                <button id="btnFlip" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⇅ Flip</button>
+                <button id="btnReset" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-600 transition">↺ Reset</button>
+            </div>
+        </div>
+
+        <!-- Voice Status Pill -->
+        <div id="voiceStatusPill" class="hidden flex items-center justify-between gap-3 bg-rose-950/60 border border-rose-500/40 rounded-xl px-4 py-2 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 voice-pulse"></span>
+                <span id="voiceStatusText" class="text-rose-200 font-medium">Listening… say e.g. "e2 to e4", "knight to f3", "undo"</span>
+            </div>
+            <span id="voiceTranscript" class="text-amber-300 font-mono"></span>
+        </div>
+
+        <!-- Main Workspace Grid (8 / 4) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left: Board + Navigation + Legend -->
+            <div class="lg:col-span-8 space-y-3">
+                <div class="board-wrap">
+                    <div id="boardGrid"></div>
+                    <svg id="arrowOverlay" viewBox="0 0 800 800" preserveAspectRatio="none">
+                        <defs>
+                            <marker id="arrowGold" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
+                                <polygon points="0 0, 10 3.5, 0 7" fill="#fbbf24" />
+                            </marker>
+                        </defs>
+                    </svg>
+                </div>
+
+                <!-- History Navigation Bar -->
+                <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-900/80 border border-slate-700/60 rounded-2xl p-2.5">
+                    <button id="navStartBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition" title="Start">|&lt;</button>
+                    <button id="navBackBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition">&lt; Back</button>
+                    <span id="navPositionBadge" class="px-4 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono font-bold text-cyan-300">Live • 0/0</span>
+                    <button id="navForwardBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition">Next &gt;</button>
+                    <button id="navEndBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition" title="Latest">&gt;|</button>
+                </div>
+
+                <div id="historyReviewBanner" class="hidden text-center bg-amber-950/70 border border-amber-500/40 text-amber-200 rounded-xl px-4 py-2 text-xs font-semibold">
+                    <span id="historyReviewText">Reviewing earlier move</span>
+                </div>
+
+                <!-- Piece Color Legend / Filter -->
+                <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-900/70 border border-slate-700/50 rounded-2xl px-3 py-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Filter Piece:</span>
+                    <button data-filter="" class="legend-pill active px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700">All</button>
+                    <button data-filter="P" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#10b981"></span>Pawn</button>
+                    <button data-filter="N" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#a855f7"></span>Knight</button>
+                    <button data-filter="B" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#06b6d4"></span>Bishop</button>
+                    <button data-filter="R" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f59e0b"></span>Rook</button>
+                    <button data-filter="Q" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f43f5e"></span>Queen</button>
+                    <button data-filter="K" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#eab308"></span>King</button>
+                </div>
+            </div>
+
+            <!-- Right: Coach Narrator + Tabs (Openings / Mates / History) -->
+            <div class="lg:col-span-4 space-y-4">
+                <!-- Narrator Card -->
+                <div id="narratorCard" class="bg-slate-900/85 border border-sky-500/40 rounded-2xl p-4 shadow-lg space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sky-300 font-bold text-sm">🎙 Coach Narrator</span>
+                            <div id="speakBars" class="speak-bars hidden"><span></span><span></span><span></span></div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btnTTS" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Read Aloud: OFF</button>
+                            <button id="btnSpeakAgain" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-700 hover:bg-sky-600">Replay</button>
+                        </div>
+                    </div>
+                    <p id="narratorText" class="text-sm text-slate-200 leading-relaxed">
+                        Welcome to Chess Pilot v2! Every legal move is lit up in its piece color. Pick one of 30 openings or 16 mate patterns below and follow the gold arrow step by step.
+                    </p>
+                </div>
+
+                <!-- Study Step Coach Banner -->
+                <div id="studyCoachBanner" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span id="studyCoachTitle" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Study Active</span>
+                        <span id="studyStepBadge" class="text-xs font-mono bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full">Step 1</span>
+                    </div>
+                    <p id="studyCoachDesc" class="text-xs text-amber-100 leading-relaxed"></p>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="btnPlayStudyStep" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">▶ Play Step</button>
+                        <button id="btnAutoPlayStudy" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Play Study</button>
+                        <button id="btnUndoRetry" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">↺ Undo &amp; Retry</button>
+                    </div>
+                </div>
+
+                <!-- Tabs Card -->
+                <div class="bg-slate-900/85 border border-slate-700/60 rounded-2xl overflow-hidden shadow-lg">
+                    <div class="grid grid-cols-3 border-b border-slate-700/60 bg-slate-950/60">
+                        <button data-tab="openings" class="tab-btn py-2.5 text-xs font-bold bg-slate-800 text-amber-300">Openings</button>
+                        <button data-tab="mates" class="tab-btn py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200">Mates</button>
+                        <button data-tab="history" class="tab-btn py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200">History</button>
+                    </div>
+
+                    <!-- Openings Tab -->
+                    <div id="tab-openings" class="p-3 space-y-2 max-h-[560px] overflow-y-auto"></div>
+
+                    <!-- Mates Tab -->
+                    <div id="tab-mates" class="hidden p-3 space-y-2 max-h-[560px] overflow-y-auto"></div>
+
+                    <!-- History Tab -->
+                    <div id="tab-history" class="hidden p-3 max-h-[560px] overflow-y-auto">
+                        <button id="btnJumpStart" class="w-full text-left px-3 py-2 mb-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700">Starting Position</button>
+                        <div id="moveHistoryList" class="space-y-1 text-xs font-mono"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+<script>
+// ==================== CONSTANTS & PIECE SVGS ====================
+const FILES = ['a','b','c','d','e','f','g','h'];
+const PIECE_COLORS = {
+    P: { hex: '#10b981', alpha: 'rgba(16,185,129,0.55)' },
+    N: { hex: '#a855f7', alpha: 'rgba(168,85,247,0.55)' },
+    B: { hex: '#06b6d4', alpha: 'rgba(6,182,212,0.55)' },
+    R: { hex: '#f59e0b', alpha: 'rgba(245,158,11,0.55)' },
+    Q: { hex: '#f43f5e', alpha: 'rgba(244,63,94,0.55)' },
+    K: { hex: '#eab308', alpha: 'rgba(234,179,8,0.55)' }
+};
+
+function makePieceSVG(color, glyph) {
+    const fill = color === 'w' ? '#ffffff' : '#0f172a';
+    const stroke = color === 'w' ? '#0f172a' : '#f8fafc';
+    return `<svg class="chess-piece" viewBox="0 0 100 100" aria-hidden="true">
+        <text x="50" y="76" text-anchor="middle" font-size="82" font-family="serif"
+              fill="${fill}" stroke="${stroke}" stroke-width="3" paint-order="stroke">${glyph}</text>
+    </svg>`;
+}
+const PIECE_SVGS = {
+    wK: makePieceSVG('w','♔'), wQ: makePieceSVG('w','♕'), wR: makePieceSVG('w','♖'),
+    wB: makePieceSVG('w','♗'), wN: makePieceSVG('w','♘'), wP: makePieceSVG('w','♙'),
+    bK: makePieceSVG('b','♚'), bQ: makePieceSVG('b','♛'), bR: makePieceSVG('b','♜'),
+    bB: makePieceSVG('b','♝'), bN: makePieceSVG('b','♞'), bP: makePieceSVG('b','♟')
+};
+
+// Opening Book — 30 named lines, every move verified legal from the starting position
+const OPENINGS = [
+    {
+        "id": "italian",
+        "name": "Italian Game",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "b8c6",
+            "f1c4",
+            "f8c5",
+            "c2c3",
+            "g8f6",
+            "d2d3"
+        ],
+        "desc": "Classic development targeting f7, building a big center with c3 and d4.",
+        "notes": [
+            "Claim the center and open lines for queen and bishop.",
+            "Black mirrors, contesting d4 and f4.",
+            "Develop with tempo, attacking e5.",
+            "Defend e5 and develop.",
+            "Aim at f7, the weakest square by Black's king.",
+            "Develop actively, eyeing f2.",
+            "Prepare d4 — the Italian center break.",
+            "Develop and pressure e4.",
+            "Support e4 and keep the center flexible."
+        ]
+    },
+    {
+        "id": "ruy-lopez",
+        "name": "Ruy Lopez",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "b8c6",
+            "f1b5",
+            "a7a6",
+            "b5a4",
+            "g8f6",
+            "e1g1",
+            "f8e7"
+        ],
+        "desc": "The Spanish torture: pressure on e5 through the knight on c6.",
+        "notes": [
+            "Take central space.",
+            "Mirror in the center.",
+            "Attack e5.",
+            "Defend e5.",
+            "Pin pressure: the knight guards e5, so attack the knight.",
+            "Ask the bishop its intentions.",
+            "Keep the pressure, eyeing c6.",
+            "Counterattack e4.",
+            "Castle — king safe, rook to the e-file soon.",
+            "Break the pin and prepare to castle."
+        ]
+    },
+    {
+        "id": "sicilian-najdorf",
+        "name": "Sicilian Najdorf",
+        "moves": [
+            "e2e4",
+            "c7c5",
+            "g1f3",
+            "d7d6",
+            "d2d4",
+            "c5d4",
+            "f3d4",
+            "g8f6",
+            "b1c3",
+            "a7a6"
+        ],
+        "desc": "Black's sharpest weapon: fight for d4, then expand with ...a6 and ...e5 or ...b5.",
+        "notes": [
+            "Central claim.",
+            "Fight for d4 from the flank.",
+            "Prepare the d4 break.",
+            "Keep options open, control e5.",
+            "Open the center.",
+            "Trade flank pawn for center pawn.",
+            "Recapture with an active knight.",
+            "Attack e4.",
+            "Defend e4 and develop.",
+            "Najdorf! Prepare ...b5 and stop Nb5/Bb5 ideas."
+        ]
+    },
+    {
+        "id": "sicilian-dragon",
+        "name": "Sicilian Dragon",
+        "moves": [
+            "e2e4",
+            "c7c5",
+            "g1f3",
+            "d7d6",
+            "d2d4",
+            "c5d4",
+            "f3d4",
+            "g8f6",
+            "b1c3",
+            "g7g6"
+        ],
+        "desc": "Fianchetto the bishop on the long diagonal — opposite-side castling races follow.",
+        "notes": [
+            "Central claim.",
+            "Fight for d4.",
+            "Prepare d4.",
+            "Flexible center control.",
+            "Open the center.",
+            "Trade flank for center.",
+            "Central knight.",
+            "Attack e4.",
+            "Defend and develop.",
+            "Dragon! The bishop will breathe fire down the diagonal."
+        ]
+    },
+    {
+        "id": "french",
+        "name": "French Defense",
+        "moves": [
+            "e2e4",
+            "e7e6",
+            "d2d4",
+            "d7d5",
+            "b1c3",
+            "g8f6",
+            "e4e5",
+            "f6d7"
+        ],
+        "desc": "Solid pawn chain; Black undermines the center with ...c5 and ...f6.",
+        "notes": [
+            "Take the center.",
+            "Prepare ...d5 behind the chain.",
+            "Build the big center.",
+            "Challenge e4 at once.",
+            "Defend e4, develop.",
+            "Attack e4 again.",
+            "Gain space, kick the knight.",
+            "Retreat — ...c5 and ...f6 breaks are coming."
+        ]
+    },
+    {
+        "id": "caro-kann",
+        "name": "Caro-Kann",
+        "moves": [
+            "e2e4",
+            "c7c6",
+            "d2d4",
+            "d7d5",
+            "b1c3",
+            "d5e4",
+            "c3e4",
+            "c8f5"
+        ],
+        "desc": "Rock-solid: challenge the center while keeping the light-squared bishop free.",
+        "notes": [
+            "Central claim.",
+            "Prepare ...d5.",
+            "Big center.",
+            "Challenge e4.",
+            "Defend e4.",
+            "Trade in the center.",
+            "Recapture centrally.",
+            "Develop the bishop outside the chain — the Caro-Kann point."
+        ]
+    },
+    {
+        "id": "scotch",
+        "name": "Scotch Game",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "b8c6",
+            "d2d4",
+            "e5d4",
+            "f3d4",
+            "g8f6"
+        ],
+        "desc": "Blast the center open on move three for free piece play.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Attack e5.",
+            "Defend e5.",
+            "Scotch! Open the center immediately.",
+            "Accept the trade.",
+            "Central knight, open lines.",
+            "Attack e4 and develop."
+        ]
+    },
+    {
+        "id": "vienna",
+        "name": "Vienna Game",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "b1c3",
+            "g8f6",
+            "f2f4",
+            "d7d5"
+        ],
+        "desc": "Develop first, then f4 — a King's Gambit with extra support.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Develop, guard e4.",
+            "Attack e4.",
+            "Vienna gambit thrust at e5.",
+            "Strike back in the center — Black's best reply."
+        ]
+    },
+    {
+        "id": "kings-gambit",
+        "name": "King's Gambit",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "f2f4",
+            "e5f4",
+            "g1f3",
+            "g7g5"
+        ],
+        "desc": "Romantic chess: sacrifice a pawn to rip open the f-file and the center.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Offer the f-pawn to deflect Black's center.",
+            "Accept the gambit pawn.",
+            "Prevent ...Qh4+ and develop.",
+            "Defend the extra pawn and gain space."
+        ]
+    },
+    {
+        "id": "petrov",
+        "name": "Petrov's Defense",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "g8f6",
+            "f3e5",
+            "d7d6",
+            "e5f3",
+            "f6e4"
+        ],
+        "desc": "Counterattack instead of defending — symmetrical and solid.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Attack e5.",
+            "Counterattack e4 instead of defending.",
+            "Take the pawn.",
+            "Kick the knight before recapturing.",
+            "Retreat safely.",
+            "Restore material balance."
+        ]
+    },
+    {
+        "id": "philidor",
+        "name": "Philidor Defense",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "d7d6",
+            "d2d4",
+            "e5d4",
+            "f3d4",
+            "g8f6"
+        ],
+        "desc": "Defend e5 with a pawn and build a sturdy, cramped fortress.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Attack e5.",
+            "Defend e5 with the d-pawn.",
+            "Challenge the center.",
+            "Trade pawns.",
+            "Central knight.",
+            "Develop and hit e4."
+        ]
+    },
+    {
+        "id": "scandinavian",
+        "name": "Scandinavian Defense",
+        "moves": [
+            "e2e4",
+            "d7d5",
+            "e4d5",
+            "d8d5",
+            "b1c3",
+            "d5a5",
+            "d2d4",
+            "g8f6"
+        ],
+        "desc": "Challenge e4 on move one; the queen dances but Black develops fast.",
+        "notes": [
+            "Center claim.",
+            "Scandinavian! Hit e4 immediately.",
+            "Accept.",
+            "Recapture with the queen.",
+            "Gain a tempo on the queen.",
+            "Queen sidesteps, keeping pressure.",
+            "Claim the center with tempo in hand.",
+            "Develop and pressure d5 squares."
+        ]
+    },
+    {
+        "id": "alekhine",
+        "name": "Alekhine's Defense",
+        "moves": [
+            "e2e4",
+            "g8f6",
+            "e4e5",
+            "f6d5",
+            "d2d4",
+            "d7d6",
+            "g1f3"
+        ],
+        "desc": "Provoke White's pawns forward, then attack the overextended center.",
+        "notes": [
+            "Center claim.",
+            "Alekhine! Invite the pawn chase.",
+            "Chase the knight, gain space.",
+            "Knight lands centrally.",
+            "Build the big center.",
+            "Undermine the pawn chain.",
+            "Develop, support the center."
+        ]
+    },
+    {
+        "id": "pirc",
+        "name": "Pirc Defense",
+        "moves": [
+            "e2e4",
+            "d7d6",
+            "d2d4",
+            "g8f6",
+            "b1c3",
+            "g7g6",
+            "f2f4",
+            "f8g7"
+        ],
+        "desc": "Let White build a center, then counterpunch with ...c5 and ...e5.",
+        "notes": [
+            "Center claim.",
+            "Prepare the fianchetto setup.",
+            "Big center.",
+            "Attack e4.",
+            "Defend and develop.",
+            "Fianchetto coming.",
+            "Austrian Attack — maximum space.",
+            "Bishop on the long diagonal, ready to counter."
+        ]
+    },
+    {
+        "id": "modern",
+        "name": "Modern Defense",
+        "moves": [
+            "e2e4",
+            "g7g6",
+            "d2d4",
+            "f8g7",
+            "b1c3",
+            "d7d6",
+            "f2f4"
+        ],
+        "desc": "Hypermodern: concede the center, then blow it up later.",
+        "notes": [
+            "Center claim.",
+            "Modern Defense — fianchetto first.",
+            "Big center.",
+            "Bishop eyes the center from afar.",
+            "Develop and support e4.",
+            "Prepare ...e5 or ...c5 counterplay.",
+            "Grab even more space."
+        ]
+    },
+    {
+        "id": "qgd",
+        "name": "Queen's Gambit Declined",
+        "moves": [
+            "d2d4",
+            "d7d5",
+            "c2c4",
+            "e7e6",
+            "b1c3",
+            "g8f6",
+            "c1g5",
+            "f8e7"
+        ],
+        "desc": "The classical main line: solid center, develop behind it.",
+        "notes": [
+            "Solid central claim.",
+            "Equal foothold.",
+            "Offer the c-pawn to deflect d5.",
+            "Decline — reinforce d5.",
+            "Pressure d5.",
+            "Defend d5, develop.",
+            "Pin the knight that guards d5.",
+            "Unpin and prepare to castle."
+        ]
+    },
+    {
+        "id": "qga",
+        "name": "Queen's Gambit Accepted",
+        "moves": [
+            "d2d4",
+            "d7d5",
+            "c2c4",
+            "d5c4",
+            "g1f3",
+            "g8f6",
+            "e2e3",
+            "e7e6"
+        ],
+        "desc": "Take the pawn, give it back, and develop with a free center fight.",
+        "notes": [
+            "Central claim.",
+            "Equal foothold.",
+            "Gambit offer.",
+            "Accept — but holding c4 is hard.",
+            "Develop, stop ...b5 holding the pawn.",
+            "Develop naturally.",
+            "Open the bishop to recover c4.",
+            "Free the bishop, fight for e5/c5 breaks."
+        ]
+    },
+    {
+        "id": "slav",
+        "name": "Slav Defense",
+        "moves": [
+            "d2d4",
+            "d7d5",
+            "c2c4",
+            "c7c6",
+            "g1f3",
+            "g8f6",
+            "b1c3",
+            "d5c4"
+        ],
+        "desc": "Defend d5 with the c-pawn so the light bishop stays free.",
+        "notes": [
+            "Central claim.",
+            "Equal foothold.",
+            "Gambit offer.",
+            "Slav — defend d5 without blocking the bishop.",
+            "Develop, pressure c4 squares.",
+            "Develop and defend d5.",
+            "Add pressure on d5.",
+            "Grab the pawn now that ...b5 can hold it."
+        ]
+    },
+    {
+        "id": "london",
+        "name": "London System",
+        "moves": [
+            "d2d4",
+            "d7d5",
+            "c1f4",
+            "g8f6",
+            "e2e3",
+            "c7c5",
+            "c2c3"
+        ],
+        "desc": "A reliable pyramid setup that works against almost anything.",
+        "notes": [
+            "Control e5, open the bishop.",
+            "Claim equal space.",
+            "Bishop outside the pawn chain early.",
+            "Develop, control e4.",
+            "Build the London triangle.",
+            "Challenge d4.",
+            "Complete the rock-solid pyramid."
+        ]
+    },
+    {
+        "id": "kings-indian",
+        "name": "King's Indian Defense",
+        "moves": [
+            "d2d4",
+            "g8f6",
+            "c2c4",
+            "g7g6",
+            "b1c3",
+            "f8g7",
+            "e2e4",
+            "d7d6"
+        ],
+        "desc": "Give White the center, castle, then storm it with ...e5 or ...c5.",
+        "notes": [
+            "Central claim.",
+            "Develop, invite the center.",
+            "Grab queenside space.",
+            "Fianchetto setup.",
+            "Develop, support e4.",
+            "Bishop on the long diagonal.",
+            "The full pawn center.",
+            "Prepare the ...e5 counterpunch."
+        ]
+    },
+    {
+        "id": "nimzo-indian",
+        "name": "Nimzo-Indian Defense",
+        "moves": [
+            "d2d4",
+            "g8f6",
+            "c2c4",
+            "e7e6",
+            "b1c3",
+            "f8b4",
+            "e2e3",
+            "e8g8"
+        ],
+        "desc": "Pin the knight, fight for e4, and saddle White with doubled pawns.",
+        "notes": [
+            "Central claim.",
+            "Develop flexibly.",
+            "Space grab.",
+            "Prepare the pin.",
+            "Develop toward e4.",
+            "Nimzo pin! The knight can't move freely.",
+            "Solid development, open the bishop.",
+            "Castle — king safe, ready for ...d5 or ...c5."
+        ]
+    },
+    {
+        "id": "queens-indian",
+        "name": "Queen's Indian Defense",
+        "moves": [
+            "d2d4",
+            "g8f6",
+            "c2c4",
+            "e7e6",
+            "g1f3",
+            "b7b6",
+            "g2g3",
+            "c8a6"
+        ],
+        "desc": "Fianchetto to control e4 from a distance; the bishop bites on c4.",
+        "notes": [
+            "Central claim.",
+            "Develop flexibly.",
+            "Space grab.",
+            "Prepare the fianchetto.",
+            "Avoid the Nimzo pin.",
+            "Open the long diagonal.",
+            "Fianchetto to contest e4.",
+            "Attack c4 and the f1 bishop's diagonal."
+        ]
+    },
+    {
+        "id": "grunfeld",
+        "name": "Grünfeld Defense",
+        "moves": [
+            "d2d4",
+            "g8f6",
+            "c2c4",
+            "g7g6",
+            "b1c3",
+            "d7d5",
+            "c4d5",
+            "f6d5",
+            "e2e4",
+            "d5c3"
+        ],
+        "desc": "Let White build a huge center, then attack it with every piece.",
+        "notes": [
+            "Central claim.",
+            "Invite the center.",
+            "Space grab.",
+            "Fianchetto coming.",
+            "Grünfeld strike at c4/d4.",
+            "Accept the trade.",
+            "Knight recaptures centrally.",
+            "Build the giant center.",
+            "Trade to expose the pawn center to attack.",
+            "Black will hammer the center with ...c5 and piece pressure."
+        ]
+    },
+    {
+        "id": "dutch",
+        "name": "Dutch Defense",
+        "moves": [
+            "d2d4",
+            "f7f5",
+            "g2g3",
+            "g8f6",
+            "f1g2",
+            "e7e6",
+            "c2c4",
+            "d7d5"
+        ],
+        "desc": "Grab kingside space and fight for e4 — Stonewall structure.",
+        "notes": [
+            "Central claim.",
+            "Dutch! Fight for e4 from move one.",
+            "Fianchetto setup.",
+            "Develop, control e4.",
+            "Bishop on the long diagonal.",
+            "Solidify the Stonewall.",
+            "Challenge the center from the flank.",
+            "Complete the stone wall: d5-e6-f5."
+        ]
+    },
+    {
+        "id": "english",
+        "name": "English Opening",
+        "moves": [
+            "c2c4",
+            "e7e5",
+            "b1c3",
+            "g8f6",
+            "g2g3",
+            "d7d5",
+            "c4d5",
+            "f6d5"
+        ],
+        "desc": "A reversed Sicilian: fight for d5 from the flank with an extra tempo.",
+        "notes": [
+            "English — flank control of d5.",
+            "Grab the center.",
+            "Develop, pressure d5.",
+            "Develop, prepare ...d5.",
+            "Fianchetto setup.",
+            "Break in the center.",
+            "Trade flank pawn for center pawn.",
+            "Central knight — a Sicilian with colors reversed."
+        ]
+    },
+    {
+        "id": "reti",
+        "name": "Réti Opening",
+        "moves": [
+            "g1f3",
+            "d7d5",
+            "c2c4",
+            "e7e6",
+            "g2g3",
+            "g8f6",
+            "f1g2",
+            "f8e7"
+        ],
+        "desc": "Hypermodern flank play: pressure d5 with pieces, not pawns.",
+        "notes": [
+            "Develop, control e5/d4.",
+            "Claim the center.",
+            "Undermine d5 from the flank.",
+            "Reinforce d5.",
+            "Fianchetto setup.",
+            "Develop naturally.",
+            "Bishop rakes the long diagonal.",
+            "Unpin, prepare to castle."
+        ]
+    },
+    {
+        "id": "catalan",
+        "name": "Catalan Opening",
+        "moves": [
+            "d2d4",
+            "g8f6",
+            "c2c4",
+            "e7e6",
+            "g2g3",
+            "d7d5",
+            "f1g2",
+            "f8e7"
+        ],
+        "desc": "Queen's Gambit plus a fianchetto — long-term diagonal pressure.",
+        "notes": [
+            "Central claim.",
+            "Develop flexibly.",
+            "Space grab.",
+            "Solid center prep.",
+            "Fianchetto — the Catalan signature.",
+            "Challenge c4/d4.",
+            "Bishop pressures b7 and the center.",
+            "Develop, ready to castle."
+        ]
+    },
+    {
+        "id": "trompowsky",
+        "name": "Trompowsky Attack",
+        "moves": [
+            "d2d4",
+            "g8f6",
+            "c1g5",
+            "f6e4",
+            "g5f4",
+            "c7c5"
+        ],
+        "desc": "Pin the knight on move two and sidestep mountains of theory.",
+        "notes": [
+            "Central claim.",
+            "Develop.",
+            "Trompowsky pin!",
+            "Attack the bishop, grab e4.",
+            "Retreat, keeping the bishop pair fight alive.",
+            "Counterattack the center."
+        ]
+    },
+    {
+        "id": "benoni",
+        "name": "Modern Benoni",
+        "moves": [
+            "d2d4",
+            "g8f6",
+            "c2c4",
+            "c7c5",
+            "d4d5",
+            "e7e6",
+            "b1c3",
+            "e6d5",
+            "c4d5",
+            "d7d6"
+        ],
+        "desc": "Sharp imbalance: Black gets queenside play against White's space.",
+        "notes": [
+            "Central claim.",
+            "Develop, invite the center.",
+            "Space grab.",
+            "Benoni counterpunch at d4.",
+            "Gain space, cramp Black.",
+            "Undermine the d5 pawn.",
+            "Develop, support e4 breaks.",
+            "Trade to open the e-file for counterplay.",
+            "Recapture, keeping the space advantage.",
+            "Solidify — ...g6 and ...Bg7 next."
+        ]
+    },
+    {
+        "id": "budapest",
+        "name": "Budapest Gambit",
+        "moves": [
+            "d2d4",
+            "g8f6",
+            "c2c4",
+            "e7e5",
+            "d4e5",
+            "f6g4",
+            "c1f4",
+            "b8c6"
+        ],
+        "desc": "Sacrifice a pawn for rapid development and tricks on f2.",
+        "notes": [
+            "Central claim.",
+            "Develop, set the gambit.",
+            "Space grab.",
+            "Budapest! Offer the e-pawn.",
+            "Accept.",
+            "Knight attacks e5 and f2 ideas.",
+            "Develop, defend e5.",
+            "Pressure e5 — recovering the pawn with activity."
+        ]
+    }
+];
+
+// Mate Patterns — 16 named mates, every line verified to end in checkmate
+const MATES = [
+    {
+        "id": "fools",
+        "name": "Fool's Mate (2 Moves)",
+        "moves": [
+            "f2f3",
+            "e7e5",
+            "g2g4",
+            "d8h4"
+        ],
+        "desc": "The fastest possible checkmate — a weakened king diagonal is fatal.",
+        "notes": [
+            "Weakens the e1-h4 diagonal for nothing.",
+            "Opens the queen's diagonal.",
+            "Opens the fatal diagonal completely.",
+            "Checkmate! No escape, no block."
+        ]
+    },
+    {
+        "id": "fools-white",
+        "name": "Fool's Mate for White",
+        "moves": [
+            "e2e4",
+            "f7f6",
+            "d2d4",
+            "g7g5",
+            "d1h5"
+        ],
+        "desc": "The same trap with colors reversed: ...f6 and ...g5 walk into Qh5#.",
+        "notes": [
+            "Claim the center.",
+            "Weakens the e8-h5 diagonal.",
+            "Build the center, open the queen.",
+            "Opens the fatal diagonal.",
+            "Checkmate! The king has no flight square."
+        ]
+    },
+    {
+        "id": "scholars",
+        "name": "Scholar's Mate (4 Moves)",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "f1c4",
+            "b8c6",
+            "d1h5",
+            "g8f6",
+            "h5f7"
+        ],
+        "desc": "The classic beginner's mate against f7 — learn it to defend against it.",
+        "notes": [
+            "Open queen and bishop diagonals.",
+            "Classical reply.",
+            "Eye the unprotected f7 pawn.",
+            "Develop, missing the threat.",
+            "Double attack on e5 and f7.",
+            "Blunder — attacks the queen instead of defending f7.",
+            "Checkmate! The bishop on c4 protects the queen."
+        ]
+    },
+    {
+        "id": "legal",
+        "name": "Légal's Mate",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "f1c4",
+            "d7d6",
+            "g1f3",
+            "c8g4",
+            "b1c3",
+            "g7g6",
+            "f3e5",
+            "g4d1",
+            "c4f7",
+            "e8e7",
+            "c3d5"
+        ],
+        "desc": "Sacrifice the queen to a pin — then mate with three minor pieces.",
+        "notes": [
+            "Open the diagonals.",
+            "Mirror in the center.",
+            "Aim at f7.",
+            "Solid defense of e5.",
+            "Develop, attack e5.",
+            "Pin the knight to the queen.",
+            "Develop, setting the trap.",
+            "Careless — the pin looks safe to exploit.",
+            "The trap! Knight takes e5, ignoring the pin.",
+            "Black grabs the queen...",
+            "Bishop takes f7 with check — the king must step out.",
+            "King forced to e7.",
+            "Checkmate! Knight, bishop and pawn net the king."
+        ]
+    },
+    {
+        "id": "legal-variant",
+        "name": "Légal's Mate, Italian Version",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "b8c6",
+            "f1c4",
+            "d7d6",
+            "b1c3",
+            "c8g4",
+            "h2h3",
+            "g4h5",
+            "f3e5",
+            "h5d1",
+            "c4f7",
+            "e8e7",
+            "c3d5"
+        ],
+        "desc": "Same smothered minor-piece mate, reached through the Italian Game.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Attack e5.",
+            "Defend e5.",
+            "Aim at f7.",
+            "Defend e5 solidly.",
+            "Develop, set the trap.",
+            "Pin the knight.",
+            "Ask the bishop its intentions.",
+            "Bishop stays on the pin diagonal.",
+            "Knight takes e5 — the pin is an illusion.",
+            "Queen captured!",
+            "Bishop takes f7 check.",
+            "King forced out.",
+            "Checkmate — the Légal net."
+        ]
+    },
+    {
+        "id": "blackburne-shilling",
+        "name": "Blackburne Shilling Trap",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "b8c6",
+            "f1c4",
+            "c6d4",
+            "f3e5",
+            "d8g5",
+            "e5f7",
+            "g5g2",
+            "h1f1",
+            "g2e4",
+            "c4e2",
+            "d4f3"
+        ],
+        "desc": "Greed for the rook on h8 loses to a knight mate on f3.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Attack e5.",
+            "Defend e5.",
+            "Aim at f7.",
+            "The trap knight jumps to d4.",
+            "Greedy — takes e5.",
+            "Queen attacks g2 and e5 ideas.",
+            "Even greedier — forks queen and rook.",
+            "Queen eats g2, threatening mate.",
+            "Defend the mate square.",
+            "Check! Queen takes e4.",
+            "Block with the bishop.",
+            "Checkmate! Knight lands on f3, covered by the queen."
+        ]
+    },
+    {
+        "id": "englund",
+        "name": "Englund Gambit Trap",
+        "moves": [
+            "d2d4",
+            "e7e5",
+            "d4e5",
+            "b8c6",
+            "g1f3",
+            "d8e7",
+            "c1f4",
+            "e7b4",
+            "f4d2",
+            "b4b2",
+            "d2c3",
+            "f8b4",
+            "d1d2",
+            "b4c3",
+            "d2c3",
+            "b2c1"
+        ],
+        "desc": "The Englund trap: queen raids b2 and mates on c1 while White grabs pawns.",
+        "notes": [
+            "Central claim.",
+            "Englund Gambit — offer the e-pawn.",
+            "Accept.",
+            "Develop, pressure e5.",
+            "Develop, guard e5.",
+            "Queen pressures e5 and b2 ideas.",
+            "Defend e5 with the bishop.",
+            "Check! Queen swings to b4.",
+            "Block the check.",
+            "Queen grabs b2 — the trap is set.",
+            "Bishop to c3, attacking the queen.",
+            "Bishop check pins the defender.",
+            "Queen blocks.",
+            "Bishop takes c3.",
+            "Queen recaptures.",
+            "Checkmate! Queen on c1, king smothered by its own pieces."
+        ]
+    },
+    {
+        "id": "stafford",
+        "name": "Stafford Gambit Trap",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "g8f6",
+            "f3e5",
+            "b8c6",
+            "e5c6",
+            "d7c6",
+            "d2d3",
+            "f8c5",
+            "c1g5",
+            "f6e4",
+            "g5d8",
+            "c5f2",
+            "e1e2",
+            "c8g4"
+        ],
+        "desc": "Grabbing the queen walks into a bishop mate — the Stafford punishment.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Attack e5.",
+            "Petrov counterattack.",
+            "Take the pawn.",
+            "Stafford! Offer the knight.",
+            "Accept the piece.",
+            "Open the queen and bishop lines.",
+            "Solid, but slow.",
+            "Bishop aims at f2.",
+            "Pin the knight.",
+            "Knight takes e4 — the trap springs.",
+            "Queen captured! It looks winning...",
+            "Bishop takes f2 check — king must move.",
+            "King steps to e2.",
+            "Checkmate! The other bishop covers the escape."
+        ]
+    },
+    {
+        "id": "kieninger",
+        "name": "Kieninger Trap (Budapest)",
+        "moves": [
+            "d2d4",
+            "g8f6",
+            "c2c4",
+            "e7e5",
+            "d4e5",
+            "f6g4",
+            "c1f4",
+            "b8c6",
+            "g1f3",
+            "f8b4",
+            "b1d2",
+            "d8e7",
+            "a2a3",
+            "g4e5",
+            "a3b4",
+            "e5d3"
+        ],
+        "desc": "A knight mate on d3 punishes grabbing the bishop.",
+        "notes": [
+            "Central claim.",
+            "Set the Budapest.",
+            "Space grab.",
+            "Gambit offer.",
+            "Accept.",
+            "Knight eyes e5 and f2.",
+            "Develop, defend e5.",
+            "Pressure e5.",
+            "Develop, guard e5.",
+            "Check — pin the knight.",
+            "Block the check.",
+            "Queen pressures e5.",
+            "Kick the bishop.",
+            "Knight recaptures e5.",
+            "Grab the bishop — fatal greed.",
+            "Checkmate! Knight on d3, smothered by White's own pieces."
+        ]
+    },
+    {
+        "id": "siberian",
+        "name": "Siberian Trap (Smith-Morra)",
+        "moves": [
+            "e2e4",
+            "c7c5",
+            "d2d4",
+            "c5d4",
+            "c2c3",
+            "d4c3",
+            "b1c3",
+            "b8c6",
+            "g1f3",
+            "e7e6",
+            "f1c4",
+            "d8c7",
+            "e1g1",
+            "g8f6",
+            "d1e2",
+            "f6g4",
+            "h2h3",
+            "c6d4",
+            "f3d4",
+            "c7h2"
+        ],
+        "desc": "One careless pawn push, h3, allows ...Nd4 and Qh2 mate.",
+        "notes": [
+            "Center claim.",
+            "Sicilian flank fight.",
+            "Open the center.",
+            "Trade pawns.",
+            "Smith-Morra gambit offer.",
+            "Accept the pawn.",
+            "Develop with tempo.",
+            "Develop, pressure d4.",
+            "Develop, attack e5 squares.",
+            "Solid center.",
+            "Bishop aims at f7.",
+            "Queen eyes h2 down the diagonal.",
+            "Castle into the trap.",
+            "Develop, eyeing g4.",
+            "Queen supports e4.",
+            "Knight jumps to g4 — h2 is the target.",
+            "The blunder: kick the knight.",
+            "Knight sacrifice on d4 deflects the defender.",
+            "Recapture opens the h-file diagonal.",
+            "Checkmate! Queen on h2, covered by the knight."
+        ]
+    },
+    {
+        "id": "caro-trap",
+        "name": "Caro-Kann Knight Mate",
+        "moves": [
+            "e2e4",
+            "c7c6",
+            "d2d4",
+            "d7d5",
+            "b1c3",
+            "d5e4",
+            "c3e4",
+            "b8d7",
+            "d1e2",
+            "g8f6",
+            "e4d6"
+        ],
+        "desc": "Nd6 is mate: the e7 pawn is pinned by the queen against the king.",
+        "notes": [
+            "Center claim.",
+            "Prepare ...d5.",
+            "Big center.",
+            "Challenge e4.",
+            "Defend e4.",
+            "Trade in the center.",
+            "Recapture centrally.",
+            "Develop — but this blocks the queen's defense.",
+            "Queen lines up on the e-file, pinning e7.",
+            "Develops into the trap.",
+            "Checkmate! The pinned e-pawn cannot capture."
+        ]
+    },
+    {
+        "id": "owen",
+        "name": "Owen's Defense Trap",
+        "moves": [
+            "e2e4",
+            "b7b6",
+            "d2d4",
+            "c8b7",
+            "f1d3",
+            "f7f5",
+            "e4f5",
+            "b7g2",
+            "d1h5",
+            "g7g6",
+            "f5g6",
+            "g8f6",
+            "g6h7",
+            "f6h5",
+            "d3g6"
+        ],
+        "desc": "Grabbing the rook on h1 loses to a bishop mate on g6.",
+        "notes": [
+            "Center claim.",
+            "Owen's Defense — fianchetto setup.",
+            "Big center.",
+            "Bishop on the long diagonal.",
+            "Aim at h7.",
+            "Counterattack the center.",
+            "Accept, opening lines.",
+            "Greedy bishop grabs g2, eyeing h1.",
+            "Check! Queen to h5.",
+            "Block the check with the pawn.",
+            "Pawn takes g6, ripping the king open.",
+            "Attack the queen.",
+            "Pawn takes h7 with check — discovered attack.",
+            "Knight captures the queen.",
+            "Checkmate! Bishop on g6, covered by the h7 pawn."
+        ]
+    },
+    {
+        "id": "opera",
+        "name": "Opera Mate (Morphy)",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "d7d6",
+            "d2d4",
+            "c8g4",
+            "d4e5",
+            "g4f3",
+            "d1f3",
+            "d6e5",
+            "f1c4",
+            "g8f6",
+            "f3b3",
+            "d8e7",
+            "b1c3",
+            "c7c6",
+            "c1g5",
+            "b7b5",
+            "c3b5",
+            "c6b5",
+            "c4b5",
+            "b8d7",
+            "e1c1",
+            "a8d8",
+            "d1d7",
+            "d8d7",
+            "h1d1",
+            "e7e6",
+            "b5d7",
+            "f6d7",
+            "b3b8",
+            "d7b8",
+            "d1d8"
+        ],
+        "desc": "Morphy's famous finish: queen sacrifice, rook mate on the back rank.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Attack e5.",
+            "Philidor defense.",
+            "Challenge the center.",
+            "Pin the knight.",
+            "Open the center.",
+            "Trade bishop for knight.",
+            "Queen recaptures.",
+            "Pawn recaptures.",
+            "Aim at f7.",
+            "Develop, defend e5 squares.",
+            "Attack b7 and f7 together.",
+            "Defend both threats.",
+            "Develop with pressure.",
+            "Defend b7.",
+            "Pin the knight that guards e7.",
+            "Counterattack the bishop.",
+            "Knight sacrifice to open lines.",
+            "Pawn recaptures.",
+            "Bishop recaptures with check.",
+            "Block the check.",
+            "Castle long — rook to the open file.",
+            "Rook defends d7.",
+            "Exchange on d7.",
+            "Rook recaptures.",
+            "Second rook joins the file.",
+            "Queen defends the mate square.",
+            "Bishop takes d7 check.",
+            "Knight recaptures.",
+            "Queen sacrifice on b8!",
+            "Knight forced to capture.",
+            "Checkmate! Rook delivers the Opera mate."
+        ]
+    },
+    {
+        "id": "boden",
+        "name": "Boden's Mate",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "d7d6",
+            "c2c3",
+            "f7f5",
+            "f1c4",
+            "g8f6",
+            "d2d4",
+            "f5e4",
+            "d4e5",
+            "e4f3",
+            "e5f6",
+            "d8f6",
+            "g2f3",
+            "b8c6",
+            "f3f4",
+            "c8d7",
+            "c1e3",
+            "e8c8",
+            "b1d2",
+            "d8e8",
+            "d1f3",
+            "d7f5",
+            "e1c1",
+            "d6d5",
+            "c4d5",
+            "f6c3",
+            "b2c3",
+            "f8a3"
+        ],
+        "desc": "Two bishops criss-cross: queen sacrifice opens the diagonal for Ba3#.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Attack e5.",
+            "Philidor defense.",
+            "Prepare d4.",
+            "Counterattack the center.",
+            "Aim at f7.",
+            "Develop, hit e4.",
+            "Open the center.",
+            "Pawn takes e4, opening lines.",
+            "Pawn takes e5, attacking f6.",
+            "Pawn takes f3, wrecking the kingside.",
+            "Pawn takes f6.",
+            "Queen recaptures.",
+            "Pawn recaptures.",
+            "Develop, pressure d4.",
+            "Pawn pushes, opening the bishop.",
+            "Develop the bishop.",
+            "Bishop develops.",
+            "Castle long — king to the queenside.",
+            "Develop toward e4.",
+            "Rook to the e-file.",
+            "Queen centralizes.",
+            "Bishop to f5, eyeing c2.",
+            "Castle long into the crossfire.",
+            "Break in the center.",
+            "Bishop takes d5.",
+            "Queen sacrifice on c3!",
+            "Pawn forced to capture.",
+            "Checkmate! Boden's mate — bishops criss-cross."
+        ]
+    },
+    {
+        "id": "immortal",
+        "name": "Immortal Game Mate (Anderssen)",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "f2f4",
+            "e5f4",
+            "f1c4",
+            "d8h4",
+            "e1f1",
+            "b7b5",
+            "c4b5",
+            "g8f6",
+            "g1f3",
+            "h4h6",
+            "d2d3",
+            "f6h5",
+            "f3h4",
+            "h6g5",
+            "h4f5",
+            "c7c6",
+            "g2g4",
+            "h5f6",
+            "h1g1",
+            "c6b5",
+            "h2h4",
+            "g5g6",
+            "h4h5",
+            "g6g5",
+            "d1f3",
+            "f6g8",
+            "c1f4",
+            "g5f6",
+            "b1c3",
+            "f8c5",
+            "c3d5",
+            "f6b2",
+            "f4d6",
+            "c5g1",
+            "e4e5",
+            "b2a1",
+            "f1e2",
+            "b8a6",
+            "f5g7",
+            "e8d8",
+            "f3f6",
+            "g8f6",
+            "d6e7"
+        ],
+        "desc": "Anderssen sacrifices both rooks and the queen — mate with three minor pieces.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "King's Gambit offer.",
+            "Accept.",
+            "Aim at f7.",
+            "Check — drive the king out.",
+            "King steps to f1, gambit style.",
+            "Counter-sacrifice to deflect the bishop.",
+            "Take the pawn.",
+            "Develop, hit e4.",
+            "Develop with tempo on the queen.",
+            "Queen retreats.",
+            "Support e4, open the bishop.",
+            "Knight to the rim, eyeing f4.",
+            "Knight attacks the queen again.",
+            "Queen sidesteps.",
+            "Knight lands on f5 — a monster.",
+            "Kick the bishop.",
+            "Pawn pushes, trapping the knight's retreat.",
+            "Knight retreats.",
+            "Rook to the g-file — mate threats brew.",
+            "Pawn takes bishop.",
+            "Pawn pushes at the queen.",
+            "Queen retreats.",
+            "Pawn pushes again.",
+            "Queen holds g5.",
+            "Queen joins the attack on f7.",
+            "Knight retreats home.",
+            "Bishop takes f4, developing with tempo.",
+            "Queen retreats to f6.",
+            "Develop the last knight.",
+            "Bishop aims at f2.",
+            "Knight to d5 — threatening Nc7 and Nxf6 ideas.",
+            "Queen grabs b2, eating pawns.",
+            "Bishop to d6 — mate threats on e7.",
+            "Bishop takes the rook.",
+            "Pawn pushes e5, opening lines.",
+            "Queen takes the other rook — both rooks gone!",
+            "King walks to e2, calm as you like.",
+            "Knight develops, too late.",
+            "Knight takes g7 check.",
+            "King to d8.",
+            "Queen sacrifice on f6!",
+            "Knight forced to capture.",
+            "Checkmate! The Immortal Game — three minor pieces mate."
+        ]
+    },
+    {
+        "id": "evergreen",
+        "name": "Evergreen Game Mate (Anderssen)",
+        "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "b8c6",
+            "f1c4",
+            "f8c5",
+            "b2b4",
+            "c5b4",
+            "c2c3",
+            "b4a5",
+            "d2d4",
+            "e5d4",
+            "e1g1",
+            "d4d3",
+            "d1b3",
+            "d8f6",
+            "e4e5",
+            "f6g6",
+            "f1e1",
+            "g8e7",
+            "c1a3",
+            "b7b5",
+            "b3b5",
+            "a8b8",
+            "b5a4",
+            "a5b6",
+            "b1d2",
+            "c8b7",
+            "d2e4",
+            "g6f5",
+            "c4d3",
+            "f5h5",
+            "e4f6",
+            "g7f6",
+            "e5f6",
+            "h8g8",
+            "a1d1",
+            "h5f3",
+            "e1e7",
+            "c6e7",
+            "a4d7",
+            "e8d7",
+            "d3f5",
+            "d7e8",
+            "f5d7",
+            "e8f8",
+            "a3e7"
+        ],
+        "desc": "The Evergreen: queen sacrifice on d7, bishop mate next move.",
+        "notes": [
+            "Center claim.",
+            "Mirror.",
+            "Attack e5.",
+            "Defend e5.",
+            "Italian bishop.",
+            "Bishop mirrors.",
+            "Evans Gambit! Offer the b-pawn.",
+            "Accept.",
+            "Gain tempo and build the center.",
+            "Bishop retreats.",
+            "Open the center.",
+            "Trade pawns.",
+            "Castle — development lead.",
+            "Pawn pushes deep, cramping White.",
+            "Attack b7 and f7.",
+            "Defend f7.",
+            "Gain space, kick the queen.",
+            "Queen retreats.",
+            "Rook to the e-file.",
+            "Develop, guard e5 squares.",
+            "Bishop to a3, eyeing f8.",
+            "Counterattack the queen.",
+            "Queen takes b5.",
+            "Rook attacks the queen.",
+            "Queen sidesteps.",
+            "Bishop retreats to b6.",
+            "Develop toward e4.",
+            "Bishop on the long diagonal.",
+            "Knight to e4 — central monster.",
+            "Queen attacks f2 ideas.",
+            "Bishop takes d3, clearing lines.",
+            "Queen to h5, eyeing mate.",
+            "Knight sacrifice on f6!",
+            "Pawn forced to capture.",
+            "Pawn recaptures f6, opening the e-file.",
+            "Rook to g8, desperate defense.",
+            "Rook joins the attack.",
+            "Queen takes f3 — mate threatened.",
+            "Rook takes e7 check!",
+            "Knight recaptures.",
+            "Queen sacrifice on d7 check!",
+            "King forced to capture.",
+            "Bishop check on f5.",
+            "King retreats to e8.",
+            "Bishop to d7 check.",
+            "King to f8.",
+            "Checkmate! The Evergreen mate."
+        ]
+    }
+];
+
+// ==================== CHESS ENGINE ====================
+function initialState() {
+    const board = [
+        ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+        ['bP','bP','bP','bP','bP','bP','bP','bP'],
+        [null,null,null,null,null,null,null,null],
+        [null,null,null,null,null,null,null,null],
+        [null,null,null,null,null,null,null,null],
+        [null,null,null,null,null,null,null,null],
+        ['wP','wP','wP','wP','wP','wP','wP','wP'],
+        ['wR','wN','wB','wQ','wK','wB','wN','wR']
+    ];
+    return {
+        board, turn: 'w',
+        castling: { wK: true, wQ: true, bK: true, bQ: true },
+        enPassant: null, lastMove: null
+    };
+}
+function cloneState(s) {
+    return {
+        board: s.board.map(r => r.slice()),
+        turn: s.turn,
+        castling: { ...s.castling },
+        enPassant: s.enPassant ? { ...s.enPassant } : null,
+        lastMove: s.lastMove ? { ...s.lastMove } : null
+    };
+}
+function sqToCoords(sq) {
+    return { r: 8 - parseInt(sq[1], 10), c: FILES.indexOf(sq[0]) };
+}
+function coordsToSq(r, c) {
+    return FILES[c] + (8 - r);
+}
+function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+function findKing(board, color) {
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            if (board[r][c] === color + 'K') return { r, c };
+        }
+    }
+    return null;
+}
+
+function isSquareAttacked(board, tr, tc, byColor) {
+    const pawnDir = byColor === 'w' ? 1 : -1;
+    for (const dc of [-1, 1]) {
+        const pr = tr + pawnDir, pc = tc + dc;
+        if (inBounds(pr, pc) && board[pr][pc] === byColor + 'P') return true;
+    }
+    const nOff = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    for (const [dr, dc] of nOff) {
+        const nr = tr + dr, nc = tc + dc;
+        if (inBounds(nr, nc) && board[nr][nc] === byColor + 'N') return true;
+    }
+    for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            const kr = tr + dr, kc = tc + dc;
+            if (inBounds(kr, kc) && board[kr][kc] === byColor + 'K') return true;
+        }
+    }
+    const rays = [
+        [-1,0,['R','Q']],[1,0,['R','Q']],[0,-1,['R','Q']],[0,1,['R','Q']],
+        [-1,-1,['B','Q']],[-1,1,['B','Q']],[1,-1,['B','Q']],[1,1,['B','Q']]
+    ];
+    for (const [dr, dc, types] of rays) {
+        let r = tr + dr, c = tc + dc;
+        while (inBounds(r, c)) {
+            const p = board[r][c];
+            if (p) {
+                if (p[0] === byColor && types.includes(p[1])) return true;
+                break;
+            }
+            r += dr; c += dc;
+        }
+    }
+    return false;
+}
+
+function isInCheck(board, color) {
+    const k = findKing(board, color);
+    if (!k) return false;
+    return isSquareAttacked(board, k.r, k.c, color === 'w' ? 'b' : 'w');
+}
+
+function applyMoveRaw(s, m) {
+    const ns = cloneState(s);
+    const p = ns.board[m.fr][m.fc];
+    ns.board[m.fr][m.fc] = null;
+    if (m.enPassant) {
+        ns.board[m.fr][m.tc] = null;
+    }
+    if (m.castle) {
+        if (m.tc === 6) { ns.board[m.fr][5] = ns.board[m.fr][7]; ns.board[m.fr][7] = null; }
+        if (m.tc === 2) { ns.board[m.fr][3] = ns.board[m.fr][0]; ns.board[m.fr][0] = null; }
+    }
+    ns.board[m.tr][m.tc] = m.promo ? (p[0] + m.promo) : p;
+
+    if (p === 'wK') { ns.castling.wK = false; ns.castling.wQ = false; }
+    if (p === 'bK') { ns.castling.bK = false; ns.castling.bQ = false; }
+    if (m.fr === 7 && m.fc === 0) ns.castling.wQ = false;
+    if (m.fr === 7 && m.fc === 7) ns.castling.wK = false;
+    if (m.fr === 0 && m.fc === 0) ns.castling.bQ = false;
+    if (m.fr === 0 && m.fc === 7) ns.castling.bK = false;
+    if (m.tr === 7 && m.tc === 0) ns.castling.wQ = false;
+    if (m.tr === 7 && m.tc === 7) ns.castling.wK = false;
+    if (m.tr === 0 && m.tc === 0) ns.castling.bQ = false;
+    if (m.tr === 0 && m.tc === 7) ns.castling.bK = false;
+
+    ns.enPassant = (p[1] === 'P' && Math.abs(m.tr - m.fr) === 2)
+        ? { r: (m.fr + m.tr) / 2, c: m.fc } : null;
+    ns.turn = s.turn === 'w' ? 'b' : 'w';
+    ns.lastMove = { from: coordsToSq(m.fr, m.fc), to: coordsToSq(m.tr, m.tc) };
+    return ns;
+}
+
+function getPseudoMoves(s) {
+    const moves = [];
+    const col = s.turn, opp = col === 'w' ? 'b' : 'w';
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const p = s.board[r][c];
+            if (!p || p[0] !== col) continue;
+            const t = p[1];
+            if (t === 'P') {
+                const dir = col === 'w' ? -1 : 1;
+                const startR = col === 'w' ? 6 : 1;
+                const promoR = col === 'w' ? 0 : 7;
+                if (inBounds(r + dir, c) && !s.board[r + dir][c]) {
+                    moves.push({ fr: r, fc: c, tr: r + dir, tc: c, promo: r + dir === promoR ? 'Q' : null });
+                    if (r === startR && !s.board[r + 2 * dir][c]) {
+                        moves.push({ fr: r, fc: c, tr: r + 2 * dir, tc: c });
+                    }
+                }
+                for (const dc of [-1, 1]) {
+                    const nr = r + dir, nc = c + dc;
+                    if (!inBounds(nr, nc)) continue;
+                    if (s.board[nr][nc] && s.board[nr][nc][0] === opp) {
+                        moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true, promo: nr === promoR ? 'Q' : null });
+                    } else if (s.enPassant && s.enPassant.r === nr && s.enPassant.c === nc) {
+                        moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true, enPassant: true });
+                    }
+                }
+            } else if (t === 'N') {
+                [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => {
+                    const nr = r + dr, nc = c + dc;
+                    if (inBounds(nr, nc) && (!s.board[nr][nc] || s.board[nr][nc][0] === opp)) {
+                        moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: !!s.board[nr][nc] });
+                    }
+                });
+            } else if (t === 'B' || t === 'R' || t === 'Q') {
+                const dirs = [];
+                if (t !== 'B') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+                if (t !== 'R') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+                dirs.forEach(([dr, dc]) => {
+                    let nr = r + dr, nc = c + dc;
+                    while (inBounds(nr, nc)) {
+                        if (!s.board[nr][nc]) {
+                            moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+                        } else {
+                            if (s.board[nr][nc][0] === opp) moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true });
+                            break;
+                        }
+                        nr += dr; nc += dc;
+                    }
+                });
+            } else if (t === 'K') {
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        if (!dr && !dc) continue;
+                        const nr = r + dr, nc = c + dc;
+                        if (inBounds(nr, nc) && (!s.board[nr][nc] || s.board[nr][nc][0] === opp)) {
+                            moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: !!s.board[nr][nc] });
+                        }
+                    }
+                }
+                const homeR = col === 'w' ? 7 : 0;
+                if (r === homeR && c === 4 && !isInCheck(s.board, col)) {
+                    if (s.castling[col + 'K'] && !s.board[homeR][5] && !s.board[homeR][6] &&
+                        !isSquareAttacked(s.board, homeR, 5, opp) && !isSquareAttacked(s.board, homeR, 6, opp)) {
+                        moves.push({ fr: homeR, fc: 4, tr: homeR, tc: 6, castle: true });
+                    }
+                    if (s.castling[col + 'Q'] && !s.board[homeR][1] && !s.board[homeR][2] && !s.board[homeR][3] &&
+                        !isSquareAttacked(s.board, homeR, 3, opp) && !isSquareAttacked(s.board, homeR, 2, opp)) {
+                        moves.push({ fr: homeR, fc: 4, tr: homeR, tc: 2, castle: true });
+                    }
+                }
+            }
+        }
+    }
+    return moves;
+}
+
+function getLegalMoves(s) {
+    return getPseudoMoves(s).filter(m => !isInCheck(applyMoveRaw(s, m).board, s.turn));
+}
+
+function moveToSAN(s, m) {
+    if (m.castle) return m.tc === 6 ? 'O-O' : 'O-O-O';
+    const p = s.board[m.fr][m.fc][1];
+    const dest = coordsToSq(m.tr, m.tc);
+    let san = p === 'P' ? (m.capture ? FILES[m.fc] + 'x' : '') : p + (m.capture ? 'x' : '');
+    san += dest + (m.promo ? '=' + m.promo : '');
+    const ns = applyMoveRaw(s, m);
+    if (isInCheck(ns.board, ns.turn)) {
+        san += getLegalMoves(ns).length === 0 ? '#' : '+';
+    }
+    return san;
+}
+
+// ==================== APP STATE ====================
+let state = initialState();
+let stateSnapshots = [cloneState(state)];
+let moveHistoryUCI = [];
+let moveHistorySAN = [];
+let viewIndex = 0;
+
+let selectedSq = null;
+let hoveredSq = null;
+let flipped = false;
+let showAllLegal = true;
+let usePieceColors = true;
+let showPieceLines = true;
+let learningMode = true;
+let narratorOn = true;
+let ttsOn = false;
+let gameMode = 'human';
+let activePieceFilter = '';
+let activeStudy = null;
+let autoPlayTimer = null;
+let lastSpokenText = '';
+
+// ==================== NARRATOR & TTS ====================
+function narrate(text, forceSpeak = false) {
+    lastSpokenText = text;
+    const el = document.getElementById('narratorText');
+    if (el) el.textContent = text;
+    if (!narratorOn || (!ttsOn && !forceSpeak)) return;
+    if (!('speechSynthesis' in window)) return;
+    try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.rate = 1.02;
+        const bars = document.getElementById('speakBars');
+        utt.onstart = () => bars && bars.classList.remove('hidden');
+        utt.onend = () => bars && bars.classList.add('hidden');
+        utt.onerror = () => bars && bars.classList.add('hidden');
+        window.speechSynthesis.speak(utt);
+    } catch (_) {}
+}
+
+function getFallbackExplanation(prevS, m, san) {
+    const pName = { P:'Pawn', N:'Knight', B:'Bishop', R:'Rook', Q:'Queen', K:'King' }[prevS.board[m.fr][m.fc][1]];
+    if (san.includes('#')) return `${san} — Checkmate! The game is over.`;
+    if (m.castle) return `${san} — Castling tucks the King safely away and activates the Rook.`;
+    if (san.includes('+')) return `${san} — Check! Putting immediate pressure on the opponent's King.`;
+    if (m.capture) return `${san} — ${pName} captures material on ${coordsToSq(m.tr, m.tc)}.`;
+    return `${san} — Develops the ${pName} to ${coordsToSq(m.tr, m.tc)}, fighting for active squares.`;
+}
+
+// ==================== CORE GAME ACTIONS ====================
+function executeMove(m, legalMoves) {
+    if (viewIndex < moveHistoryUCI.length) {
+        moveHistoryUCI = moveHistoryUCI.slice(0, viewIndex);
+        moveHistorySAN = moveHistorySAN.slice(0, viewIndex);
+        stateSnapshots = stateSnapshots.slice(0, viewIndex + 1);
+        state = cloneState(stateSnapshots[viewIndex]);
+    }
+    const prevState = cloneState(state);
+    const uci = coordsToSq(m.fr, m.fc) + coordsToSq(m.tr, m.tc);
+    const san = moveToSAN(state, m);
+    state = applyMoveRaw(state, m);
+    moveHistoryUCI.push(uci);
+    moveHistorySAN.push(san);
+    stateSnapshots.push(cloneState(state));
+    viewIndex = moveHistoryUCI.length;
+    selectedSq = null;
+
+    if (activeStudy && activeStudy.moves[viewIndex - 1] === uci) {
+        narrate(activeStudy.notes[viewIndex - 1] || getFallbackExplanation(prevState, m, san));
+    } else {
+        narrate(getFallbackExplanation(prevState, m, san));
+    }
+
+    renderAll();
+    maybeTriggerAI();
+}
+
+function handleSquareClick(sqName, legalMoves) {
+    const { r, c } = sqToCoords(sqName);
+    const piece = state.board[r][c];
+    if (selectedSq) {
+        const match = legalMoves.find(m => coordsToSq(m.fr, m.fc) === selectedSq && coordsToSq(m.tr, m.tc) === sqName);
+        if (match) { executeMove(match, legalMoves); return; }
+    }
+    if (piece && piece[0] === state.turn) {
+        selectedSq = (selectedSq === sqName) ? null : sqName;
+    } else {
+        selectedSq = null;
+    }
+    renderBoard();
+}
+
+function jumpToMove(idx) {
+    idx = Math.max(0, Math.min(moveHistoryUCI.length, idx));
+    viewIndex = idx;
+    state = cloneState(stateSnapshots[idx]);
+    selectedSq = null;
+    if (idx === 0) {
+        narrate('Starting position. White to move.');
+    } else if (activeStudy && activeStudy.moves[idx - 1] === moveHistoryUCI[idx - 1]) {
+        narrate(activeStudy.notes[idx - 1] || `Move ${moveHistorySAN[idx - 1]}`);
+    } else {
+        narrate(`Showing move ${Math.ceil(idx / 2)}: ${moveHistorySAN[idx - 1]}`);
+    }
+    renderAll();
+}
+
+function stepHistory(delta) { jumpToMove(viewIndex + delta); }
+
+function resetGame() {
+    if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; }
+    state = initialState();
+    stateSnapshots = [cloneState(state)];
+    moveHistoryUCI = [];
+    moveHistorySAN = [];
+    viewIndex = 0;
+    selectedSq = null;
+    renderAll();
+    narrate(activeStudy ? `Study ready: ${activeStudy.name}. Follow the glowing gold squares!` : 'Board reset. White to move.');
+}
+
+function loadStudy(study) {
+    activeStudy = study;
+    learningMode = true;
+    updateToggleButtons();
+    resetGame();
+}
+
+function getRecommendedBookArrow() {
+    if (!activeStudy) return null;
+    const onBook = moveHistoryUCI.slice(0, viewIndex).every((m, i) => activeStudy.moves[i] === m);
+    if (!onBook || viewIndex >= activeStudy.moves.length) return null;
+    return activeStudy.moves[viewIndex];
+}
+
+// ==================== RENDERING ====================
+function renderAll() {
+    renderStatus();
+    renderBoard();
+    renderMoveHistory();
+    renderStudyCoach();
+    renderHistoryNav();
+}
+
+function renderStatus() {
+    const badge = document.getElementById('statusBadge');
+    if (!badge) return;
+    const legal = getLegalMoves(state);
+    const inCheck = isInCheck(state.board, state.turn);
+    const side = state.turn === 'w' ? 'White' : 'Black';
+    if (legal.length === 0) {
+        badge.textContent = inCheck ? `Checkmate! ${state.turn === 'w' ? 'Black' : 'White'} wins` : 'Stalemate — Draw';
+        badge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-rose-900/80 border border-rose-500 text-rose-200';
+    } else if (inCheck) {
+        badge.textContent = `${side} is in CHECK!`;
+        badge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-amber-900/80 border border-amber-500 text-amber-200';
+    } else {
+        badge.textContent = `${side} to move`;
+        badge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-slate-800 border border-slate-600 text-emerald-300';
+    }
+}
+
+function renderHistoryNav() {
+    const total = moveHistoryUCI.length;
+    const startBtn = document.getElementById('navStartBtn');
+    const backBtn = document.getElementById('navBackBtn');
+    const fwdBtn = document.getElementById('navForwardBtn');
+    const endBtn = document.getElementById('navEndBtn');
+    const badge = document.getElementById('navPositionBadge');
+    const banner = document.getElementById('historyReviewBanner');
+    const reviewText = document.getElementById('historyReviewText');
+    if (startBtn) startBtn.disabled = viewIndex === 0;
+    if (backBtn) backBtn.disabled = viewIndex === 0;
+    if (fwdBtn) fwdBtn.disabled = viewIndex >= total;
+    if (endBtn) endBtn.disabled = viewIndex >= total;
+    if (badge) badge.textContent = viewIndex === total ? `Live • ${viewIndex}/${total}` : `Review • ${viewIndex}/${total}`;
+    if (banner) {
+        const isRev = viewIndex < total;
+        banner.classList.toggle('hidden', !isRev);
+        if (isRev && reviewText) {
+            reviewText.textContent = `Reviewing ${viewIndex === 0 ? 'Start' : moveHistorySAN[viewIndex - 1]} — Play a move to branch`;
+        }
+    }
+}
+
+function renderMoveHistory() {
+    const list = document.getElementById('moveHistoryList');
+    if (!list) return;
+    list.innerHTML = '';
+    for (let i = 0; i < moveHistorySAN.length; i += 2) {
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-12 gap-1 items-center';
+        const num = document.createElement('span');
+        num.className = 'col-span-2 text-slate-500';
+        num.textContent = `${i / 2 + 1}.`;
+        row.appendChild(num);
+
+        [i, i + 1].forEach(idx => {
+            if (idx >= moveHistorySAN.length) return;
+            const btn = document.createElement('button');
+            const active = viewIndex === idx + 1;
+            btn.className = `col-span-5 text-left px-2 py-1 rounded-lg transition ${active ? 'bg-cyan-600 text-white font-bold' : 'bg-slate-800/80 hover:bg-slate-700 text-slate-200'}`;
+            btn.textContent = moveHistorySAN[idx];
+            btn.addEventListener('click', () => jumpToMove(idx + 1));
+            row.appendChild(btn);
+        });
+        list.appendChild(row);
+    }
+}
+
+function renderStudyCoach() {
+    const banner = document.getElementById('studyCoachBanner');
+    const title = document.getElementById('studyCoachTitle');
+    const badge = document.getElementById('studyStepBadge');
+    const desc = document.getElementById('studyCoachDesc');
+    const undoBtn = document.getElementById('btnUndoRetry');
+    if (!banner || !activeStudy || !learningMode) {
+        if (banner) banner.classList.add('hidden');
+        return;
+    }
+    banner.classList.remove('hidden');
+    title.textContent = activeStudy.name;
+    const onBook = moveHistoryUCI.slice(0, viewIndex).every((m, i) => activeStudy.moves[i] === m);
+    if (!onBook) {
+        badge.textContent = 'Off-Book';
+        desc.textContent = 'You stepped off the study line. Click Undo & Retry to return to the lesson.';
+        undoBtn.classList.remove('hidden');
+    } else if (viewIndex >= activeStudy.moves.length) {
+        badge.textContent = 'Complete!';
+        desc.textContent = `You finished ${activeStudy.name}! Pick another study below.`;
+        undoBtn.classList.add('hidden');
+    } else {
+        badge.textContent = `Step ${viewIndex + 1} / ${activeStudy.moves.length}`;
+        const nextUCI = activeStudy.moves[viewIndex];
+        desc.textContent = `Play ${nextUCI.slice(0,2)} → ${nextUCI.slice(2,4)}. ${activeStudy.notes[viewIndex] || ''}`;
+        undoBtn.classList.add('hidden');
+    }
+}
+
+function renderBoard() {
+    const grid = document.getElementById('boardGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const legalMoves = getLegalMoves(state);
+    const inCheck = isInCheck(state.board, state.turn);
+    const kingPos = inCheck ? findKing(state.board, state.turn) : null;
+    const bookUCI = getRecommendedBookArrow();
+    const studyFrom = (learningMode && bookUCI) ? bookUCI.slice(0, 2) : null;
+    const studyTo = (learningMode && bookUCI) ? bookUCI.slice(2, 4) : null;
+
+    const legalByDest = {};
+    legalMoves.forEach(m => {
+        const p = state.board[m.fr][m.fc];
+        if (!p) return;
+        const pType = p[1];
+        if (activePieceFilter && pType !== activePieceFilter) return;
+        const dest = coordsToSq(m.tr, m.tc);
+        if (!legalByDest[dest]) legalByDest[dest] = [];
+        legalByDest[dest].push({ move: m, pType });
+    });
+
+    const selectedLegal = selectedSq ? legalMoves.filter(m => coordsToSq(m.fr, m.fc) === selectedSq) : [];
+    const selectedDestSet = new Set(selectedLegal.map(m => coordsToSq(m.tr, m.tc)));
+
+    for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+            const r = flipped ? 7 - vr : vr;
+            const c = flipped ? 7 - vc : vc;
+            const sqName = coordsToSq(r, c);
+            const isLight = (r + c) % 2 === 0;
+            const piece = state.board[r][c];
+
+            const sqDiv = document.createElement('div');
+            sqDiv.className = `board-square ${isLight ? 'sq-light' : 'sq-dark'}`;
+            sqDiv.dataset.sq = sqName;
+
+            if (state.lastMove && (state.lastMove.from === sqName || state.lastMove.to === sqName)) sqDiv.classList.add('sq-last-move');
+            if (selectedSq === sqName) sqDiv.classList.add('sq-selected');
+            if (kingPos && kingPos.r === r && kingPos.c === c) sqDiv.classList.add('sq-check');
+            if (studyFrom === sqName) sqDiv.classList.add('sq-study-origin');
+            if (studyTo === sqName) {
+                sqDiv.classList.add('sq-study-dest');
+                const ring = document.createElement('div');
+                ring.className = 'study-target-ring';
+                sqDiv.appendChild(ring);
+            }
+
+            if (vc === 0) {
+                const rl = document.createElement('span');
+                rl.className = `absolute top-0.5 left-1 text-[10px] font-mono font-bold pointer-events-none z-10 ${isLight ? 'text-slate-700/75' : 'text-slate-100/75'}`;
+                rl.textContent = 8 - r;
+                sqDiv.appendChild(rl);
+            }
+            if (vr === 7) {
+                const fl = document.createElement('span');
+                fl.className = `absolute bottom-0.5 right-1 text-[10px] font-mono font-bold pointer-events-none z-10 ${isLight ? 'text-slate-700/75' : 'text-slate-100/75'}`;
+                fl.textContent = FILES[c];
+                sqDiv.appendChild(fl);
+            }
+
+            if (piece) {
+                const wrap = document.createElement('div');
+                wrap.className = 'w-full h-full flex items-center justify-center relative z-10';
+                wrap.innerHTML = PIECE_SVGS[piece];
+                sqDiv.appendChild(wrap);
+            }
+
+            if (selectedDestSet.has(sqName)) {
+                const selPiece = state.board[sqToCoords(selectedSq).r][sqToCoords(selectedSq).c];
+                const col = (usePieceColors && selPiece) ? PIECE_COLORS[selPiece[1]].hex : '#34d399';
+                const isCap = !!piece || selectedLegal.some(m => coordsToSq(m.tr, m.tc) === sqName && m.enPassant);
+                const dot = document.createElement('div');
+                dot.className = isCap ? 'selected-legal-capture' : 'selected-legal-dot';
+                dot.style.setProperty('--piece-color', col);
+                sqDiv.appendChild(dot);
+            } else if (showAllLegal && legalByDest[sqName]) {
+                const entries = legalByDest[sqName];
+                const types = [...new Set(entries.map(e => e.pType))];
+                const isCap = entries.some(e => e.move.capture);
+                if (usePieceColors && types.length > 1 && !isCap) {
+                    const cluster = document.createElement('div');
+                    cluster.className = 'dot-cluster';
+                    types.forEach(t => {
+                        const mini = document.createElement('span');
+                        mini.className = 'mini-dot';
+                        mini.style.setProperty('--dot-c', PIECE_COLORS[t].hex);
+                        cluster.appendChild(mini);
+                    });
+                    sqDiv.appendChild(cluster);
+                } else {
+                    const info = PIECE_COLORS[types[0]];
+                    const dot = document.createElement('div');
+                    dot.className = isCap ? 'all-legal-capture' : 'all-legal-dot';
+                    if (usePieceColors) {
+                        dot.style.setProperty('--piece-color', info.hex);
+                        dot.style.setProperty('--piece-color-alpha', info.alpha);
+                    }
+                    sqDiv.appendChild(dot);
+                }
+            }
+
+            sqDiv.addEventListener('click', () => handleSquareClick(sqName, legalMoves));
+            sqDiv.addEventListener('mouseenter', () => { hoveredSq = sqName; if (showPieceLines) drawPieceLines(legalMoves); });
+            sqDiv.addEventListener('mouseleave', () => { if (hoveredSq === sqName) hoveredSq = null; if (showPieceLines) drawPieceLines(legalMoves); });
+            grid.appendChild(sqDiv);
+        }
+    }
+
+    drawArrows(bookUCI);
+    if (showPieceLines) drawPieceLines(legalMoves);
+}
+
+function drawArrows(bookUCI) {
+    const svg = document.getElementById('arrowOverlay');
+    if (!svg) return;
+    svg.querySelectorAll('.book-arrow').forEach(el => el.remove());
+    if (!bookUCI || !learningMode) return;
+    const f = sqToCoords(bookUCI.slice(0, 2));
+    const t = sqToCoords(bookUCI.slice(2, 4));
+    const fvr = flipped ? 7 - f.r : f.r, fvc = flipped ? 7 - f.c : f.c;
+    const tvr = flipped ? 7 - t.r : t.r, tvc = flipped ? 7 - t.c : t.c;
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('class', 'book-arrow');
+    line.setAttribute('x1', fvc * 100 + 50);
+    line.setAttribute('y1', fvr * 100 + 50);
+    line.setAttribute('x2', tvc * 100 + 50);
+    line.setAttribute('y2', tvr * 100 + 50);
+    line.setAttribute('stroke', '#fbbf24');
+    line.setAttribute('stroke-width', '12');
+    line.setAttribute('stroke-opacity', '0.82');
+    line.setAttribute('stroke-linecap', 'round');
+    line.setAttribute('marker-end', 'url(#arrowGold)');
+    svg.appendChild(line);
+}
+
+function drawPieceLines(legalMoves) {
+    const svg = document.getElementById('arrowOverlay');
+    if (!svg) return;
+    svg.querySelectorAll('.piece-line').forEach(el => el.remove());
+    if (!showPieceLines) return;
+    const focusSq = selectedSq || hoveredSq;
+    if (!focusSq) return;
+    const { r, c } = sqToCoords(focusSq);
+    const piece = state.board[r][c];
+    if (!piece || piece[0] !== state.turn) return;
+    const pType = piece[1];
+    const color = usePieceColors ? PIECE_COLORS[pType].hex : '#34d399';
+    legalMoves.filter(m => m.fr === r && m.fc === c).forEach(m => {
+        const fvr = flipped ? 7 - m.fr : m.fr, fvc = flipped ? 7 - m.fc : m.fc;
+        const tvr = flipped ? 7 - m.tr : m.tr, tvc = flipped ? 7 - m.tc : m.tc;
+        const x1 = fvc * 100 + 50, y1 = fvr * 100 + 50;
+        const x2 = tvc * 100 + 50, y2 = tvr * 100 + 50;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('class', 'piece-line');
+        if (pType === 'N') {
+            const dr = Math.abs(m.tr - m.fr);
+            path.setAttribute('d', `M ${x1} ${y1} L ${dr === 2 ? x1 : x2} ${dr === 2 ? y2 : y1} L ${x2} ${y2}`);
+            path.setAttribute('stroke-dasharray', '10 6');
+        } else {
+            path.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y2}`);
+        }
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', color);
+        path.setAttribute('stroke-width', selectedSq ? '5' : '3.5');
+        path.setAttribute('stroke-opacity', selectedSq ? '0.68' : '0.45');
+        path.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(path);
+    });
+}
+
+function maybeTriggerAI() {
+    if (gameMode === 'human' || state.turn !== 'b' || viewIndex < moveHistoryUCI.length) return;
+    setTimeout(() => {
+        if (state.turn !== 'b' || gameMode === 'human') return;
+        const curLegal = getLegalMoves(state);
+        if (!curLegal.length) return;
+        let chosen = curLegal[Math.floor(Math.random() * curLegal.length)];
+        if (gameMode === 'ai-med') {
+            const val = { P:1, N:3, B:3, R:5, Q:9, K:0 };
+            let best = -999;
+            curLegal.forEach(m => {
+                const cap = state.board[m.tr][m.tc];
+                let score = (cap ? val[cap[1]] * 10 : 0) + Math.random() * 0.5;
+                if (isInCheck(applyMoveRaw(state, m).board, 'w')) score += 2;
+                if (score > best) { best = score; chosen = m; }
+            });
+        }
+        executeMove(chosen, curLegal);
+    }, 380);
+}
+
+// ==================== VOICE RECOGNITION ====================
+let recognition = null, voiceActive = false;
+function setupVoice() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    recognition = new SR();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+    recognition.onresult = (e) => {
+        const text = e.results[e.results.length - 1][0].transcript.trim().toLowerCase();
+        const tr = document.getElementById('voiceTranscript');
+        if (tr) tr.textContent = `"${text}"`;
+        handleVoiceCommand(text);
+    };
+    recognition.onend = () => { if (voiceActive) try { recognition.start(); } catch (_) {} };
+}
+function handleVoiceCommand(text) {
+    if (text.includes('undo') || text.includes('back')) return stepHistory(-1);
+    if (text.includes('next') || text.includes('forward')) return stepHistory(1);
+    if (text.includes('reset')) return resetGame();
+    if (text.includes('flip')) { flipped = !flipped; return renderBoard(); }
+    const squares = text.replace(/\s+to\s+/g, ' ').match(/[a-h][1-8]/g);
+    if (squares && squares.length >= 2) {
+        const legal = getLegalMoves(state);
+        const match = legal.find(m => coordsToSq(m.fr, m.fc) === squares[0] && coordsToSq(m.tr, m.tc) === squares[1]);
+        if (match) executeMove(match, legal);
+    }
+}
+
+// ==================== UI WIRING ====================
+function updateToggleButtons() {
+    document.getElementById('toggleAllLegal').textContent = `All Legal: ${showAllLegal ? 'ON' : 'OFF'}`;
+    document.getElementById('togglePieceColors').textContent = `Piece Colors: ${usePieceColors ? 'ON' : 'OFF'}`;
+    document.getElementById('togglePieceLines').textContent = `Piece Lines: ${showPieceLines ? 'ON' : 'OFF'}`;
+    document.getElementById('toggleLearning').textContent = `Learning Mode: ${learningMode ? 'ON' : 'OFF'}`;
+    document.getElementById('toggleNarrator').textContent = `Narrator: ${narratorOn ? 'ON' : 'OFF'}`;
+    document.getElementById('btnTTS').textContent = `Read Aloud: ${ttsOn ? 'ON' : 'OFF'}`;
+}
+
+function populateStudyLists() {
+    const opWrap = document.getElementById('tab-openings');
+    const mtWrap = document.getElementById('tab-mates');
+    OPENINGS.forEach(op => {
+        const card = document.createElement('button');
+        card.className = 'w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 transition space-y-1';
+        card.innerHTML = `<div class="font-bold text-sm text-amber-300">${op.name}</div><div class="text-[11px] text-slate-300">${op.desc}</div>`;
+        card.addEventListener('click', () => loadStudy(op));
+        opWrap.appendChild(card);
+    });
+    MATES.forEach(mt => {
+        const card = document.createElement('button');
+        card.className = 'w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 transition space-y-1';
+        card.innerHTML = `<div class="font-bold text-sm text-rose-300">${mt.name}</div><div class="text-[11px] text-slate-300">${mt.desc}</div>`;
+        card.addEventListener('click', () => loadStudy(mt));
+        mtWrap.appendChild(card);
+    });
+}
+
+function init() {
+    populateStudyLists();
+    setupVoice();
+
+    document.getElementById('toggleAllLegal').addEventListener('click', () => { showAllLegal = !showAllLegal; updateToggleButtons(); renderBoard(); });
+    document.getElementById('togglePieceColors').addEventListener('click', () => { usePieceColors = !usePieceColors; updateToggleButtons(); renderBoard(); });
+    document.getElementById('togglePieceLines').addEventListener('click', () => { showPieceLines = !showPieceLines; updateToggleButtons(); renderBoard(); });
+    document.getElementById('toggleLearning').addEventListener('click', () => { learningMode = !learningMode; updateToggleButtons(); renderAll(); });
+    document.getElementById('toggleNarrator').addEventListener('click', () => { narratorOn = !narratorOn; updateToggleButtons(); });
+    document.getElementById('btnTTS').addEventListener('click', () => { ttsOn = !ttsOn; updateToggleButtons(); });
+    document.getElementById('btnSpeakAgain').addEventListener('click', () => narrate(lastSpokenText || 'Ready to learn chess!', true));
+    document.getElementById('gameModeSelect').addEventListener('change', e => { gameMode = e.target.value; maybeTriggerAI(); });
+    document.getElementById('btnFlip').addEventListener('click', () => { flipped = !flipped; renderBoard(); });
+    document.getElementById('btnReset').addEventListener('click', resetGame);
+
+    document.getElementById('navStartBtn').addEventListener('click', () => jumpToMove(0));
+    document.getElementById('navBackBtn').addEventListener('click', () => stepHistory(-1));
+    document.getElementById('navForwardBtn').addEventListener('click', () => stepHistory(1));
+    document.getElementById('navEndBtn').addEventListener('click', () => jumpToMove(moveHistoryUCI.length));
+    document.getElementById('btnJumpStart').addEventListener('click', () => jumpToMove(0));
+
+    document.getElementById('toggleVoice').addEventListener('click', () => {
+        const pill = document.getElementById('voiceStatusPill');
+        const btn = document.getElementById('toggleVoice');
+        if (!recognition) { narrate('Voice recognition is not supported in this browser.'); return; }
+        voiceActive = !voiceActive;
+        if (voiceActive) {
+            try { recognition.start(); } catch (_) {}
+            btn.textContent = '🎤 Voice: ON';
+            btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 transition voice-pulse';
+            pill.classList.remove('hidden');
+        } else {
+            recognition.stop();
+            btn.textContent = '🎤 Voice: OFF';
+            btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition';
+            pill.classList.add('hidden');
+        }
+    });
+
+    document.getElementById('btnPlayStudyStep').addEventListener('click', () => {
+        const uci = getRecommendedBookArrow();
+        if (!uci) return;
+        const legal = getLegalMoves(state);
+        const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+        if (m) executeMove(m, legal);
+    });
+    document.getElementById('btnAutoPlayStudy').addEventListener('click', () => {
+        if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; return; }
+        autoPlayTimer = setInterval(() => {
+            const uci = getRecommendedBookArrow();
+            if (!uci) { clearInterval(autoPlayTimer); autoPlayTimer = null; return; }
+            const legal = getLegalMoves(state);
+            const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+            if (m) executeMove(m, legal);
+        }, 1200);
+    });
+    document.getElementById('btnUndoRetry').addEventListener('click', () => stepHistory(-1));
+
+    document.querySelectorAll('.legend-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.legend-pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activePieceFilter = btn.dataset.filter;
+            renderBoard();
+        });
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.className = 'tab-btn py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200';
+            });
+            btn.className = 'tab-btn py-2.5 text-xs font-bold bg-slate-800 text-amber-300';
+            ['openings','mates','history'].forEach(t => {
+                document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab);
+            });
+        });
+    });
+
+    window.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') stepHistory(-1);
+        if (e.key === 'ArrowRight') stepHistory(1);
+    });
+
+    updateToggleButtons();
+    renderAll();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
+</script>
+</body>
+</html>
