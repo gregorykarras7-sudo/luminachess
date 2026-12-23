@@ -226,7 +226,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.4.8 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.4.9 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -266,12 +266,17 @@
 
 <!-- Online rooms -->
         <div id="onlineUpdateBanner" class="hidden cursor-pointer bg-amber-400 text-slate-950 rounded-2xl px-4 py-2.5 text-xs font-extrabold text-center shadow-lg" role="button" tabindex="0"></div>
-        <section id="onlinePanel" class="bg-slate-900/85 border border-cyan-500/40 rounded-2xl px-4 py-3 shadow-lg space-y-3" aria-label="Play a friend online">
+        <section id="onlinePanel" class="bg-slate-900/85 border border-cyan-500/40 rounded-2xl px-4 py-3 shadow-lg" aria-label="Play a friend online">
+            <button type="button" id="btnOnlineToggle" aria-expanded="false" aria-controls="onlinePanelBody" title="Create a room, join with a code, or resume an online game" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                <span class="text-sm font-extrabold text-cyan-200">🌐 Play a Friend</span>
+                <span class="flex items-center gap-2 min-w-0">
+                    <span id="onlineToggleStatus" class="text-[11px] font-semibold text-slate-400 truncate">Create a room or join with a code</span>
+                    <span id="onlineToggleChevron" aria-hidden="true" class="text-cyan-300 font-extrabold">▸</span>
+                </span>
+            </button>
+            <div id="onlinePanelBody" class="hidden space-y-3 pt-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <div class="text-sm font-extrabold text-cyan-200">🌐 Play a Friend</div>
-                    <div id="onlineStatus" class="text-xs text-slate-300">Create a room or join with a code.</div>
-                </div>
+                <div id="onlineStatus" class="text-xs text-slate-300">Create a room or join with a code.</div>
                 <span id="onlineVersion" class="text-[11px] font-bold text-slate-400"></span>
             </div>
             <div id="onlineAwayBanner" class="hidden bg-amber-950/70 border border-amber-500/50 text-amber-100 rounded-xl px-3 py-2 text-xs font-semibold"></div>
@@ -318,13 +323,14 @@
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Resume online game</div>
                 <div id="onlineSavedList" class="space-y-1.5"></div>
             </div>
+            </div>
         </section>
 
         <!-- Settings: every toggle, grouped and explained -->
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.8 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.9 · Dec 23</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
@@ -4546,7 +4552,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.8';
+const APP_VERSION = 'v1.4.9';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -4566,6 +4572,29 @@ let onlineMqttLibPromise = null;
 let onlinePendingInvite = null;
 let onlineNameSheetMode = 'invite'; // 'invite' | 'rename'
 let onlineUpdateCheckAt = 0;
+let onlinePanelExpanded = false; // Play a Friend starts closed; tap the bar to open
+
+function setOnlinePanelExpanded(expanded) {
+    onlinePanelExpanded = !!expanded;
+    const body = onlEl('onlinePanelBody');
+    const btn = onlEl('btnOnlineToggle');
+    const chev = onlEl('onlineToggleChevron');
+    if (body) body.classList.toggle('hidden', !onlinePanelExpanded);
+    if (btn) btn.setAttribute('aria-expanded', String(onlinePanelExpanded));
+    if (chev) chev.textContent = onlinePanelExpanded ? '▾' : '▸';
+    if (onlinePanelExpanded) {
+        // Panels are mutually exclusive so Settings is never buried.
+        const settings = onlEl('settingsPanel');
+        if (settings) settings.classList.add('hidden');
+    }
+}
+function toggleOnlinePanel() {
+    setOnlinePanelExpanded(!onlinePanelExpanded);
+    if (onlinePanelExpanded) {
+        const panel = onlEl('onlinePanel');
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
 
 function onlEl(id) { return document.getElementById(id); }
 function onlEsc(s) {
@@ -5232,6 +5261,7 @@ function onlEnterRoom() {
     const banner = onlEl('resumeBanner'); if (banner) banner.classList.add('hidden');
     resumeOfferPending = false;
     flipped = online.myColor === 'b';
+    setOnlinePanelExpanded(true); // in a room (create/join/resume): panel open
     onlPersist(); onlRenderPanel(); renderAll();
 }
 function onlCreateRoom() {
@@ -5299,6 +5329,7 @@ function onlLeaveRoom(silent) {
     online = null;
     gameMode = 'human';
     const sel = onlEl('gameModeSelect'); if (sel) sel.value = 'human';
+    if (!silent) setOnlinePanelExpanded(false); // back to a tidy closed bar
     onlRenderPanel(); onlRenderSaved(); renderStatus();
     if (!silent) narrate('Left the room. The game is saved — resume it any time within 7 days.');
 }
@@ -5311,6 +5342,7 @@ function onlCloseSaved(rec) {
         // the record is gone locally and the room expires on the relays.
     }
     onlSaveGames(onlLoadGames().filter(g => g.sid !== rec.sid));
+    if (!online) setOnlinePanelExpanded(false);
     onlRenderPanel(); onlRenderSaved(); renderStatus();
     narrate(`Room ${rec.code} closed.`);
 }
@@ -5374,6 +5406,10 @@ function onlRenderPanel() {
     if (!status) return;
     const ver = onlEl('onlineVersion'); if (ver) ver.textContent = APP_VERSION;
     status.textContent = onlStatusText() + (online && online.versionNote ? ' ' + online.versionNote : '');
+    const toggleStatus = onlEl('onlineToggleStatus');
+    if (toggleStatus) toggleStatus.textContent = online
+        ? `Room ${online.code}${online.oppName ? ' vs ' + online.oppName : ' — waiting for friend'}`
+        : 'Create a room or join with a code';
     const setup = onlEl('onlineSetup'), roomBox = onlEl('onlineRoomBox');
     if (setup) setup.classList.toggle('hidden', !!online);
     if (setup) setup.classList.toggle('flex', !online);
@@ -5517,6 +5553,9 @@ async function onlApplyUpdate() {
 
 // ---------- init ----------
 function initOnline() {
+    setOnlinePanelExpanded(false); // closed on every load unless invite/room below
+    const toggleBtn = onlEl('btnOnlineToggle');
+    if (toggleBtn) toggleBtn.addEventListener('click', toggleOnlinePanel);
     const nameInput = onlEl('onlineName');
     if (nameInput && !nameInput.value) nameInput.value = onlSavedName();
     const create = onlEl('btnOnlineCreate');
@@ -5579,6 +5618,7 @@ function initOnline() {
         if (onlineNameSheetMode === 'invite') {
             onlinePendingInvite = null;
             try { localStorage.removeItem(ONLINE_INVITE_KEY); } catch (_) {}
+            if (!online) setOnlinePanelExpanded(false);
         }
     });
     const banner = onlEl('onlineUpdateBanner');
@@ -5604,6 +5644,7 @@ function initOnline() {
     if (invite && invite.code) {
         try { history.replaceState(null, '', location.pathname); } catch (_) {}
         const mine = onlLoadGames().find(g => g.code === invite.code && (!invite.sid || g.sid === invite.sid));
+        setOnlinePanelExpanded(true); // invite landing: show the panel
         if (mine) {
             narrate(`That's your room ${invite.code} — tap Resume below to reopen it.`);
         } else {
@@ -5863,11 +5904,18 @@ function init() {
 
     // Settings panel + grouped controls
     document.getElementById('btnSettings').addEventListener('click', () => {
-        document.getElementById('settingsPanel').classList.toggle('hidden');
+        const panel = document.getElementById('settingsPanel');
+        const opening = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden');
+        if (opening) {
+            setOnlinePanelExpanded(false); // never buried under Play a Friend
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
         markSettingsVisited();
     });
     document.getElementById('btnSettingsHintDismiss').addEventListener('click', dismissSettingsHint);
     document.getElementById('btnSettingsHintOpen').addEventListener('click', () => {
+        setOnlinePanelExpanded(false);
         document.getElementById('settingsPanel').classList.remove('hidden');
         markSettingsVisited();
         document.getElementById('settingsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
