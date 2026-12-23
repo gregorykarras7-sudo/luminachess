@@ -1,7 +1,7 @@
 // LuminaChess / Chess Pilot v2 service worker
 // Cache-first for same-origin GETs; opportunistic runtime caching for CDN
 // assets (Tailwind, fonts). Bump CACHE_VERSION when shipping updates.
-const CACHE_VERSION = 'luminachess-v1';
+const CACHE_VERSION = 'luminachess-v2';
 const PRECACHE = [
   './index.html',
   './chess-pilot-v2.html',

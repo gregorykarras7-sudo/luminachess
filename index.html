@@ -316,6 +316,7 @@
                         <button id="btnPlayStudyStep" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">▶ Play Step</button>
                         <button id="btnAutoPlayStudy" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Play Study</button>
                         <button id="btnUndoRetry" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">↺ Undo &amp; Retry</button>
+                        <button id="btnStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button>
                     </div>
                 </div>
 
@@ -696,7 +697,18 @@ function moveToSAN(s, m) {
     if (m.castle) return m.tc === 6 ? 'O-O' : 'O-O-O';
     const p = s.board[m.fr][m.fc][1];
     const dest = coordsToSq(m.tr, m.tc);
-    let san = p === 'P' ? (m.capture ? FILES[m.fc] + 'x' : '') : p + (m.capture ? 'x' : '');
+    let disambig = '';
+    if (p !== 'P' && p !== 'K') {
+        const rivals = getLegalMoves(s).filter(o =>
+            o.tr === m.tr && o.tc === m.tc && !(o.fr === m.fr && o.fc === m.fc) &&
+            s.board[o.fr][o.fc] === s.board[m.fr][m.fc]);
+        if (rivals.length) {
+            disambig = rivals.every(o => o.fc !== m.fc) ? FILES[m.fc]
+                : rivals.every(o => o.fr !== m.fr) ? String(8 - m.fr)
+                : coordsToSq(m.fr, m.fc);
+        }
+    }
+    let san = p === 'P' ? (m.capture ? FILES[m.fc] + 'x' : '') : p + disambig + (m.capture ? 'x' : '');
     san += dest + (m.promo ? '=' + m.promo : '');
     const ns = applyMoveRaw(s, m);
     if (isInCheck(ns.board, ns.turn)) {
@@ -725,6 +737,9 @@ let gameMode = 'human';
 let activePieceFilter = '';
 let activeStudy = null;
 let autoPlayTimer = null;
+let studyAutoTimer = null;
+let studySide = 'w'; // side you play in a study; Flip switches it (White <-> Black)
+let studyAutoReply = true; // opponent's book replies play themselves; OFF = move both colors manually
 let lastSpokenText = '';
 let isPro = localStorage.getItem('luminachess_pro') === 'true';
 
@@ -776,12 +791,17 @@ function executeMove(m, legalMoves) {
 
     if (activeStudy && activeStudy.moves[viewIndex - 1] === uci) {
         narrate(activeStudy.notes[viewIndex - 1] || getFallbackExplanation(prevState, m, san));
+    } else if (!activeStudy && learningMode && detectBookLine()) {
+        const line = detectBookLine();
+        const next = line.moves[viewIndex];
+        narrate(`${san} — book move (${line.name} line). Next book move: ${next.slice(0,2)} to ${next.slice(2,4)}.`);
     } else {
         narrate(getFallbackExplanation(prevState, m, san));
     }
 
     renderAll();
     maybeTriggerAI();
+    maybeAutoStudyReply();
 }
 
 function handleSquareClick(sqName, legalMoves) {
@@ -800,6 +820,12 @@ function handleSquareClick(sqName, legalMoves) {
 }
 
 function jumpToMove(idx) {
+    if (studyAutoTimer) { clearTimeout(studyAutoTimer); studyAutoTimer = null; }
+    if (autoPlayTimer) {
+        clearInterval(autoPlayTimer); autoPlayTimer = null;
+        const apBtn = document.getElementById('btnAutoPlayStudy');
+        if (apBtn) apBtn.textContent = 'Auto-Play Study';
+    }
     idx = Math.max(0, Math.min(moveHistoryUCI.length, idx));
     viewIndex = idx;
     state = cloneState(stateSnapshots[idx]);
@@ -818,6 +844,9 @@ function stepHistory(delta) { jumpToMove(viewIndex + delta); }
 
 function resetGame() {
     if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; }
+    const apBtn = document.getElementById('btnAutoPlayStudy');
+    if (apBtn) apBtn.textContent = 'Auto-Play Study';
+    if (studyAutoTimer) { clearTimeout(studyAutoTimer); studyAutoTimer = null; }
     state = initialState();
     stateSnapshots = [cloneState(state)];
     moveHistoryUCI = [];
@@ -831,15 +860,50 @@ function resetGame() {
 function loadStudy(study) {
     activeStudy = study;
     learningMode = true;
+    studySide = flipped ? 'b' : 'w';
     updateToggleButtons();
     resetGame();
+    maybeAutoStudyReply();
+}
+
+// With no study selected, match the moves played so far against the book
+// and suggest the next move of the first line that still fits.
+function detectBookLine() {
+    if (activeStudy || viewIndex === 0) return null;
+    const played = moveHistoryUCI.slice(0, viewIndex);
+    const candidates = OPENINGS.concat(MATES).filter(line =>
+        line.moves.length > viewIndex &&
+        played.every((m, i) => line.moves[i] === m));
+    return candidates.length ? candidates[0] : null;
 }
 
 function getRecommendedBookArrow() {
-    if (!activeStudy) return null;
+    if (!activeStudy) {
+        const line = detectBookLine();
+        return line ? line.moves[viewIndex] : null;
+    }
     const onBook = moveHistoryUCI.slice(0, viewIndex).every((m, i) => activeStudy.moves[i] === m);
     if (!onBook || viewIndex >= activeStudy.moves.length) return null;
     return activeStudy.moves[viewIndex];
+}
+
+// In a study, after your on-book move the opponent's book reply plays
+// itself, so the lesson flows instead of waiting on you to move both sides.
+function maybeAutoStudyReply() {
+    if (studyAutoTimer) { clearTimeout(studyAutoTimer); studyAutoTimer = null; }
+    if (!activeStudy || !learningMode || autoPlayTimer || !studyAutoReply) return;
+    if (viewIndex !== moveHistoryUCI.length) return; // reviewing history
+    if (state.turn === studySide) return; // your move next
+    const nextUCI = getRecommendedBookArrow();
+    if (!nextUCI) return; // off-book or study complete
+    studyAutoTimer = setTimeout(() => {
+        studyAutoTimer = null;
+        if (!activeStudy || viewIndex !== moveHistoryUCI.length) return;
+        if (state.turn === studySide || getRecommendedBookArrow() !== nextUCI) return;
+        const legal = getLegalMoves(state);
+        const reply = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === nextUCI);
+        if (reply) executeMove(reply, legal);
+    }, 800);
 }
 
 // ==================== RENDERING ====================
@@ -864,6 +928,20 @@ function updateProBadge() {
     }
 }
 
+function isDrawPosition() {
+    // Insufficient material: only kings, or king + single minor piece.
+    const pieces = state.board.flat().filter(Boolean).filter(p => p[1] !== 'K');
+    if (pieces.length === 0) return true;
+    if (pieces.length === 1 && (pieces[0][1] === 'B' || pieces[0][1] === 'N')) return true;
+    // Threefold repetition of the current position.
+    const key = s => s.board.flat().map(p => p || '..').join('') + s.turn +
+        (s.castling.wK ? 'K' : '') + (s.castling.wQ ? 'Q' : '') +
+        (s.castling.bK ? 'k' : '') + (s.castling.bQ ? 'q' : '') +
+        (s.enPassant ? coordsToSq(s.enPassant.r, s.enPassant.c) : '');
+    const current = key(state);
+    return stateSnapshots.slice(0, viewIndex + 1).filter(s => key(s) === current).length >= 3;
+}
+
 function renderStatus() {
     const badge = document.getElementById('statusBadge');
     if (!badge) return;
@@ -873,6 +951,9 @@ function renderStatus() {
     if (legal.length === 0) {
         badge.textContent = inCheck ? `Checkmate! ${state.turn === 'w' ? 'Black' : 'White'} wins` : 'Stalemate — Draw';
         badge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-rose-900/80 border border-rose-500 text-rose-200';
+    } else if (isDrawPosition()) {
+        badge.textContent = 'Draw';
+        badge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-slate-700 border border-slate-400 text-slate-100';
     } else if (inCheck) {
         badge.textContent = `${side} is in CHECK!`;
         badge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-amber-900/80 border border-amber-500 text-amber-200';
@@ -936,8 +1017,21 @@ function renderStudyCoach() {
     const badge = document.getElementById('studyStepBadge');
     const desc = document.getElementById('studyCoachDesc');
     const undoBtn = document.getElementById('btnUndoRetry');
-    if (!banner || !activeStudy || !learningMode) {
+    const autoBtn = document.getElementById('btnStudyAutoToggle');
+    if (autoBtn) autoBtn.textContent = `Auto-Reply: ${studyAutoReply ? 'ON' : 'OFF'}`;
+    if (!banner || !learningMode) {
         if (banner) banner.classList.add('hidden');
+        return;
+    }
+    if (!activeStudy) {
+        const line = detectBookLine();
+        if (!line) { banner.classList.add('hidden'); return; }
+        banner.classList.remove('hidden');
+        title.textContent = 'Opening Book';
+        badge.textContent = 'Book';
+        const nextUCI = line.moves[viewIndex];
+        desc.textContent = `Next book move: ${nextUCI.slice(0,2)} → ${nextUCI.slice(2,4)} (${line.name} line). Pick it below to study step by step.`;
+        undoBtn.classList.add('hidden');
         return;
     }
     banner.classList.remove('hidden');
@@ -954,7 +1048,9 @@ function renderStudyCoach() {
     } else {
         badge.textContent = `Step ${viewIndex + 1} / ${activeStudy.moves.length}`;
         const nextUCI = activeStudy.moves[viewIndex];
-        desc.textContent = `Play ${nextUCI.slice(0,2)} → ${nextUCI.slice(2,4)}. ${activeStudy.notes[viewIndex] || ''}`;
+        desc.textContent = (state.turn !== studySide && studyAutoReply)
+            ? `Opponent replies ${nextUCI.slice(0,2)} → ${nextUCI.slice(2,4)}… ${activeStudy.notes[viewIndex] || ''}`
+            : `Play ${nextUCI.slice(0,2)} → ${nextUCI.slice(2,4)}. ${activeStudy.notes[viewIndex] || ''}`;
         undoBtn.classList.add('hidden');
     }
 }
@@ -1132,11 +1228,17 @@ function drawPieceLines(legalMoves) {
 }
 
 function maybeTriggerAI() {
+    if (activeStudy && learningMode && studySide === 'b') return; // you are Black in this study
     if (gameMode === 'human' || state.turn !== 'b' || viewIndex < moveHistoryUCI.length) return;
     setTimeout(() => {
         if (state.turn !== 'b' || gameMode === 'human') return;
         const curLegal = getLegalMoves(state);
         if (!curLegal.length) return;
+        // In a study the AI plays the book move, so the lesson stays on track
+        // and the highlight advances to your next move.
+        const bookUCI = (activeStudy && learningMode) ? getRecommendedBookArrow() : null;
+        const bookMove = bookUCI && curLegal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === bookUCI);
+        if (bookMove) { executeMove(bookMove, curLegal); return; }
         let chosen = curLegal[Math.floor(Math.random() * curLegal.length)];
         if (gameMode === 'ai-med') {
             const val = { P:1, N:3, B:3, R:5, Q:9, K:0 };
@@ -1168,6 +1270,17 @@ function setupVoice() {
         handleVoiceCommand(text);
     };
     recognition.onend = () => { if (voiceActive) try { recognition.start(); } catch (_) {} };
+    recognition.onerror = () => {
+        voiceActive = false;
+        const pill = document.getElementById('voiceStatusPill');
+        const btn = document.getElementById('toggleVoice');
+        if (pill) pill.classList.add('hidden');
+        if (btn) {
+            btn.textContent = '🎤 Voice: OFF';
+            btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition';
+        }
+        narrate('Voice recognition stopped. Tap Voice to try again.');
+    };
 }
 function handleVoiceCommand(text) {
     if (text.includes('undo') || text.includes('back')) return stepHistory(-1);
@@ -1227,10 +1340,24 @@ function init() {
         isPro = true;
         localStorage.setItem('luminachess_pro', 'true');
         updateProBadge();
-        pStatus.textContent = 'Demo Pro unlocked! Ready to hook up to RevenueCat.';
+        pStatus.textContent = `Demo Pro unlocked (${selectedPlan})! Ready to hook up to RevenueCat.`;
         pStatus.classList.remove('hidden');
         setTimeout(() => modal.classList.add('hidden'), 1100);
     });
+    let selectedPlan = 'Yearly ($39.99/yr)';
+    const planBtns = { 'Monthly ($4.99/mo)': document.getElementById('btnPlanMonthly'), 'Yearly ($39.99/yr)': document.getElementById('btnPlanYearly') };
+    function selectPlan(plan) {
+        selectedPlan = plan;
+        Object.entries(planBtns).forEach(([name, btn]) => {
+            btn.classList.toggle('ring-2', name === plan);
+            btn.classList.toggle('ring-emerald-400', name === plan);
+            btn.classList.toggle('border-emerald-400', name === plan);
+        });
+        pStatus.textContent = `${plan} selected.`;
+        pStatus.classList.remove('hidden');
+    }
+    planBtns['Monthly ($4.99/mo)'].addEventListener('click', () => selectPlan('Monthly ($4.99/mo)'));
+    planBtns['Yearly ($39.99/yr)'].addEventListener('click', () => selectPlan('Yearly ($39.99/yr)'));
     document.getElementById('btnRestorePurchases').addEventListener('click', () => {
         pStatus.textContent = isPro ? 'Pro entitlement restored.' : 'No previous purchases found (demo).';
         pStatus.classList.remove('hidden');
@@ -1239,12 +1366,31 @@ function init() {
     document.getElementById('toggleAllLegal').addEventListener('click', () => { showAllLegal = !showAllLegal; updateToggleButtons(); renderBoard(); });
     document.getElementById('togglePieceColors').addEventListener('click', () => { usePieceColors = !usePieceColors; updateToggleButtons(); renderBoard(); });
     document.getElementById('togglePieceLines').addEventListener('click', () => { showPieceLines = !showPieceLines; updateToggleButtons(); renderBoard(); });
-    document.getElementById('toggleLearning').addEventListener('click', () => { learningMode = !learningMode; updateToggleButtons(); renderAll(); });
-    document.getElementById('toggleNarrator').addEventListener('click', () => { narratorOn = !narratorOn; updateToggleButtons(); });
-    document.getElementById('btnTTS').addEventListener('click', () => { ttsOn = !ttsOn; updateToggleButtons(); });
+    document.getElementById('toggleLearning').addEventListener('click', () => {
+        learningMode = !learningMode; updateToggleButtons(); renderAll();
+        if (learningMode) maybeAutoStudyReply();
+    });
+    document.getElementById('toggleNarrator').addEventListener('click', () => {
+        narratorOn = !narratorOn; updateToggleButtons();
+        if (!narratorOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    });
+    document.getElementById('btnTTS').addEventListener('click', () => {
+        ttsOn = !ttsOn; updateToggleButtons();
+        if (!ttsOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    });
     document.getElementById('btnSpeakAgain').addEventListener('click', () => narrate(lastSpokenText || 'Ready to learn chess!', true));
     document.getElementById('gameModeSelect').addEventListener('change', e => { gameMode = e.target.value; maybeTriggerAI(); });
-    document.getElementById('btnFlip').addEventListener('click', () => { flipped = !flipped; renderBoard(); });
+    document.getElementById('btnFlip').addEventListener('click', () => {
+        flipped = !flipped;
+        if (activeStudy) studySide = flipped ? 'b' : 'w'; // switch sides mid-lesson
+        renderAll();
+        maybeAutoStudyReply();
+    });
+    document.getElementById('btnStudyAutoToggle').addEventListener('click', () => {
+        studyAutoReply = !studyAutoReply;
+        renderStudyCoach();
+        maybeAutoStudyReply();
+    });
     document.getElementById('btnReset').addEventListener('click', resetGame);
 
     document.getElementById('navStartBtn').addEventListener('click', () => jumpToMove(0));
@@ -1278,11 +1424,20 @@ function init() {
         const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
         if (m) executeMove(m, legal);
     });
-    document.getElementById('btnAutoPlayStudy').addEventListener('click', () => {
-        if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; return; }
+    document.getElementById('btnAutoPlayStudy').addEventListener('click', (e) => {
+        if (autoPlayTimer) {
+            clearInterval(autoPlayTimer); autoPlayTimer = null;
+            e.target.textContent = 'Auto-Play Study';
+            return;
+        }
+        e.target.textContent = 'Stop Auto-Play';
         autoPlayTimer = setInterval(() => {
             const uci = getRecommendedBookArrow();
-            if (!uci) { clearInterval(autoPlayTimer); autoPlayTimer = null; return; }
+            if (!uci) {
+                clearInterval(autoPlayTimer); autoPlayTimer = null;
+                e.target.textContent = 'Auto-Play Study';
+                return;
+            }
             const legal = getLegalMoves(state);
             const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
             if (m) executeMove(m, legal);
