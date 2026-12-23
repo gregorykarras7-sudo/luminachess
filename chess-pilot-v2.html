@@ -226,7 +226,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.4.6 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.4.7 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -316,7 +316,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.6 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.7 · Dec 23</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Board</div>
@@ -495,14 +495,25 @@
                             <button id="btnDailyPuzzle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">Daily Puzzle</button>
                             <button id="btnNameThatMate" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Name That Mate</button>
                             <button id="btnResetPuzzleProgress" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Reset Progress</button>
+                            <button id="btnPuzzleNextTop" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition" title="Random puzzle — cycles through all of them without repeats (N)">Next Puzzle ▶</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Difficulty:</span>
+                            <button data-puzzle-filter="0" class="puzzle-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">All</button>
+                            <button data-puzzle-filter="1" class="puzzle-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 transition">Mate in 1</button>
+                            <button data-puzzle-filter="2" class="puzzle-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 transition">Mate in 2</button>
+                            <button data-puzzle-filter="3" class="puzzle-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 transition">Mate in 3</button>
+                            <span id="puzzleCycleProgress" class="text-[11px] font-bold text-emerald-300"></span>
                         </div>
                         <p id="dailyNotifyHint" class="hidden text-[11px] text-slate-300 leading-relaxed"></p>
                         <div id="puzzlePanel" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-2xl p-3 space-y-2">
                             <p id="puzzleStatus" class="text-xs text-amber-100 leading-relaxed"></p>
+                            <p id="puzzleCycleLine" class="text-[11px] font-bold text-emerald-300"></p>
                             <div id="quizChoices" class="space-y-1.5"></div>
                             <div class="flex flex-wrap gap-2">
                                 <button id="btnPuzzleHint" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Hint</button>
                                 <button id="btnPuzzleReveal" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Reveal Solution</button>
+                                <button id="btnPuzzleNext" class="px-4 py-2 rounded-xl text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg transition" title="Next random puzzle — no repeats until you've seen them all (N)">Next Puzzle ▶</button>
                                 <button id="btnPuzzleBack" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Back to game</button>
                             </div>
                         </div>
@@ -3471,8 +3482,103 @@ function openDailyPuzzle() {
     startPuzzle(dailyPuzzle(), true);
 }
 
+
+// ---- Random puzzle cycle (shuffle-bag: every puzzle once, then reshuffle) ----
+let puzzleFilter = 0; // 0 = all, else mateIn
+try { puzzleFilter = parseInt(localStorage.getItem('luminachess_puzzle_filter') || '0', 10) || 0; } catch (_) {}
+if (![0, 1, 2, 3].includes(puzzleFilter)) puzzleFilter = 0;
+function puzzlePool(filter = puzzleFilter) {
+    return filter ? PUZZLES.filter(p => p.mateIn === filter) : PUZZLES.slice();
+}
+function loadPuzzleCycles() {
+    try { return JSON.parse(localStorage.getItem('luminachess_puzzle_cycle') || '{}') || {}; }
+    catch (_) { return {}; }
+}
+function savePuzzleCycles(cycles) {
+    try { localStorage.setItem('luminachess_puzzle_cycle', JSON.stringify(cycles)); } catch (_) {}
+}
+function shuffleIds(ids, avoidFirstId) {
+    const a = ids.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    if (avoidFirstId && a.length > 1 && a[0] === avoidFirstId) [a[0], a[1]] = [a[1], a[0]];
+    return a;
+}
+// Draw the next id from the bag for `key` over `pool`; reshuffles when empty.
+function drawFromBag(key, pool, avoidId) {
+    if (!pool.length) return null;
+    const cycles = loadPuzzleCycles();
+    let bag = cycles[key];
+    const poolIds = pool.map(p => p.id);
+    const valid = bag && Array.isArray(bag.order) && bag.order.length === poolIds.length &&
+        bag.order.every(id => poolIds.includes(id)) &&
+        Number.isInteger(bag.pos) && bag.pos >= 0 && bag.pos <= bag.order.length;
+    if (!valid) bag = { order: shuffleIds(poolIds, avoidId), pos: 0 };
+    if (bag.pos >= bag.order.length) {
+        bag = { order: shuffleIds(poolIds, avoidId || bag.order[bag.order.length - 1]), pos: 0 };
+    }
+    // Never serve the puzzle already on screen twice in a row.
+    if (avoidId && pool.length > 1 && bag.order[bag.pos] === avoidId) {
+        if (bag.pos + 1 < bag.order.length) {
+            [bag.order[bag.pos], bag.order[bag.pos + 1]] = [bag.order[bag.pos + 1], bag.order[bag.pos]];
+        } else {
+            bag = { order: shuffleIds(poolIds, avoidId), pos: 0 };
+        }
+    }
+    const id = bag.order[bag.pos];
+    bag.pos++;
+    cycles[key] = bag;
+    savePuzzleCycles(cycles);
+    return { puzzle: pool.find(p => p.id === id), pos: bag.pos, total: bag.order.length };
+}
+function puzzleCycleLabel() {
+    if (modeState === 'quiz' && currentQuiz && currentQuiz.cycle)
+        return `Quiz ${currentQuiz.cycle.pos} of ${currentQuiz.cycle.total} — no repeats until you've seen them all`;
+    if (modeState === 'puzzle' && currentPuzzle && currentPuzzle.cycle)
+        return `Puzzle ${currentPuzzle.cycle.pos} of ${currentPuzzle.cycle.total}` +
+            (currentPuzzle.cycle.filter ? ` (mate in ${currentPuzzle.cycle.filter})` : '') +
+            ` — random, no repeats until you've seen them all`;
+    if (modeState === 'puzzle' && currentPuzzle && currentPuzzle.isDaily)
+        return 'Daily puzzle — hit Next Puzzle ▶ for the random cycle';
+    const bag = loadPuzzleCycles()['mate' + puzzleFilter];
+    if (bag && Array.isArray(bag.order) && bag.pos > 0)
+        return `Cycle: ${Math.min(bag.pos, bag.order.length)} of ${bag.order.length} seen` +
+            (puzzleFilter ? ` (mate in ${puzzleFilter})` : '');
+    return '';
+}
+function nextPuzzle() {
+    if (online) { narrate('Leave the online room first — puzzles are separate from online games.'); return; }
+    if (modeState === 'quiz') { startQuiz(); return; }
+    cancelPuzzleTimer();
+    const avoidId = (modeState === 'puzzle' && currentPuzzle) ? currentPuzzle.puzzle.id : null;
+    const draw = drawFromBag('mate' + puzzleFilter, puzzlePool(), avoidId);
+    if (!draw || !draw.puzzle) return;
+    startPuzzle(draw.puzzle, false, { pos: draw.pos, total: draw.total, filter: puzzleFilter });
+}
+function applyPuzzleFilter() {
+    document.querySelectorAll('.puzzle-filter-btn').forEach(b => {
+        const on = parseInt(b.dataset.puzzleFilter, 10) === puzzleFilter;
+        b.className = 'puzzle-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition ' +
+            (on ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300');
+    });
+    document.querySelectorAll('#puzzleList [data-mate-in]').forEach(card => {
+        card.classList.toggle('hidden', !!puzzleFilter && parseInt(card.dataset.mateIn, 10) !== puzzleFilter);
+    });
+    document.querySelectorAll('#puzzleList [data-mate-group]').forEach(h => {
+        h.classList.toggle('hidden', !!puzzleFilter && parseInt(h.dataset.mateGroup, 10) !== puzzleFilter);
+    });
+    renderPuzzleTab();
+}
+function setPuzzleFilter(filter) {
+    puzzleFilter = [0, 1, 2, 3].includes(filter) ? filter : 0;
+    try { localStorage.setItem('luminachess_puzzle_filter', String(puzzleFilter)); } catch (_) {}
+    applyPuzzleFilter();
+}
+
 // ---- Puzzle play ----
-function startPuzzle(puzzle, isDaily = false) {
+function startPuzzle(puzzle, isDaily = false, cycle = null) {
     if (online) { narrate('Leave the online room first — puzzles are separate from online games.'); return; }
     enterBoardPosition(puzzle.fen);
     modeState = 'puzzle';
@@ -3482,7 +3588,7 @@ function startPuzzle(puzzle, isDaily = false) {
         puzzle, isDaily,
         attacker: state.turn,
         remaining: puzzle.mateIn,
-        attempts: 0, revealed: false, solved: false
+        attempts: 0, revealed: false, solved: false, cycle
     };
     puzzleHintLevel = 0;
     puzzleHintUCI = null;
@@ -3719,9 +3825,11 @@ function startQuiz() {
     if (online) { narrate('Leave the online room first — puzzles are separate from online games.'); return; }
     const pool = quizPool();
     if (!pool.length) return;
-    const progress = loadPuzzleProgress();
-    const idx = (progress.quizIndex || 0) % pool.length;
-    const puzzle = pool[idx];
+    const avoidId = (modeState === 'quiz' && currentQuiz) ? currentQuiz.puzzle.id : null;
+    const draw = drawFromBag('quiz', pool, avoidId);
+    if (!draw || !draw.puzzle) return;
+    const puzzle = draw.puzzle;
+    const idx = draw.pos;
     enterBoardPosition(puzzle.finalFen);
     modeState = 'quiz';
     currentPuzzle = null;
@@ -3731,7 +3839,7 @@ function startQuiz() {
         .sort((a, b) => ((a.length * 7 + idx) % 13) - ((b.length * 7 + idx) % 13)).slice(0, 3);
     const choices = [...distractors, puzzle.pattern]
         .sort((a, b) => ((a.charCodeAt(0) + idx * 3) % 7) - ((b.charCodeAt(0) + idx * 3) % 7));
-    currentQuiz = { puzzle, choices, attempts: 0, answered: false };
+    currentQuiz = { puzzle, choices, attempts: 0, answered: false, cycle: { pos: draw.pos, total: draw.total } };
     flipped = false;
     renderAll();
     renderPuzzleTab();
@@ -3798,6 +3906,22 @@ function renderPuzzleTab() {
     const revealBtn = document.getElementById('btnPuzzleReveal');
     if (hintBtn) hintBtn.classList.toggle('hidden', modeState !== 'puzzle');
     if (revealBtn) revealBtn.classList.toggle('hidden', modeState !== 'puzzle');
+    const cycleLine = document.getElementById('puzzleCycleLine');
+    if (cycleLine) cycleLine.textContent = puzzleCycleLabel();
+    const cycleProgress = document.getElementById('puzzleCycleProgress');
+    if (cycleProgress) cycleProgress.textContent = puzzleCycleLabel();
+    const nextBtn = document.getElementById('btnPuzzleNext');
+    if (nextBtn) {
+        const done = (modeState === 'puzzle' && currentPuzzle && (currentPuzzle.solved || currentPuzzle.revealed)) ||
+            (modeState === 'quiz' && currentQuiz && currentQuiz.answered);
+        nextBtn.textContent = modeState === 'quiz'
+            ? (done ? 'Next Quiz ▶' : 'Next Quiz ▶ (skip)')
+            : (done && currentPuzzle && currentPuzzle.solved ? 'Solved! Next Puzzle ▶'
+                : done ? 'Next Puzzle ▶' : 'Next Puzzle ▶ (skip)');
+        nextBtn.className = 'px-4 py-2 rounded-xl font-extrabold shadow-lg transition ' +
+            (done ? 'text-base bg-emerald-400 hover:bg-emerald-300 text-slate-950 ring-2 ring-emerald-200'
+                  : 'text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950');
+    }
 }
 function populatePuzzleLists() {
     const list = document.getElementById('puzzleList');
@@ -3807,10 +3931,12 @@ function populatePuzzleLists() {
             const heading = document.createElement('div');
             heading.className = 'text-[11px] font-extrabold uppercase tracking-wider text-slate-400 pt-2';
             heading.textContent = `Mate in ${n}`;
+            heading.dataset.mateGroup = n;
             list.appendChild(heading);
             PUZZLES.filter(p => p.mateIn === n).forEach(p => {
                 const card = document.createElement('button');
                 card.className = 'w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 transition space-y-1';
+                card.dataset.mateIn = p.mateIn;
                 card.dataset.search = (p.title + ' ' + p.pattern + ' mate in ' + p.mateIn).toLowerCase();
                 card.dataset.favId = 'puzzle:' + p.id;
                 card.innerHTML = `<div class="font-bold text-sm text-rose-300">${p.title}</div>` +
@@ -3852,7 +3978,7 @@ function populatePuzzleLists() {
         });
     }
     populateEndgameList();
-    renderPuzzleTab();
+    applyPuzzleFilter();
 }
 
 
@@ -4344,7 +4470,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.6';
+const APP_VERSION = 'v1.4.7';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5519,6 +5645,10 @@ function init() {
     document.getElementById('btnPuzzleHint').addEventListener('click', puzzleHint);
     document.getElementById('btnPuzzleReveal').addEventListener('click', puzzleReveal);
     document.getElementById('btnPuzzleBack').addEventListener('click', exitStudyMode);
+    document.getElementById('btnPuzzleNext').addEventListener('click', nextPuzzle);
+    document.getElementById('btnPuzzleNextTop').addEventListener('click', nextPuzzle);
+    document.querySelectorAll('.puzzle-filter-btn').forEach(b =>
+        b.addEventListener('click', () => setPuzzleFilter(parseInt(b.dataset.puzzleFilter, 10))));
     document.getElementById('btnResetPuzzleProgress').addEventListener('click', () => {
         savePuzzleProgress({});
         renderPuzzleTab();
@@ -5641,6 +5771,14 @@ function init() {
     });
 
     window.addEventListener('keydown', e => {
+        const t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+        if ((modeState === 'puzzle' || modeState === 'quiz') &&
+            (e.key === 'n' || e.key === 'N' || e.key === 'ArrowRight')) {
+            e.preventDefault();
+            nextPuzzle();
+            return;
+        }
         if (e.key === 'ArrowLeft') stepHistory(-1);
         if (e.key === 'ArrowRight') stepHistory(1);
     });
