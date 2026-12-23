@@ -55,6 +55,17 @@
         }
         .sq-light { background-color: #d6c3a5; }
         .sq-dark  { background-color: #8f6b47; }
+        body[data-theme="wood"] .sq-light { background-color: #f0d9b5; }
+        body[data-theme="wood"] .sq-dark  { background-color: #b58863; }
+        body[data-theme="ocean"] .sq-light { background-color: #dee3e6; }
+        body[data-theme="ocean"] .sq-dark  { background-color: #8ca2ad; }
+        body[data-theme="midnight"] .sq-light { background-color: #c3c6e0; }
+        body[data-theme="midnight"] .sq-dark  { background-color: #6f6aa8; }
+        body[data-theme="contrast"] .sq-light { background-color: #ffffff; }
+        body[data-theme="contrast"] .sq-dark  { background-color: #1a1a1a; }
+        body[data-theme="contrast"] .notation-badge { color: rgba(127,127,127,0.9); }
+        .theme-btn.active { outline: 2px solid #34d399; background: rgba(52,211,153,0.18); }
+        .fav-star { font-size: 15px; line-height: 1; padding: 2px 4px; }
         .sq-last-move { box-shadow: inset 0 0 0 4px rgba(250, 204, 21, 0.55); }
         .sq-selected  { box-shadow: inset 0 0 0 4px #38bdf8, inset 0 0 22px rgba(56, 189, 248, 0.45); }
         .sq-check     { background-color: rgba(239, 68, 68, 0.72) !important; box-shadow: inset 0 0 24px #7f1d1d; }
@@ -215,7 +226,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.4 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.5 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -225,31 +236,66 @@
                 <button id="btnOpenPaywall" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 hover:from-amber-300 hover:to-yellow-400 shadow-lg transition">
                     ★ Upgrade to Pro
                 </button>
-                <div id="statusBadge" class="px-4 py-1.5 rounded-full text-sm font-bold bg-slate-800 border border-slate-600 text-emerald-300">
-                    White to move
-                </div>
+                <button type="button" id="statusBadge" title="Switch sides (White ⇄ Black)" aria-label="Switch sides (White to Black or Black to White)" class="px-4 py-1.5 rounded-full text-sm font-bold bg-slate-800 border border-slate-600 text-emerald-300 cursor-pointer hover:brightness-125 active:scale-95 transition focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                    <span id="statusBadgeText">White to move</span> <span aria-hidden="true">⇄</span>
+                </button>
             </div>
         </header>
 
         <!-- Share toast -->
         <div id="shareToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-50 px-4 py-2.5 rounded-full text-sm font-bold bg-emerald-600 text-white shadow-2xl border border-emerald-300/60"></div>
 
-        <!-- Controls Toolbar -->
+        <!-- Controls Toolbar: clean default view; everything else lives in Settings -->
         <div class="flex flex-wrap items-center gap-2 bg-slate-900/75 border border-slate-700/60 rounded-2xl px-4 py-2.5">
-            <button id="toggleAllLegal" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition">All Legal: ON</button>
-            <button id="togglePieceColors" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition">Piece Colors: ON</button>
-            <button id="togglePieceLines" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition">Piece Lines: ON</button>
-            <button id="toggleLearning" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Learning Mode: ON</button>
-            <button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button>
-            <button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button>
-            <select id="gameModeSelect" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-100">
+            <select id="gameModeSelect" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-100" title="Who you play against">
                 <option value="human">Mode: Pass &amp; Play</option>
                 <option value="ai-easy">Mode: vs AI (Easy)</option>
                 <option value="ai-med">Mode: vs AI (Medium)</option>
             </select>
             <div class="ml-auto flex items-center gap-2">
-                <button id="btnFlip" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⇅ Flip</button>
+                <button id="btnSettings" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="All settings in one place">⚙️ Settings</button>
+                <button id="btnFlip" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition" title="Switch sides (White ⇄ Black)">⇅ Flip</button>
                 <button id="btnReset" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-600 transition">↺ Reset</button>
+            </div>
+        </div>
+
+        <!-- Settings: every toggle, grouped and explained -->
+        <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.5 · Dec 23</span>
+            </div>
+            <div class="space-y-2">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Board</div>
+                <div class="flex flex-wrap items-center gap-2"><button id="toggleAllLegal" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition">All Legal: ON</button><span class="text-[11px] text-slate-400">Light up every legal move for the side to move.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="togglePieceColors" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition">Piece Colors: ON</button><span class="text-[11px] text-slate-400">Each piece type gets its own color for its moves.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="togglePieceLines" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition">Piece Lines: ON</button><span class="text-[11px] text-slate-400">Draw lines showing where sliding pieces attack.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-200">Board theme:</span>
+                    <button data-theme-choice="classic" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Classic</button>
+                    <button data-theme-choice="wood" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Wood</button>
+                    <button data-theme-choice="ocean" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Ocean</button>
+                    <button data-theme-choice="midnight" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Midnight</button>
+                    <button data-theme-choice="contrast" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">High-contrast</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🔊 Sounds: ON</button><span class="text-[11px] text-slate-400">Soft move, capture and check sounds.</span></div>
+            </div>
+            <div class="space-y-2">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">Coach</div>
+                <div class="flex flex-wrap items-center gap-2"><button id="toggleLearning" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Learning Mode: ON</button><span class="text-[11px] text-slate-400">Gold highlights show the lesson or book move.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="text-[11px] text-slate-400">The coach explains moves in text.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-200">Narrator voice:</span>
+                    <select id="setNarratorVoiceSelect" title="Narrator voice" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 border border-slate-600 text-slate-100">
+                        <option value="female">Female voice</option><option value="male">Male voice</option><option value="default">Default voice</option>
+                    </select><span class="text-[11px] text-slate-400">Used when Read Aloud is on (in the Coach card).</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="text-[11px] text-slate-400">Say moves out loud, like "knight to f3".</span></div>
+            </div>
+            <div class="space-y-2">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Lesson</div>
+                <div class="flex flex-wrap items-center gap-2"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="text-[11px] text-slate-400">Watch the lesson, or move the pieces yourself.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="setStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button><span class="text-[11px] text-slate-400">How long auto-play waits for the narrator.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="setStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button><span class="text-[11px] text-slate-400">The opponent's book reply plays itself in lessons.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="btnDailyNotifySettings" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🔔 Daily puzzle reminder: Off</button><span class="text-[11px] text-slate-400">A daily nudge when a new puzzle is ready.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="btnReplayOnboarding" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">▶ Replay welcome tour</button><span class="text-[11px] text-slate-400">See the first-run guide again.</span></div>
             </div>
         </div>
 
@@ -266,6 +312,12 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- Left: Board + Navigation + Legend -->
             <div class="lg:col-span-8 space-y-3">
+                <div id="resumeBanner" class="hidden flex flex-wrap items-center justify-center gap-2 bg-emerald-950/70 border border-emerald-500/50 text-emerald-100 rounded-2xl px-4 py-2.5 text-xs font-semibold">
+                    <span id="resumeText">Welcome back — pick up where you left off?</span>
+                    <button id="btnResumeGame" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">Resume</button>
+                    <button id="btnNewGame" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">New Game</button>
+                </div>
+                <div id="capturedTop" class="flex items-center justify-between gap-2 px-1 text-lg leading-none min-h-[24px]"></div>
                 <div class="board-wrap">
                     <div id="boardGrid"></div>
                     <svg id="arrowOverlay" viewBox="0 0 800 800" preserveAspectRatio="none">
@@ -276,6 +328,8 @@
                         </defs>
                     </svg>
                 </div>
+
+                <div id="capturedBottom" class="flex items-center justify-between gap-2 px-1 text-lg leading-none min-h-[24px]"></div>
 
                 <!-- History Navigation Bar -->
                 <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-900/80 border border-slate-700/60 rounded-2xl p-2.5">
@@ -335,6 +389,7 @@
                         <span id="studyStepBadge" class="text-xs font-mono bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full">Step 1</span>
                     </div>
                     <p id="studyCoachDesc" class="text-xs text-amber-100 leading-relaxed"></p>
+                    <p id="studyOrigin" class="hidden text-[11px] text-amber-200/80 leading-relaxed border-t border-amber-500/30 pt-2"></p>
                     <div id="patternLegend" class="hidden flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-amber-100">
                         <span><span class="inline-block w-2.5 h-2.5 rounded-sm align-middle" style="background:#f59e0b"></span> Mating move</span>
                         <span><span class="inline-block w-2.5 h-2.5 rounded-sm align-middle" style="background:#ef4444"></span> Mated king</span>
@@ -365,6 +420,11 @@
                         <button data-tab="history" class="tab-btn py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200">History</button>
                     </div>
 
+                    <div class="flex items-center gap-2 p-3 pb-0">
+                        <input id="studySearch" type="search" placeholder="Search openings, mates, patterns…" class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs bg-slate-800 border border-slate-600 text-slate-100 placeholder:text-slate-500" />
+                        <button id="btnFavFilter" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 transition" title="Show favorites only">☆ Favorites</button>
+                    </div>
+
                     <!-- Openings Tab -->
                     <div id="tab-openings" class="p-3 space-y-2 max-h-[380px] overflow-y-auto"></div>
 
@@ -378,10 +438,12 @@
                     <div id="tab-puzzles" class="hidden p-3 space-y-2 max-h-[380px] overflow-y-auto">
                         <div id="puzzleProgress" class="text-xs font-bold text-amber-200"></div>
                         <div class="flex flex-wrap gap-2">
+                            <button id="btnDailyNotify" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition" title="Get a daily reminder when a new puzzle is ready">🔔 Daily puzzle reminder: Off</button>
                             <button id="btnDailyPuzzle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">Daily Puzzle</button>
                             <button id="btnNameThatMate" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Name That Mate</button>
                             <button id="btnResetPuzzleProgress" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Reset Progress</button>
                         </div>
+                        <p id="dailyNotifyHint" class="hidden text-[11px] text-slate-300 leading-relaxed"></p>
                         <div id="puzzlePanel" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-2xl p-3 space-y-2">
                             <p id="puzzleStatus" class="text-xs text-amber-100 leading-relaxed"></p>
                             <div id="quizChoices" class="space-y-1.5"></div>
@@ -392,14 +454,47 @@
                             </div>
                         </div>
                         <div id="puzzleList" class="space-y-2"></div>
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 pt-2">Endgame Trainer — finish the job</div>
+                        <div id="endgameList" class="space-y-2"></div>
+                        <div id="endgamePanel" class="hidden bg-emerald-950/60 border border-emerald-500/50 rounded-2xl p-3 space-y-2">
+                            <p id="endgameStatus" class="text-xs text-emerald-100 leading-relaxed"></p>
+                            <div class="flex flex-wrap gap-2">
+                                <button id="btnEndgameHint" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-emerald-200 border border-emerald-500/40 transition">Hint</button>
+                                <button id="btnEndgameRestart" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-emerald-200 border border-emerald-500/40 transition">Restart</button>
+                                <button id="btnEndgameBack" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Back to game</button>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- History Tab -->
                     <div id="tab-history" class="hidden p-3 max-h-[380px] overflow-y-auto">
                         <button id="btnJumpStart" class="w-full text-left px-3 py-2 mb-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700">Starting Position</button>
+                        <button id="btnReviewGame" class="w-full text-left px-3 py-2 mb-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">🔍 Review game — find blunders &amp; best moves</button>
+                        <div id="reviewPanel" class="hidden space-y-2 mb-2">
+                            <p id="reviewSummary" class="text-xs text-amber-100 leading-relaxed"></p>
+                            <div id="reviewList" class="space-y-1"></div>
+                        </div>
                         <div id="moveHistoryList" class="space-y-1 text-xs font-mono"></div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- First-run welcome tour -->
+    <div id="onboardingOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
+        <div class="relative w-full max-w-md bg-gradient-to-b from-slate-900 to-slate-950 border border-emerald-500/40 rounded-3xl p-6 shadow-2xl space-y-4 text-center">
+            <button id="btnOnboardSkip" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" title="Skip">✕</button>
+            <img src="icon-192.png" alt="LuminaChess logo" class="w-16 h-16 rounded-2xl mx-auto shadow-lg" />
+            <div id="onboardCard" class="space-y-2 min-h-[110px]"></div>
+            <div id="onboardDots" class="flex justify-center gap-1.5"></div>
+            <div class="flex gap-2">
+                <button id="btnOnboardBack" class="px-4 py-2.5 rounded-2xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Back</button>
+                <button id="btnOnboardNext" class="flex-1 py-2.5 rounded-2xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 text-white transition">Next</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button id="btnOnboardStart" class="py-2.5 rounded-2xl font-extrabold text-sm bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 transition">Start learning</button>
+                <button id="btnOnboardPlay" class="py-2.5 rounded-2xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-100 transition">Just play</button>
             </div>
         </div>
     </div>
@@ -469,10 +564,10 @@ const PIECE_SVGS = {
 };
 
 // Curated Opening Book
-const OPENINGS = [{"id":"italian","name":"Italian Game","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","c2c3","g8f6","d2d3"],"desc":"Classic development targeting f7, building a big center with c3 and d4.","notes":["Claim the center and open lines for queen and bishop.","Black mirrors, contesting d4 and f4.","Develop with tempo, attacking e5.","Defend e5 and develop.","Aim at f7, the weakest square by Black's king.","Develop actively, eyeing f2.","Prepare d4 — the Italian center break.","Develop and pressure e4.","Support e4 and keep the center flexible."]},{"id":"ruy-lopez","name":"Ruy Lopez","moves":["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6","b5a4","g8f6","e1g1","f8e7"],"desc":"The Spanish torture: pressure on e5 through the knight on c6.","notes":["Take central space.","Mirror in the center.","Attack e5.","Defend e5.","Pin pressure: the knight guards e5, so attack the knight.","Ask the bishop its intentions.","Keep the pressure, eyeing c6.","Counterattack e4.","Castle — king safe, rook to the e-file soon.","Break the pin and prepare to castle."]},{"id":"sicilian-najdorf","name":"Sicilian Najdorf","moves":["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4","g8f6","b1c3","a7a6"],"desc":"Black's sharpest weapon: fight for d4, then expand with ...a6 and ...e5 or ...b5.","notes":["Central claim.","Fight for d4 from the flank.","Prepare the d4 break.","Keep options open, control e5.","Open the center.","Trade flank pawn for center pawn.","Recapture with an active knight.","Attack e4.","Defend e4 and develop.","Najdorf! Prepare ...b5 and stop Nb5/Bb5 ideas."]},{"id":"sicilian-dragon","name":"Sicilian Dragon","moves":["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4","g8f6","b1c3","g7g6"],"desc":"Fianchetto the bishop on the long diagonal — opposite-side castling races follow.","notes":["Central claim.","Fight for d4.","Prepare d4.","Flexible center control.","Open the center.","Trade flank for center.","Central knight.","Attack e4.","Defend and develop.","Dragon! The bishop will breathe fire down the diagonal."]},{"id":"french","name":"French Defense","moves":["e2e4","e7e6","d2d4","d7d5","b1c3","g8f6","e4e5","f6d7"],"desc":"Solid pawn chain; Black undermines the center with ...c5 and ...f6.","notes":["Take the center.","Prepare ...d5 behind the chain.","Build the big center.","Challenge e4 at once.","Defend e4, develop.","Attack e4 again.","Gain space, kick the knight.","Retreat — ...c5 and ...f6 breaks are coming."]},{"id":"caro-kann","name":"Caro-Kann","moves":["e2e4","c7c6","d2d4","d7d5","b1c3","d5e4","c3e4","c8f5"],"desc":"Rock-solid: challenge the center while keeping the light-squared bishop free.","notes":["Central claim.","Prepare ...d5.","Big center.","Challenge e4.","Defend e4.","Trade in the center.","Recapture centrally.","Develop the bishop outside the chain — the Caro-Kann point."]},{"id":"scotch","name":"Scotch Game","moves":["e2e4","e7e5","g1f3","b8c6","d2d4","e5d4","f3d4","g8f6"],"desc":"Blast the center open on move three for free piece play.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Scotch! Open the center immediately.","Accept the trade.","Central knight, open lines.","Attack e4 and develop."]},{"id":"vienna","name":"Vienna Game","moves":["e2e4","e7e5","b1c3","g8f6","f2f4","d7d5"],"desc":"Develop first, then f4 — a King's Gambit with extra support.","notes":["Center claim.","Mirror.","Develop, guard e4.","Attack e4.","Vienna gambit thrust at e5.","Strike back in the center — Black's best reply."]},{"id":"kings-gambit","name":"King's Gambit","moves":["e2e4","e7e5","f2f4","e5f4","g1f3","g7g5"],"desc":"Romantic chess: sacrifice a pawn to rip open the f-file and the center.","notes":["Center claim.","Mirror.","Offer the f-pawn to deflect Black's center.","Accept the gambit pawn.","Prevent ...Qh4+ and develop.","Defend the extra pawn and gain space."]},{"id":"petrov","name":"Petrov's Defense","moves":["e2e4","e7e5","g1f3","g8f6","f3e5","d7d6","e5f3","f6e4"],"desc":"Counterattack instead of defending — symmetrical and solid.","notes":["Center claim.","Mirror.","Attack e5.","Counterattack e4 instead of defending.","Take the pawn.","Kick the knight before recapturing.","Retreat safely.","Restore material balance."]},{"id":"philidor","name":"Philidor Defense","moves":["e2e4","e7e5","g1f3","d7d6","d2d4","e5d4","f3d4","g8f6"],"desc":"Defend e5 with a pawn and build a sturdy, cramped fortress.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5 with the d-pawn.","Challenge the center.","Trade pawns.","Central knight.","Develop and hit e4."]},{"id":"scandinavian","name":"Scandinavian Defense","moves":["e2e4","d7d5","e4d5","d8d5","b1c3","d5a5","d2d4","g8f6"],"desc":"Challenge e4 on move one; the queen dances but Black develops fast.","notes":["Center claim.","Scandinavian! Hit e4 immediately.","Accept.","Recapture with the queen.","Gain a tempo on the queen.","Queen sidesteps, keeping pressure.","Claim the center with tempo in hand.","Develop and pressure d5 squares."]},{"id":"alekhine","name":"Alekhine's Defense","moves":["e2e4","g8f6","e4e5","f6d5","d2d4","d7d6","g1f3"],"desc":"Provoke White's pawns forward, then attack the overextended center.","notes":["Center claim.","Alekhine! Invite the pawn chase.","Chase the knight, gain space.","Knight lands centrally.","Build the big center.","Undermine the pawn chain.","Develop, support the center."]},{"id":"pirc","name":"Pirc Defense","moves":["e2e4","d7d6","d2d4","g8f6","b1c3","g7g6","f2f4","f8g7"],"desc":"Let White build a center, then counterpunch with ...c5 and ...e5.","notes":["Center claim.","Prepare the fianchetto setup.","Big center.","Attack e4.","Defend and develop.","Fianchetto coming.","Austrian Attack — maximum space.","Bishop on the long diagonal, ready to counter."]},{"id":"modern","name":"Modern Defense","moves":["e2e4","g7g6","d2d4","f8g7","b1c3","d7d6","f2f4"],"desc":"Hypermodern: concede the center, then blow it up later.","notes":["Center claim.","Modern Defense — fianchetto first.","Big center.","Bishop eyes the center from afar.","Develop and support e4.","Prepare ...e5 or ...c5 counterplay.","Grab even more space."]},{"id":"qgd","name":"Queen's Gambit Declined","moves":["d2d4","d7d5","c2c4","e7e6","b1c3","g8f6","c1g5","f8e7"],"desc":"The classical main line: solid center, develop behind it.","notes":["Solid central claim.","Equal foothold.","Offer the c-pawn to deflect d5.","Decline — reinforce d5.","Pressure d5.","Defend d5, develop.","Pin the knight that guards d5.","Unpin and prepare to castle."]},{"id":"qga","name":"Queen's Gambit Accepted","moves":["d2d4","d7d5","c2c4","d5c4","g1f3","g8f6","e2e3","e7e6"],"desc":"Take the pawn, give it back, and develop with a free center fight.","notes":["Central claim.","Equal foothold.","Gambit offer.","Accept — but holding c4 is hard.","Develop, stop ...b5 holding the pawn.","Develop naturally.","Open the bishop to recover c4.","Free the bishop, fight for e5/c5 breaks."]},{"id":"slav","name":"Slav Defense","moves":["d2d4","d7d5","c2c4","c7c6","g1f3","g8f6","b1c3","d5c4"],"desc":"Defend d5 with the c-pawn so the light bishop stays free.","notes":["Central claim.","Equal foothold.","Gambit offer.","Slav — defend d5 without blocking the bishop.","Develop, pressure c4 squares.","Develop and defend d5.","Add pressure on d5.","Grab the pawn now that ...b5 can hold it."]},{"id":"london","name":"London System","moves":["d2d4","d7d5","c1f4","g8f6","e2e3","c7c5","c2c3"],"desc":"A reliable pyramid setup that works against almost anything.","notes":["Control e5, open the bishop.","Claim equal space.","Bishop outside the pawn chain early.","Develop, control e4.","Build the London triangle.","Challenge d4.","Complete the rock-solid pyramid."]},{"id":"kings-indian","name":"King's Indian Defense","moves":["d2d4","g8f6","c2c4","g7g6","b1c3","f8g7","e2e4","d7d6"],"desc":"Give White the center, castle, then storm it with ...e5 or ...c5.","notes":["Central claim.","Develop, invite the center.","Grab queenside space.","Fianchetto setup.","Develop, support e4.","Bishop on the long diagonal.","The full pawn center.","Prepare the ...e5 counterpunch."]},{"id":"nimzo-indian","name":"Nimzo-Indian Defense","moves":["d2d4","g8f6","c2c4","e7e6","b1c3","f8b4","e2e3","e8g8"],"desc":"Pin the knight, fight for e4, and saddle White with doubled pawns.","notes":["Central claim.","Develop flexibly.","Space grab.","Prepare the pin.","Develop toward e4.","Nimzo pin! The knight can't move freely.","Solid development, open the bishop.","Castle — king safe, ready for ...d5 or ...c5."]},{"id":"queens-indian","name":"Queen's Indian Defense","moves":["d2d4","g8f6","c2c4","e7e6","g1f3","b7b6","g2g3","c8a6"],"desc":"Fianchetto to control e4 from a distance; the bishop bites on c4.","notes":["Central claim.","Develop flexibly.","Space grab.","Prepare the fianchetto.","Avoid the Nimzo pin.","Open the long diagonal.","Fianchetto to contest e4.","Attack c4 and the f1 bishop's diagonal."]},{"id":"grunfeld","name":"Grünfeld Defense","moves":["d2d4","g8f6","c2c4","g7g6","b1c3","d7d5","c4d5","f6d5","e2e4","d5c3"],"desc":"Let White build a huge center, then attack it with every piece.","notes":["Central claim.","Invite the center.","Space grab.","Fianchetto coming.","Grünfeld strike at c4/d4.","Accept the trade.","Knight recaptures centrally.","Build the giant center.","Trade to expose the pawn center to attack.","Black will hammer the center with ...c5 and piece pressure."]},{"id":"dutch","name":"Dutch Defense","moves":["d2d4","f7f5","g2g3","g8f6","f1g2","e7e6","c2c4","d7d5"],"desc":"Grab kingside space and fight for e4 — Stonewall structure.","notes":["Central claim.","Dutch! Fight for e4 from move one.","Fianchetto setup.","Develop, control e4.","Bishop on the long diagonal.","Solidify the Stonewall.","Challenge the center from the flank.","Complete the stone wall: d5-e6-f5."]},{"id":"english","name":"English Opening","moves":["c2c4","e7e5","b1c3","g8f6","g2g3","d7d5","c4d5","f6d5"],"desc":"A reversed Sicilian: fight for d5 from the flank with an extra tempo.","notes":["English — flank control of d5.","Grab the center.","Develop, pressure d5.","Develop, prepare ...d5.","Fianchetto setup.","Break in the center.","Trade flank pawn for center pawn.","Central knight — a Sicilian with colors reversed."]},{"id":"reti","name":"Réti Opening","moves":["g1f3","d7d5","c2c4","e7e6","g2g3","g8f6","f1g2","f8e7"],"desc":"Hypermodern flank play: pressure d5 with pieces, not pawns.","notes":["Develop, control e5/d4.","Claim the center.","Undermine d5 from the flank.","Reinforce d5.","Fianchetto setup.","Develop naturally.","Bishop rakes the long diagonal.","Unpin, prepare to castle."]},{"id":"catalan","name":"Catalan Opening","moves":["d2d4","g8f6","c2c4","e7e6","g2g3","d7d5","f1g2","f8e7"],"desc":"Queen's Gambit plus a fianchetto — long-term diagonal pressure.","notes":["Central claim.","Develop flexibly.","Space grab.","Solid center prep.","Fianchetto — the Catalan signature.","Challenge c4/d4.","Bishop pressures b7 and the center.","Develop, ready to castle."]},{"id":"trompowsky","name":"Trompowsky Attack","moves":["d2d4","g8f6","c1g5","f6e4","g5f4","c7c5"],"desc":"Pin the knight on move two and sidestep mountains of theory.","notes":["Central claim.","Develop.","Trompowsky pin!","Attack the bishop, grab e4.","Retreat, keeping the bishop pair fight alive.","Counterattack the center."]},{"id":"benoni","name":"Modern Benoni","moves":["d2d4","g8f6","c2c4","c7c5","d4d5","e7e6","b1c3","e6d5","c4d5","d7d6"],"desc":"Sharp imbalance: Black gets queenside play against White's space.","notes":["Central claim.","Develop, invite the center.","Space grab.","Benoni counterpunch at d4.","Gain space, cramp Black.","Undermine the d5 pawn.","Develop, support e4 breaks.","Trade to open the e-file for counterplay.","Recapture, keeping the space advantage.","Solidify — ...g6 and ...Bg7 next."]},{"id":"budapest","name":"Budapest Gambit","moves":["d2d4","g8f6","c2c4","e7e5","d4e5","f6g4","c1f4","b8c6"],"desc":"Sacrifice a pawn for rapid development and tricks on f2.","notes":["Central claim.","Develop, set the gambit.","Space grab.","Budapest! Offer the e-pawn.","Accept.","Knight attacks e5 and f2 ideas.","Develop, defend e5.","Pressure e5 — recovering the pawn with activity."]},{"id":"kings-indian-attack","name":"King's Indian Attack","moves":["g1f3","d7d5","g2g3","g8f6","f1g2","e7e6","e1g1","f8e7","d2d3","e8g8"],"desc":"A flexible system: fianchetto, castle, then strike with e4.","notes":["Develop and control e5.","Claim central space.","Prepare the fianchetto.","Develop naturally.","Bishop eyes the long diagonal.","Solidify the center.","King safe, rook connected.","Prepare to castle.","Support the coming e4 break.","Black castles too."]},{"id":"birds-opening","name":"Bird's Opening","moves":["f2f4","d7d5","g1f3","g8f6","e2e3","e7e6","b2b3","f8e7","c1b2","e8g8"],"desc":"1.f4 controls e5 from the flank — a reversed Dutch for White.","notes":["Control e5 and stake kingside space.","Claim the center.","Develop and cover e5.","Develop toward the center.","Open the bishop's diagonal.","Solid pawn chain.","Prepare the queenside fianchetto.","Develop and prepare castling.","Bishop rakes the long diagonal.","Black castles."]},{"id":"larsens-opening","name":"Larsen's Opening","moves":["b2b3","e7e5","c1b2","b8c6","e2e3","g8f6","f1b5","f8d6"],"desc":"1.b3 fianchettoes immediately and pressures e5 from afar.","notes":["Prepare the fianchetto.","Take central space.","Bishop pressures e5.","Defend e5 and develop.","Open lines, stay flexible.","Develop the knight.","Pin and pressure c6/e5.","Defend e5 and develop."]},{"id":"englund-gambit","name":"Englund Gambit","moves":["d2d4","e7e5","d4e5","b8c6","g1f3","d8e7","c1f4","e7b4","f4d2","b4b2","b1c3","f8b4"],"desc":"Black sacrifices a pawn for traps against 1.d4 — know the Qb4+ trick.","notes":["White takes the center.","The gambit pawn offer.","White accepts.","Attack the e5 pawn.","Develop and defend e5.","Pressure e5 again.","Defend e5 with the bishop.","Check! The trap begins.","Block the check.","Queen grabs b2 — greedy and risky.","Develop with tempo on the queen.","Pin the knight; chaos follows."]},{"id":"stafford-gambit","name":"Stafford Gambit","moves":["e2e4","e7e5","g1f3","g8f6","f3e5","b8c6","e5c6","d7c6","d2d3","f8c5"],"desc":"A tricky Petrov gambit: Black gives a pawn for rapid development and traps.","notes":["Take the center.","Mirror in the center.","Attack e5.","Counterattack e4 — Petrov style.","Grab the pawn.","Offer the knight trade.","Trade pieces.","Recapture opens the bishop.","Solidify and open lines.","Bishop aims at f2 — trap territory."]},{"id":"danish-gambit","name":"Danish Gambit","moves":["e2e4","e7e5","d2d4","e5d4","c2c3","d4c3","f1c4","c3b2","c1b2","d7d5"],"desc":"White sacrifices two pawns for raking bishops and a lead in development.","notes":["Take the center.","Contest the center.","Strike at the center.","Accept the pawn.","Offer a second pawn.","Accept again.","Bishop out with tempo.","Pawn grabs on b2.","Second bishop joins the attack.","Black returns a pawn to free the game."]},{"id":"evans-gambit","name":"Evans Gambit","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","b2b4","c5b4","c2c3","b4a5"],"desc":"The romantic Evans: a pawn for tempo, center, and attack on f7.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7 — Italian style.","Mirror development.","The gambit: deflect the bishop.","Accept the pawn.","Gain tempo and prepare d4.","Bishop retreats; White builds the center."]},{"id":"two-knights","name":"Two Knights Defense","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","d2d3","f8c5","c2c3","e8g8"],"desc":"Black counterattacks e4 instead of defending passively.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7.","Counterattack e4 — the Two Knights idea.","Defend e4 quietly.","Develop actively.","Prepare d4.","Castle to safety."]},{"id":"fried-liver","name":"Fried Liver Attack","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","f3g5","d7d5","e4d5","f6d5","g5f7","e8f7","d1f3","f7e6"],"desc":"The famous knight sacrifice on f7 drags the king into the open.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7.","Counterattack e4.","Knight lunges at f7.","Block with the pawn push.","Capture in the center.","Recapture with the knight — risky.","Sacrifice on f7!","King must capture.","Queen check, chasing the king.","King walks into the open — White attacks."]},{"id":"owens-defense","name":"Owen's Defense","moves":["e2e4","b7b6","d2d4","c8b7","b1c3","e7e6","g1f3","f8b4","f1d3","g8f6"],"desc":"1...b6 fianchettoes and pressures e4 from the flank.","notes":["Take the center.","Prepare the fianchetto.","Build the pawn center.","Bishop pressures e4.","Defend e4 and develop.","Open the bishop's path.","Develop the knight.","Pin the knight.","Develop and defend e4.","Develop toward the center."]},{"id":"caro-kann-advance","name":"Caro-Kann Advance","moves":["e2e4","c7c6","d2d4","d7d5","e4e5","c8f5","g1f3","e7e6","f1e2","g8e7"],"desc":"White grabs space with e5; Black develops the bishop outside the chain first.","notes":["Take the center.","Prepare ...d5.","Build the center.","Challenge e4.","Advance and gain space.","Bishop escapes before ...e6 locks it in.","Develop and prepare castling.","Solidify the chain.","Develop quietly.","Knight heads to f5 or g6."]},{"id":"french-winawer","name":"French Winawer","moves":["e2e4","e7e6","d2d4","d7d5","b1c3","f8b4","e4e5","c7c5","a2a3","b4c3","b2c3","g8e7"],"desc":"Black pins the knight and trades bishop for knight to shatter White's pawns.","notes":["Take the center.","Prepare ...d5.","Build the center.","Challenge e4.","Develop and defend e4.","Pin the knight — Winawer style.","Advance and gain space.","Undermine the pawn chain.","Question the bishop.","Trade bishop for knight.","Recapture, accepting doubled pawns.","Develop toward f5."]},{"id":"sicilian-alapin","name":"Sicilian Alapin","moves":["e2e4","c7c5","c2c3","g8f6","e4e5","f6d5","d2d4","c5d4","g1f3","b8c6"],"desc":"2.c3 prepares a big pawn center and sidesteps main-line Sicilian theory.","notes":["Take the center.","The Sicilian challenge.","Prepare d4 with support.","Attack e4.","Kick the knight with tempo.","Knight centralizes.","Strike in the center.","Trade pawns.","Develop and recapture next.","Develop and pressure the center."]},{"id":"smith-morra","name":"Smith-Morra Gambit","moves":["e2e4","c7c5","d2d4","c5d4","c2c3","d4c3","b1c3","b8c6","g1f3","d7d6"],"desc":"A pawn for rapid development and open lines against the Sicilian.","notes":["Take the center.","The Sicilian challenge.","Strike immediately.","Accept the pawn.","Offer the gambit pawn.","Accept the sacrifice.","Recapture with development.","Develop and defend.","Develop with pressure.","Solidify the center."]},{"id":"ruy-lopez-berlin","name":"Ruy Lopez Berlin","moves":["e2e4","e7e5","g1f3","b8c6","f1b5","g8f6","e1g1","f6e4","d2d4","e4d6"],"desc":"The Berlin Wall: Black grabs e4 and heads for a solid endgame.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Pressure the defender — Ruy Lopez.","Counterattack e4 — Berlin style.","Castle, offering the pawn.","Grab e4.","Strike back in the center.","Knight retreats, keeping things solid."]},{"id":"giuoco-pianissimo","name":"Giuoco Pianissimo","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","c2c3","g8f6","d2d3","a7a6"],"desc":"The quiet Italian: slow maneuvering, c3 and d3, then strike later.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7.","Mirror development.","Prepare d4 slowly.","Develop the knight.","Support the center quietly.","Prevent Bb5 pins and prepare ...Ba7."]},{"id":"scotch-gambit","name":"Scotch Gambit","moves":["e2e4","e7e5","g1f3","b8c6","d2d4","e5d4","f1c4","f8c5","c2c3","g8f6"],"desc":"Develop with tempo instead of recapturing — Italian-style pressure.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Open the center — Scotch style.","Accept the pawn.","Develop with pressure on f7.","Develop actively.","Challenge the d4 pawn.","Develop and defend."]},{"id":"vienna-gambit","name":"Vienna Gambit","moves":["e2e4","e7e5","b1c3","g8f6","f2f4","d7d5","f4e5","f6e4","g1f3","b8c6"],"desc":"A King's Gambit cousin: f4 with the knight already on c3.","notes":["Take the center.","Contest the center.","Develop and guard e4.","Attack e4.","The gambit push.","Counterstrike in the center.","Capture and open lines.","Knight grabs e4.","Develop and pressure.","Develop and defend."]},{"id":"kings-gambit-accepted","name":"King's Gambit Accepted","moves":["e2e4","e7e5","f2f4","e5f4","g1f3","g7g5","h2h4","g5g4","f3e5","g8f6"],"desc":"The romantic King's Gambit: a pawn for open lines and a kingside attack.","notes":["Take the center.","Contest the center.","Offer the gambit pawn.","Accept the sacrifice.","Develop and prevent ...Qh4+.","Hold the extra pawn.","Challenge the pawn chain.","Push the knight away.","Knight centralizes with threats.","Develop and defend."]},{"id":"semi-slav","name":"Semi-Slav Defense","moves":["d2d4","d7d5","c2c4","c7c6","g1f3","g8f6","b1c3","e7e6","e2e3","b8d7"],"desc":"Slav solidity plus French-style ...e6 — a fortress with counterplay.","notes":["Take central space.","Claim the center.","Challenge d5.","Support d5 — Slav style.","Develop the knight.","Develop and defend d5.","Pressure d5.","Solidify — Semi-Slav structure.","Develop quietly.","Prepare ...dxc4 or ...e5 breaks."]},{"id":"benko-gambit","name":"Benko Gambit","moves":["d2d4","g8f6","c2c4","c7c5","d4d5","b7b5","c4b5","a7a6","b5a6","c8a6"],"desc":"Black sacrifices a pawn for open a/b files and lasting queenside pressure.","notes":["Take central space.","Develop and control e4.","Expand on the queenside.","Challenge the center.","Advance and gain space.","The Benko pawn offer.","Accept the pawn.","Offer the second pawn.","Accept again.","Bishop recaptures with pressure down the diagonal."]},{"id":"dutch-stonewall","name":"Dutch Stonewall","moves":["d2d4","f7f5","c2c4","g8f6","g2g3","e7e6","f1g2","d7d5","g1f3","c7c6"],"desc":"Black builds a stone wall: pawns on f5, e6, d5, c6 control e4 forever.","notes":["Take central space.","Claim e4 from the flank.","Expand on the queenside.","Develop the knight.","Prepare the fianchetto.","Support the wall.","Bishop eyes the long diagonal.","Complete the stone wall.","Develop the knight.","Reinforce d5 — the wall stands."]},{"id":"catalan-open","name":"Catalan Open","moves":["d2d4","g8f6","c2c4","e7e6","g2g3","d7d5","f1g2","d5c4","g1f3","b8d7"],"desc":"Fianchetto pressure on the long diagonal; Black grabs c4 and must hold it.","notes":["Take central space.","Develop and control e4.","Expand on the queenside.","Prepare ...d5.","Prepare the fianchetto.","Claim the center.","Bishop rakes the diagonal.","Grab the c4 pawn — Open Catalan.","Develop and prepare to regain c4.","Defend c4 and develop."]},{"id":"torre-attack","name":"Torre Attack","moves":["d2d4","g8f6","g1f3","e7e6","c1g5","c7c5","e2e3","d8b6","b1d2","b6b2"],"desc":"Bg5 pins the knight; watch the ...Qxb2 pawn grab and the Rb1 trap.","notes":["Take central space.","Develop and control e4.","Develop the knight.","Open the bishop's path.","Pin the knight — Torre style.","Challenge the center.","Solidify and open the bishop.","Queen pressures b2.","Develop and defend b2 indirectly.","Queen grabs b2 — Rb1 now traps ideas."]},{"id":"colle-system","name":"Colle System","moves":["d2d4","d7d5","g1f3","g8f6","e2e3","e7e6","f1d3","c7c5","c2c3","b8c6"],"desc":"A reliable system: Bd3, c3, Nbd2, then the e4 break.","notes":["Take central space.","Claim the center.","Develop the knight.","Develop and defend d5.","Open the bishop's diagonal.","Solidify the center.","Bishop aims at h7.","Challenge the center.","Support d4.","Develop and pressure d4."]}];
+const OPENINGS = [{"id":"italian","name":"Italian Game","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","c2c3","g8f6","d2d3"],"desc":"Classic development targeting f7, building a big center with c3 and d4.","notes":["Claim the center and open lines for queen and bishop.","Black mirrors, contesting d4 and f4.","Develop with tempo, attacking e5.","Defend e5 and develop.","Aim at f7, the weakest square by Black's king.","Develop actively, eyeing f2.","Prepare d4 — the Italian center break.","Develop and pressure e4.","Support e4 and keep the center flexible."],"origin":"It is called the Italian Game because Italian masters like Greco were analyzing it back in the 1500s and 1600s, when Italy was the center of the chess world.","whyItWorks":"The bishop on c4 aims straight at f7, the weakest square near Black's king, while c3 and d3 quietly prepare a big central push with d4. Black answers in kind, developing actively and fighting for the same central squares.","takeaway":"Aim at f7, build the center slowly, and only break with d4 when your pieces are ready."},{"id":"ruy-lopez","name":"Ruy Lopez","moves":["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6","b5a4","g8f6","e1g1","f8e7"],"desc":"The Spanish torture: pressure on e5 through the knight on c6.","notes":["Take central space.","Mirror in the center.","Attack e5.","Defend e5.","Pin pressure: the knight guards e5, so attack the knight.","Ask the bishop its intentions.","Keep the pressure, eyeing c6.","Counterattack e4.","Castle — king safe, rook to the e-file soon.","Break the pin and prepare to castle."],"origin":"It is named after Ruy López de Segura, a Spanish priest who wrote about it in one of the first chess books ever printed, in 1561.","whyItWorks":"The bishop on b5 does not win anything at once — it pressures the knight that guards e5, so White slowly squeezes the center while Black untangles and looks for counterplay. It is a long, strategic squeeze, which is why people call it the Spanish torture.","takeaway":"Pressure the defender, not just the pawn — patience is the weapon here."},{"id":"sicilian-najdorf","name":"Sicilian Najdorf","moves":["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4","g8f6","b1c3","a7a6"],"desc":"Black's sharpest weapon: fight for d4, then expand with ...a6 and ...e5 or ...b5.","notes":["Central claim.","Fight for d4 from the flank.","Prepare the d4 break.","Keep options open, control e5.","Open the center.","Trade flank pawn for center pawn.","Recapture with an active knight.","Attack e4.","Defend e4 and develop.","Najdorf! Prepare ...b5 and stop Nb5/Bb5 ideas."],"origin":"The Najdorf is named after Miguel Najdorf, the great Polish-Argentine grandmaster who popularized this flexible setup in the 1940s and 50s.","whyItWorks":"Black trades a flank pawn for White's center pawn, then plays the little move a6 to keep every option open — expanding with b5 or striking with e5. White gets central space and attacking chances; Black gets counterplay and a sound structure.","takeaway":"Flexibility first: a6 stops White's ideas while Black chooses where to strike."},{"id":"sicilian-dragon","name":"Sicilian Dragon","moves":["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4","g8f6","b1c3","g7g6"],"desc":"Fianchetto the bishop on the long diagonal — opposite-side castling races follow.","notes":["Central claim.","Fight for d4.","Prepare d4.","Flexible center control.","Open the center.","Trade flank for center.","Central knight.","Attack e4.","Defend and develop.","Dragon! The bishop will breathe fire down the diagonal."],"origin":"The Dragon gets its name from Black's pawn chain on d6, e7, f7, g6 and h7, which is said to resemble the Draco constellation in the night sky.","whyItWorks":"Black fianchettoes the bishop so it breathes fire down the long diagonal toward White's king. Both sides usually castle on opposite wings and race to checkmate first, so every tempo counts.","takeaway":"Opposite-side castling means a race — attack fast, but count your tempi."},{"id":"french","name":"French Defense","moves":["e2e4","e7e6","d2d4","d7d5","b1c3","g8f6","e4e5","f6d7"],"desc":"Solid pawn chain; Black undermines the center with ...c5 and ...f6.","notes":["Take the center.","Prepare ...d5 behind the chain.","Build the big center.","Challenge e4 at once.","Defend e4, develop.","Attack e4 again.","Gain space, kick the knight.","Retreat — ...c5 and ...f6 breaks are coming."],"origin":"The French Defense got its name from an 1834 correspondence match between Paris and London, where the French team used it successfully.","whyItWorks":"Black builds a solid pawn chain and lets White grab space, then undermines that center with c5 and f6 pawn breaks. The trade-off is the light-squared bishop, which starts life trapped behind its own pawns.","takeaway":"Let White build the center, then knock its legs out with c5 and f6."},{"id":"caro-kann","name":"Caro-Kann","moves":["e2e4","c7c6","d2d4","d7d5","b1c3","d5e4","c3e4","c8f5"],"desc":"Rock-solid: challenge the center while keeping the light-squared bishop free.","notes":["Central claim.","Prepare ...d5.","Big center.","Challenge e4.","Defend e4.","Trade in the center.","Recapture centrally.","Develop the bishop outside the chain — the Caro-Kann point."],"origin":"It is named after Horatio Caro and Marcus Kann, two players who published analysis of it in 1886.","whyItWorks":"Black challenges the center with d5 while keeping the light-squared bishop free to develop outside the pawn chain — the problem the French Defense struggles with. White gets space and easy development; Black gets a rock-solid structure with almost no weaknesses.","takeaway":"Solid center, free bishop, no weaknesses — that is the Caro-Kann bargain."},{"id":"scotch","name":"Scotch Game","moves":["e2e4","e7e5","g1f3","b8c6","d2d4","e5d4","f3d4","g8f6"],"desc":"Blast the center open on move three for free piece play.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Scotch! Open the center immediately.","Accept the trade.","Central knight, open lines.","Attack e4 and develop."],"origin":"The Scotch Game is named after an 1824 correspondence match where the Edinburgh team, representing Scotland, used it against London.","whyItWorks":"Instead of maneuvering, White blasts the center open on move three with d4. The open lines give both sides free piece play, and whoever develops faster usually comes out ahead.","takeaway":"Open the center early and develop fast — the Scotch rewards activity."},{"id":"vienna","name":"Vienna Game","moves":["e2e4","e7e5","b1c3","g8f6","f2f4","d7d5"],"desc":"Develop first, then f4 — a King's Gambit with extra support.","notes":["Center claim.","Mirror.","Develop, guard e4.","Attack e4.","Vienna gambit thrust at e5.","Strike back in the center — Black's best reply."],"origin":"The Vienna Game is named after the Viennese players of the 1800s who championed developing the knight to c3 before striking in the center.","whyItWorks":"By playing Nc3 first, White supports a later f4 thrust — think of it as a King's Gambit with extra backup. Black's best answer is to strike back in the center immediately with d5 before White's attack builds.","takeaway":"Develop first, then punch with f4 — support makes the gambit sound."},{"id":"kings-gambit","name":"King's Gambit","moves":["e2e4","e7e5","f2f4","e5f4","g1f3","g7g5"],"desc":"Romantic chess: sacrifice a pawn to rip open the f-file and the center.","notes":["Center claim.","Mirror.","Offer the f-pawn to deflect Black's center.","Accept the gambit pawn.","Prevent ...Qh4+ and develop.","Defend the extra pawn and gain space."],"origin":"The King's Gambit is named for what it is: White gambits, or sacrifices, the king's bishop pawn on move two. It was the height of fashion in the romantic era of the 1800s.","whyItWorks":"White gives up a pawn to deflect Black's center pawn, open the f-file for the rook, and build a huge center with d4. Black is up material but must survive the attack and develop under fire.","takeaway":"A pawn for open lines and the initiative — romantic, risky, and fun."},{"id":"petrov","name":"Petrov's Defense","moves":["e2e4","e7e5","g1f3","g8f6","f3e5","d7d6","e5f3","f6e4"],"desc":"Counterattack instead of defending — symmetrical and solid.","notes":["Center claim.","Mirror.","Attack e5.","Counterattack e4 instead of defending.","Take the pawn.","Kick the knight before recapturing.","Retreat safely.","Restore material balance."],"origin":"Petrov's Defense is named after Alexander Petrov, one of Russia's first chess masters in the early 1800s.","whyItWorks":"Instead of defending the e5 pawn, Black counterattacks White's e4 pawn right away. The symmetry looks drawish, but it is solid, and careless White play can walk into traps.","takeaway":"Counterattack instead of defending — symmetry with teeth."},{"id":"philidor","name":"Philidor Defense","moves":["e2e4","e7e5","g1f3","d7d6","d2d4","e5d4","f3d4","g8f6"],"desc":"Defend e5 with a pawn and build a sturdy, cramped fortress.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5 with the d-pawn.","Challenge the center.","Trade pawns.","Central knight.","Develop and hit e4."],"origin":"It is named after François-André Philidor, the great French master of the 1700s, who believed pawns were the soul of chess.","whyItWorks":"Black supports e5 with d6 instead of developing the knight, building a sturdy but cramped position. White gets more space and easier development; Black waits for the freeing breaks with d5 or f5.","takeaway":"Solid but cramped — Black must time the freeing pawn break carefully."},{"id":"scandinavian","name":"Scandinavian Defense","moves":["e2e4","d7d5","e4d5","d8d5","b1c3","d5a5","d2d4","g8f6"],"desc":"Challenge e4 on move one; the queen dances but Black develops fast.","notes":["Center claim.","Scandinavian! Hit e4 immediately.","Accept.","Recapture with the queen.","Gain a tempo on the queen.","Queen sidesteps, keeping pressure.","Claim the center with tempo in hand.","Develop and pressure d5 squares."],"origin":"The Scandinavian Defense is named for the Scandinavian players who revived it in the late 1800s, though it was known centuries earlier as the Center Counter.","whyItWorks":"Black challenges White's center on move one with d5, forcing the issue immediately. The cost is time: the queen usually has to move again after Nc3 attacks it, giving White a development lead.","takeaway":"Challenge the center at once, but expect to lose time with the queen."},{"id":"alekhine","name":"Alekhine's Defense","moves":["e2e4","g8f6","e4e5","f6d5","d2d4","d7d6","g1f3"],"desc":"Provoke White's pawns forward, then attack the overextended center.","notes":["Center claim.","Alekhine! Invite the pawn chase.","Chase the knight, gain space.","Knight lands centrally.","Build the big center.","Undermine the pawn chain.","Develop, support the center."],"origin":"Alekhine's Defense is named after Alexander Alekhine, who introduced it at Budapest in 1921 and later became world champion.","whyItWorks":"Black provokes White's pawns to chase the knight all over the board, building a big center. Then Black attacks that overextended center from the flanks — the pawns that looked strong can become targets.","takeaway":"Provoke the center forward, then attack it — overextension is the target."},{"id":"pirc","name":"Pirc Defense","moves":["e2e4","d7d6","d2d4","g8f6","b1c3","g7g6","f2f4","f8g7"],"desc":"Let White build a center, then counterpunch with ...c5 and ...e5.","notes":["Center claim.","Prepare the fianchetto setup.","Big center.","Attack e4.","Defend and develop.","Fianchetto coming.","Austrian Attack — maximum space.","Bishop on the long diagonal, ready to counter."],"origin":"The Pirc Defense is named after Vasja Pirc, a Slovenian grandmaster who popularized this hypermodern setup in the mid-1900s.","whyItWorks":"Black lets White build a big center, fianchettoes the bishop to pressure it from a distance, and only then strikes with c5 or e5. White gets space; Black gets a flexible position full of counterpunching chances.","takeaway":"Give White the center, then undermine it — hypermodern chess in action."},{"id":"modern","name":"Modern Defense","moves":["e2e4","g7g6","d2d4","f8g7","b1c3","d7d6","f2f4"],"desc":"Hypermodern: concede the center, then blow it up later.","notes":["Center claim.","Modern Defense — fianchetto first.","Big center.","Bishop eyes the center from afar.","Develop and support e4.","Prepare ...e5 or ...c5 counterplay.","Grab even more space."],"origin":"The Modern Defense has a descriptive name — it grew out of the hypermodern school of the 1900s, with players like Robatsch developing its ideas.","whyItWorks":"Black plays g6 and Bg7 first and decides the pawn structure later, keeping maximum flexibility while pressuring White's center from afar. White grabs space, but every central pawn becomes a target.","takeaway":"Flexibility is the point — Black reacts to whatever center White builds."},{"id":"qgd","name":"Queen's Gambit Declined","moves":["d2d4","d7d5","c2c4","e7e6","b1c3","g8f6","c1g5","f8e7"],"desc":"The classical main line: solid center, develop behind it.","notes":["Solid central claim.","Equal foothold.","Offer the c-pawn to deflect d5.","Decline — reinforce d5.","Pressure d5.","Defend d5, develop.","Pin the knight that guards d5.","Unpin and prepare to castle."],"origin":"The Queen's Gambit Declined is named plainly: White offers the queen's bishop pawn as a gambit, and Black declines to take it.","whyItWorks":"Black holds the center with e6 and d5, building one of the most solid structures in chess. The price is the light-squared bishop trapped behind the pawn chain, so Black looks for the freeing breaks c5 and e5.","takeaway":"Decline the pawn, hold the center, and free your bishop with pawn breaks."},{"id":"qga","name":"Queen's Gambit Accepted","moves":["d2d4","d7d5","c2c4","d5c4","g1f3","g8f6","e2e3","e7e6"],"desc":"Take the pawn, give it back, and develop with a free center fight.","notes":["Central claim.","Equal foothold.","Gambit offer.","Accept — but holding c4 is hard.","Develop, stop ...b5 holding the pawn.","Develop naturally.","Open the bishop to recover c4.","Free the bishop, fight for e5/c5 breaks."],"origin":"The Queen's Gambit Accepted is the mirror image — Black simply takes the pawn White offers on c4.","whyItWorks":"Black gains a pawn and free development, but White gets a strong center and a lead in development, and usually wins the pawn back. The fight is about whether Black can equalize before White's center takes over.","takeaway":"Take the pawn, develop fast, and give it back if you must — activity matters more."},{"id":"slav","name":"Slav Defense","moves":["d2d4","d7d5","c2c4","c7c6","g1f3","g8f6","b1c3","d5c4"],"desc":"Defend d5 with the c-pawn so the light bishop stays free.","notes":["Central claim.","Equal foothold.","Gambit offer.","Slav — defend d5 without blocking the bishop.","Develop, pressure c4 squares.","Develop and defend d5.","Add pressure on d5.","Grab the pawn now that ...b5 can hold it."],"origin":"The Slav Defense is named for the Slavic players of the late 1800s and early 1900s who developed it into a top-level weapon.","whyItWorks":"Black supports d5 with c6 instead of e6, which keeps the light-squared bishop free to develop — the Slav solves the Queen's Gambit Declined bishop problem. White gets central space; Black gets solidity without passivity.","takeaway":"Support d5 with c6 and your bishop stays free — that is the Slav idea."},{"id":"london","name":"London System","moves":["d2d4","d7d5","c1f4","g8f6","e2e3","c7c5","c2c3"],"desc":"A reliable pyramid setup that works against almost anything.","notes":["Control e5, open the bishop.","Claim equal space.","Bishop outside the pawn chain early.","Develop, control e4.","Build the London triangle.","Challenge d4.","Complete the rock-solid pyramid."],"origin":"The London System got its name from the great London tournament of 1922, where several top players used this setup.","whyItWorks":"White plays the same solid formation almost regardless of what Black does: Bf4, e3, Nf3, c3 and Bd3. It is easy to learn and hard to crack, and White aims for a kingside attack or a central e4 break.","takeaway":"One reliable setup against almost anything — simple, solid, and annoying to face."},{"id":"kings-indian","name":"King's Indian Defense","moves":["d2d4","g8f6","c2c4","g7g6","b1c3","f8g7","e2e4","d7d6"],"desc":"Give White the center, castle, then storm it with ...e5 or ...c5.","notes":["Central claim.","Develop, invite the center.","Grab queenside space.","Fianchetto setup.","Develop, support e4.","Bishop on the long diagonal.","The full pawn center.","Prepare the ...e5 counterpunch."],"origin":"The King's Indian belongs to the family of Indian defenses, named for the fianchetto style; its modern form was forged by Soviet grandmasters like Bronstein and Geller in the 1940s.","whyItWorks":"Black lets White build a huge center, castles, and then strikes back with e5 or c5. If White closes the center, Black launches a pawn storm on the kingside while White attacks on the queenside — a race on opposite wings.","takeaway":"Concede the center, then counterattack — the King's Indian is a fighting defense."},{"id":"nimzo-indian","name":"Nimzo-Indian Defense","moves":["d2d4","g8f6","c2c4","e7e6","b1c3","f8b4","e2e3","e8g8"],"desc":"Pin the knight, fight for e4, and saddle White with doubled pawns.","notes":["Central claim.","Develop flexibly.","Space grab.","Prepare the pin.","Develop toward e4.","Nimzo pin! The knight can't move freely.","Solid development, open the bishop.","Castle — king safe, ready for ...d5 or ...c5."],"origin":"The Nimzo-Indian is named after Aron Nimzowitsch, the hypermodern pioneer who introduced it in 1913.","whyItWorks":"Black pins the knight on c3 with Bb4, fighting for the e4 square without putting a pawn in the center. White often ends up with doubled pawns, while Black gets easy development and long-term pressure.","takeaway":"Pin the knight, control e4, and saddle White with doubled pawns."},{"id":"queens-indian","name":"Queen's Indian Defense","moves":["d2d4","g8f6","c2c4","e7e6","g1f3","b7b6","g2g3","c8a6"],"desc":"Fianchetto to control e4 from a distance; the bishop bites on c4.","notes":["Central claim.","Develop flexibly.","Space grab.","Prepare the fianchetto.","Avoid the Nimzo pin.","Open the long diagonal.","Fianchetto to contest e4.","Attack c4 and the f1 bishop's diagonal."],"origin":"The Queen's Indian is the queen-side cousin of the King's Indian — the bishop fianchettoes on b7 instead of g7, in the Indian style.","whyItWorks":"The bishop on b7 controls the e4 square and the long diagonal, giving Black a solid, flexible position with no weaknesses. White gets a small space advantage and tries to prove it matters.","takeaway":"Control e4 from b7 — quiet, solid, and very hard to break down."},{"id":"grunfeld","name":"Grünfeld Defense","moves":["d2d4","g8f6","c2c4","g7g6","b1c3","d7d5","c4d5","f6d5","e2e4","d5c3"],"desc":"Let White build a huge center, then attack it with every piece.","notes":["Central claim.","Invite the center.","Space grab.","Fianchetto coming.","Grünfeld strike at c4/d4.","Accept the trade.","Knight recaptures centrally.","Build the giant center.","Trade to expose the pawn center to attack.","Black will hammer the center with ...c5 and piece pressure."],"origin":"The Grünfeld Defense is named after Ernst Grünfeld, who introduced it in 1922 and beat Alekhine with it in Vienna.","whyItWorks":"Black invites White to build a giant pawn center, then attacks it with the bishop on g7, the knight on c6, and the c5 pawn break. If the center holds, White dominates; if it crumbles, Black's pieces swarm.","takeaway":"Build the center up so you can knock it down — that is the Grünfeld gamble."},{"id":"dutch","name":"Dutch Defense","moves":["d2d4","f7f5","g2g3","g8f6","f1g2","e7e6","c2c4","d7d5"],"desc":"Grab kingside space and fight for e4 — Stonewall structure.","notes":["Central claim.","Dutch! Fight for e4 from move one.","Fianchetto setup.","Develop, control e4.","Bishop on the long diagonal.","Solidify the Stonewall.","Challenge the center from the flank.","Complete the stone wall: d5-e6-f5."],"origin":"The Dutch Defense is named for the Dutch players who championed it, going back to Elias Stein's writings in the Netherlands in the 1700s.","whyItWorks":"Black grabs kingside space with f5 and fights for the e4 square from move one. The cost is a slightly weakened king, so White often fianchettoes and pressures the dark squares.","takeaway":"Space on the kingside and control of e4 — but mind your king."},{"id":"english","name":"English Opening","moves":["c2c4","e7e5","b1c3","g8f6","g2g3","d7d5","c4d5","f6d5"],"desc":"A reversed Sicilian: fight for d5 from the flank with an extra tempo.","notes":["English — flank control of d5.","Grab the center.","Develop, pressure d5.","Develop, prepare ...d5.","Fianchetto setup.","Break in the center.","Trade flank pawn for center pawn.","Central knight — a Sicilian with colors reversed."],"origin":"The English Opening is named after Howard Staunton, the great English champion who popularized c4 in the 1840s.","whyItWorks":"White fights for the d5 square from the flank instead of occupying the center right away, keeping the game flexible and often transposing into other openings. It suits players who like maneuvering and long-term pressure.","takeaway":"Control d5 from the side and keep your options open."},{"id":"reti","name":"Réti Opening","moves":["g1f3","d7d5","c2c4","e7e6","g2g3","g8f6","f1g2","f8e7"],"desc":"Hypermodern flank play: pressure d5 with pieces, not pawns.","notes":["Develop, control e5/d4.","Claim the center.","Undermine d5 from the flank.","Reinforce d5.","Fianchetto setup.","Develop naturally.","Bishop rakes the long diagonal.","Unpin, prepare to castle."],"origin":"The Réti Opening is named after Richard Réti, a leader of the hypermodern school in the 1920s.","whyItWorks":"White develops the knight to f3 and fianchettoes the bishop, controlling the center from a distance rather than occupying it with pawns. The central break comes later, once Black has shown their hand.","takeaway":"Control the center without occupying it — Réti's hypermodern idea."},{"id":"catalan","name":"Catalan Opening","moves":["d2d4","g8f6","c2c4","e7e6","g2g3","d7d5","f1g2","f8e7"],"desc":"Queen's Gambit plus a fianchetto — long-term diagonal pressure.","notes":["Central claim.","Develop flexibly.","Space grab.","Solid center prep.","Fianchetto — the Catalan signature.","Challenge c4/d4.","Bishop pressures b7 and the center.","Develop, ready to castle."],"origin":"The Catalan is named after Catalonia in Spain — Tartakower christened it during a tournament in Barcelona in 1929.","whyItWorks":"White combines d4 and c4 with a fianchettoed bishop on g2, whose long diagonal pressures Black's queenside for the whole game. Black must decide whether to grab the c4 pawn or hold the center and endure the squeeze.","takeaway":"The bishop on g2 is the star — its diagonal squeezes Black all game."},{"id":"trompowsky","name":"Trompowsky Attack","moves":["d2d4","g8f6","c1g5","f6e4","g5f4","c7c5"],"desc":"Pin the knight on move two and sidestep mountains of theory.","notes":["Central claim.","Develop.","Trompowsky pin!","Attack the bishop, grab e4.","Retreat, keeping the bishop pair fight alive.","Counterattack the center."],"origin":"The Trompowsky Attack is named after Octávio Trompowsky, a Brazilian champion who played it in the 1930s and 40s.","whyItWorks":"White pins the knight on f6 with Bg5 before Black can settle into main-line Indian defenses, often forcing doubled pawns. It sidesteps mountains of theory and leads to original positions early.","takeaway":"Pin the knight early and drag Black out of their preparation."},{"id":"benoni","name":"Modern Benoni","moves":["d2d4","g8f6","c2c4","c7c5","d4d5","e7e6","b1c3","e6d5","c4d5","d7d6"],"desc":"Sharp imbalance: Black gets queenside play against White's space.","notes":["Central claim.","Develop, invite the center.","Space grab.","Benoni counterpunch at d4.","Gain space, cramp Black.","Undermine the d5 pawn.","Develop, support e4 breaks.","Trade to open the e-file for counterplay.","Recapture, keeping the space advantage.","Solidify — ...g6 and ...Bg7 next."],"origin":"Benoni comes from the Hebrew for son of sorrow — it was the title of an 1825 book by Aaron Reinganum that analyzed this pawn structure.","whyItWorks":"Black allows White a big pawn center with d5, then counterattacks with c5 and a queenside pawn majority. White attacks on the kingside with f4 and e5; Black's counterplay runs down the queenside — sharp, unbalanced chess.","takeaway":"White gets the center and kingside; Black gets queenside counterplay. A real fight."},{"id":"budapest","name":"Budapest Gambit","moves":["d2d4","g8f6","c2c4","e7e5","d4e5","f6g4","c1f4","b8c6"],"desc":"Sacrifice a pawn for rapid development and tricks on f2.","notes":["Central claim.","Develop, set the gambit.","Space grab.","Budapest! Offer the e-pawn.","Accept.","Knight attacks e5 and f2 ideas.","Develop, defend e5.","Pressure e5 — recovering the pawn with activity."],"origin":"The Budapest Gambit is named after the Budapest tournament of 1917, where Hungarian players unveiled this pawn sacrifice.","whyItWorks":"Black sacrifices a pawn to drag White's knight to g4 and gain rapid development and piece activity. White is up material but must develop carefully — there are famous traps, like the Kieninger, waiting for the greedy.","takeaway":"A pawn for activity and traps — White must not get greedy."},{"id":"kings-indian-attack","name":"King's Indian Attack","moves":["g1f3","d7d5","g2g3","g8f6","f1g2","e7e6","e1g1","f8e7","d2d3","e8g8"],"desc":"A flexible system: fianchetto, castle, then strike with e4.","notes":["Develop and control e5.","Claim central space.","Prepare the fianchetto.","Develop naturally.","Bishop eyes the long diagonal.","Solidify the center.","King safe, rook connected.","Prepare to castle.","Support the coming e4 break.","Black castles too."],"origin":"The King's Indian Attack is named because White builds the King's Indian setup — Nf3, g3, Bg2, d3 and e4 — but with the white pieces. Bobby Fischer used it to great effect.","whyItWorks":"White develops the same formation against almost any Black setup, then pushes e5 and attacks on the kingside. It is a system opening: easy to learn, and the plans are clear.","takeaway":"One setup, clear plans, kingside attack — the Fischer way."},{"id":"birds-opening","name":"Bird's Opening","moves":["f2f4","d7d5","g1f3","g8f6","e2e3","e7e6","b2b3","f8e7","c1b2","e8g8"],"desc":"1.f4 controls e5 from the flank — a reversed Dutch for White.","notes":["Control e5 and stake kingside space.","Claim the center.","Develop and cover e5.","Develop toward the center.","Open the bishop's diagonal.","Solid pawn chain.","Prepare the queenside fianchetto.","Develop and prepare castling.","Bishop rakes the long diagonal.","Black castles."],"origin":"Bird's Opening is named after Henry Bird, an English master of the 1800s who championed the move f4.","whyItWorks":"White grabs kingside space and fights for the e5 square, rather like a Dutch Defense with colors reversed. The weakness is the diagonal toward White's king, so careful development matters.","takeaway":"Control e5 and attack on the kingside — but watch your own king's diagonal."},{"id":"larsens-opening","name":"Larsen's Opening","moves":["b2b3","e7e5","c1b2","b8c6","e2e3","g8f6","f1b5","f8d6"],"desc":"1.b3 fianchettoes immediately and pressures e5 from afar.","notes":["Prepare the fianchetto.","Take central space.","Bishop pressures e5.","Defend e5 and develop.","Open lines, stay flexible.","Develop the knight.","Pin and pressure c6/e5.","Defend e5 and develop."],"origin":"Larsen's Opening is named after Bent Larsen, the great Danish grandmaster who championed b3 in the 1960s and 70s.","whyItWorks":"White fianchettoes the bishop to b2, where it rakes the long diagonal and pressures e5 and g7. It is a hypermodern flank opening that takes opponents out of their book preparation immediately.","takeaway":"The bishop on b2 does the talking — pressure from the flank."},{"id":"englund-gambit","name":"Englund Gambit","moves":["d2d4","e7e5","d4e5","b8c6","g1f3","d8e7","c1f4","e7b4","f4d2","b4b2","b1c3","f8b4"],"desc":"Black sacrifices a pawn for traps against 1.d4 — know the Qb4+ trick.","notes":["White takes the center.","The gambit pawn offer.","White accepts.","Attack the e5 pawn.","Develop and defend e5.","Pressure e5 again.","Defend e5 with the bishop.","Check! The trap begins.","Block the check.","Queen grabs b2 — greedy and risky.","Develop with tempo on the queen.","Pin the knight; chaos follows."],"origin":"The Englund Gambit is named after Fritz Englund, a Swedish player from the early 1900s.","whyItWorks":"Black sacrifices a pawn against d4 hoping White grabs material and falls into traps like the famous queen-and-bishop mate. Honestly, it is not sound — if White just develops calmly and gives the pawn back, Black is simply worse.","takeaway":"A trap opening: fun against the unprepared, but sound defense refutes it."},{"id":"stafford-gambit","name":"Stafford Gambit","moves":["e2e4","e7e5","g1f3","g8f6","f3e5","b8c6","e5c6","d7c6","d2d3","f8c5"],"desc":"A tricky Petrov gambit: Black gives a pawn for rapid development and traps.","notes":["Take the center.","Mirror in the center.","Attack e5.","Counterattack e4 — Petrov style.","Grab the pawn.","Offer the knight trade.","Trade pieces.","Recapture opens the bishop.","Solidify and open lines.","Bishop aims at f2 — trap territory."],"origin":"The Stafford Gambit became famous in the online era; exactly who Stafford was is unclear, but the trap-filled line spread through internet chess.","whyItWorks":"Black sacrifices the e-pawn for rapid development with Bc5 and Nc6, threatening quick mates against f2. Honestly it is a trap weapon — if White defends calmly and returns the pawn, Black has little to show for it.","takeaway":"All traps and tempo — defend f2, develop, and the gambit runs out of steam."},{"id":"danish-gambit","name":"Danish Gambit","moves":["e2e4","e7e5","d2d4","e5d4","c2c3","d4c3","f1c4","c3b2","c1b2","d7d5"],"desc":"White sacrifices two pawns for raking bishops and a lead in development.","notes":["Take the center.","Contest the center.","Strike at the center.","Accept the pawn.","Offer a second pawn.","Accept again.","Bishop out with tempo.","Pawn grabs on b2.","Second bishop joins the attack.","Black returns a pawn to free the game."],"origin":"The Danish Gambit is named for the Danish players of the 1800s who developed it; it is also called the Nordic Gambit.","whyItWorks":"White sacrifices one or two pawns to open diagonals for both bishops, which then aim at f7 and g7 like cannons. Black is up material but must develop under fire — one careless move and the attack crashes through.","takeaway":"Two pawns for two raking bishops — development and attack over material."},{"id":"evans-gambit","name":"Evans Gambit","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","b2b4","c5b4","c2c3","b4a5"],"desc":"The romantic Evans: a pawn for tempo, center, and attack on f7.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7 — Italian style.","Mirror development.","The gambit: deflect the bishop.","Accept the pawn.","Gain tempo and prepare d4.","Bishop retreats; White builds the center."],"origin":"The Evans Gambit is named after William Davies Evans, a Welsh sea captain who invented it around 1827.","whyItWorks":"White sacrifices the b-pawn to deflect Black's bishop and gain a tempo for c3 and d4, building a powerful center with rapid development. It was a favorite of Morphy and remains dangerous today.","takeaway":"Sacrifice b4, gain time, build the center — Evans' idea still bites."},{"id":"two-knights","name":"Two Knights Defense","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","d2d3","f8c5","c2c3","e8g8"],"desc":"Black counterattacks e4 instead of defending passively.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7.","Counterattack e4 — the Two Knights idea.","Defend e4 quietly.","Develop actively.","Prepare d4.","Castle to safety."],"origin":"The Two Knights Defense has a descriptive name — Black develops both knights early, counterattacking instead of defending passively in the Italian Game.","whyItWorks":"When White lunges with Ng5 attacking f7, Black counter-sacrifices with d5, opening lines for active piece play. It leads to sharp, tactical chess where both kings can feel the heat.","takeaway":"Counterattack in the Italian — Black gives material for activity."},{"id":"fried-liver","name":"Fried Liver Attack","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","f3g5","d7d5","e4d5","f6d5","g5f7","e8f7","d1f3","f7e6"],"desc":"The famous knight sacrifice on f7 drags the king into the open.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7.","Counterattack e4.","Knight lunges at f7.","Block with the pawn push.","Capture in the center.","Recapture with the knight — risky.","Sacrifice on f7!","King must capture.","Queen check, chasing the king.","King walks into the open — White attacks."],"origin":"The Fried Liver Attack comes from Italian analysis in the 1600s, where it was called Fegatello — literally fried liver. Why that name is honestly not clear.","whyItWorks":"White sacrifices a knight on f7 to drag Black's king into the center, then hunts it with checks and the d4 break. Black can survive with precise defense, but one slip and the king never gets home.","takeaway":"Sacrifice on f7 and hunt the king — Black must defend perfectly."},{"id":"owens-defense","name":"Owen's Defense","moves":["e2e4","b7b6","d2d4","c8b7","b1c3","e7e6","g1f3","f8b4","f1d3","g8f6"],"desc":"1...b6 fianchettoes and pressures e4 from the flank.","notes":["Take the center.","Prepare the fianchetto.","Build the pawn center.","Bishop pressures e4.","Defend e4 and develop.","Open the bishop's path.","Develop the knight.","Pin the knight.","Develop and defend e4.","Develop toward the center."],"origin":"Owen's Defense is named after John Owen, an English vicar and strong master of the 1800s who played b6 regularly.","whyItWorks":"Black fianchettoes the bishop to b7 to pressure e4 and the long diagonal, conceding the center for flexibility. White gets space and easy development, so Black must counterpunch before being squeezed.","takeaway":"Pressure e4 from b7 — flexible, but White gets the center."},{"id":"caro-kann-advance","name":"Caro-Kann Advance","moves":["e2e4","c7c6","d2d4","d7d5","e4e5","c8f5","g1f3","e7e6","f1e2","g8e7"],"desc":"White grabs space with e5; Black develops the bishop outside the chain first.","notes":["Take the center.","Prepare ...d5.","Build the center.","Challenge e4.","Advance and gain space.","Bishop escapes before ...e6 locks it in.","Develop and prepare castling.","Solidify the chain.","Develop quietly.","Knight heads to f5 or g6."],"origin":"The Advance Variation is named for White's move e5, advancing the pawn instead of trading in the center. Nigel Short revived it at top level in the 1990s.","whyItWorks":"White gains space and cramps Black, who develops the bishop to f5 before playing e6, then undermines the chain with c5. The fight revolves around whether White's space advantage can be converted.","takeaway":"Grab space with e5; Black undermines with c5. The pawn chain is the battlefield."},{"id":"french-winawer","name":"French Winawer","moves":["e2e4","e7e6","d2d4","d7d5","b1c3","f8b4","e4e5","c7c5","a2a3","b4c3","b2c3","g8e7"],"desc":"Black pins the knight and trades bishop for knight to shatter White's pawns.","notes":["Take the center.","Prepare ...d5.","Build the center.","Challenge e4.","Develop and defend e4.","Pin the knight — Winawer style.","Advance and gain space.","Undermine the pawn chain.","Question the bishop.","Trade bishop for knight.","Recapture, accepting doubled pawns.","Develop toward f5."],"origin":"The Winawer Variation is named after Szymon Winawer, a Polish master of the 1800s.","whyItWorks":"Black pins the knight with Bb4 and often trades it off, doubling White's pawns and closing the center. The position becomes a strategic struggle: White attacks on the kingside, Black counterattacks the pawn chain and queenside.","takeaway":"Pin, double the pawns, close the center — then attack the chain."},{"id":"sicilian-alapin","name":"Sicilian Alapin","moves":["e2e4","c7c5","c2c3","g8f6","e4e5","f6d5","d2d4","c5d4","g1f3","b8c6"],"desc":"2.c3 prepares a big pawn center and sidesteps main-line Sicilian theory.","notes":["Take the center.","The Sicilian challenge.","Prepare d4 with support.","Attack e4.","Kick the knight with tempo.","Knight centralizes.","Strike in the center.","Trade pawns.","Develop and recapture next.","Develop and pressure the center."],"origin":"The Alapin Sicilian is named after Semyon Alapin, a Russian master of the late 1800s.","whyItWorks":"White plays c3 to prepare d4 and build a full pawn center, sidestepping the heavily analyzed Open Sicilian. Black must react precisely or end up cramped against White's central duo.","takeaway":"c3 and d4: build the center and dodge Sicilian theory."},{"id":"smith-morra","name":"Smith-Morra Gambit","moves":["e2e4","c7c5","d2d4","c5d4","c2c3","d4c3","b1c3","b8c6","g1f3","d7d6"],"desc":"A pawn for rapid development and open lines against the Sicilian.","notes":["Take the center.","The Sicilian challenge.","Strike immediately.","Accept the pawn.","Offer the gambit pawn.","Accept the sacrifice.","Recapture with development.","Develop and defend.","Develop with pressure.","Solidify the center."],"origin":"The Smith-Morra Gambit is named after Pierre Morra, a French player, and Kenneth Smith, an American who popularized it in the 1900s.","whyItWorks":"White sacrifices a pawn to open the c- and d-files and develop every piece with tempo, aiming at f7 and the Black king. Black is up a pawn but must survive a long initiative — the Siberian Trap shows what happens to the careless.","takeaway":"A pawn for open files and a development lead — keep the initiative rolling."},{"id":"ruy-lopez-berlin","name":"Ruy Lopez Berlin","moves":["e2e4","e7e5","g1f3","b8c6","f1b5","g8f6","e1g1","f6e4","d2d4","e4d6"],"desc":"The Berlin Wall: Black grabs e4 and heads for a solid endgame.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Pressure the defender — Ruy Lopez.","Counterattack e4 — Berlin style.","Castle, offering the pawn.","Grab e4.","Strike back in the center.","Knight retreats, keeping things solid."],"origin":"The Berlin Defense is named for the Berlin players who developed it in the 1800s; Vladimir Kramnik famously revived it to dethrone Kasparov in 2000.","whyItWorks":"Black trades queens early and accepts a slightly worse pawn structure in exchange for the bishop pair and a famously solid endgame. White tries to squeeze; Black tries to prove the wall cannot be broken.","takeaway":"Trade queens, keep the bishops, defend the endgame — the Berlin Wall."},{"id":"giuoco-pianissimo","name":"Giuoco Pianissimo","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","c2c3","g8f6","d2d3","a7a6"],"desc":"The quiet Italian: slow maneuvering, c3 and d3, then strike later.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7.","Mirror development.","Prepare d4 slowly.","Develop the knight.","Support the center quietly.","Prevent Bb5 pins and prepare ...Ba7."],"origin":"Giuoco Pianissimo is Italian for the very quiet game — a slow, maneuvering version of the Italian Game.","whyItWorks":"White plays d3 and c3, develops calmly, and only later prepares d4 or a kingside buildup. There are no early fireworks; the better planner wins the middlegame.","takeaway":"Quiet development, long plans — patience over fireworks."},{"id":"scotch-gambit","name":"Scotch Gambit","moves":["e2e4","e7e5","g1f3","b8c6","d2d4","e5d4","f1c4","f8c5","c2c3","g8f6"],"desc":"Develop with tempo instead of recapturing — Italian-style pressure.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Open the center — Scotch style.","Accept the pawn.","Develop with pressure on f7.","Develop actively.","Challenge the d4 pawn.","Develop and defend."],"origin":"The Scotch Gambit combines the Scotch Game's early d4 with a pawn offer — White develops the bishop to c4 instead of recapturing.","whyItWorks":"White sacrifices a pawn for rapid development and immediate pressure on f7, much like the Italian Game with extra tempo. Black must develop accurately or face a dangerous attack.","takeaway":"Develop with threats — the pawn buys time and attacking lines."},{"id":"vienna-gambit","name":"Vienna Gambit","moves":["e2e4","e7e5","b1c3","g8f6","f2f4","d7d5","f4e5","f6e4","g1f3","b8c6"],"desc":"A King's Gambit cousin: f4 with the knight already on c3.","notes":["Take the center.","Contest the center.","Develop and guard e4.","Attack e4.","The gambit push.","Counterstrike in the center.","Capture and open lines.","Knight grabs e4.","Develop and pressure.","Develop and defend."],"origin":"The Vienna Gambit is the Vienna Game's sharp edge: after Nc3, White strikes with f4 like a supported King's Gambit.","whyItWorks":"White attacks e5 and opens the f-file, daring Black to hold the center. Black's best reply is the central counter d5 — grabbing material or retreating lets White's attack roll.","takeaway":"f4 with backup — Black must counter in the center at once."},{"id":"kings-gambit-accepted","name":"King's Gambit Accepted","moves":["e2e4","e7e5","f2f4","e5f4","g1f3","g7g5","h2h4","g5g4","f3e5","g8f6"],"desc":"The romantic King's Gambit: a pawn for open lines and a kingside attack.","notes":["Take the center.","Contest the center.","Offer the gambit pawn.","Accept the sacrifice.","Develop and prevent ...Qh4+.","Hold the extra pawn.","Challenge the pawn chain.","Push the knight away.","Knight centralizes with threats.","Develop and defend."],"origin":"The King's Gambit Accepted is simply the main road: Black takes the offered f-pawn instead of declining it.","whyItWorks":"Black is up a pawn and tries to hold it with g5, gaining kingside space, while White develops fast and aims at f7 and the center. It is romantic chess at its sharpest — material versus attack.","takeaway":"Take the pawn and hold on — White's attack is the price."},{"id":"semi-slav","name":"Semi-Slav Defense","moves":["d2d4","d7d5","c2c4","c7c6","g1f3","g8f6","b1c3","e7e6","e2e3","b8d7"],"desc":"Slav solidity plus French-style ...e6 — a fortress with counterplay.","notes":["Take central space.","Claim the center.","Challenge d5.","Support d5 — Slav style.","Develop the knight.","Develop and defend d5.","Pressure d5.","Solidify — Semi-Slav structure.","Develop quietly.","Prepare ...dxc4 or ...e5 breaks."],"origin":"The Semi-Slav is named because it mixes the Slav's c6 with the French-style e6 — half Slav, half Queen's Gambit Declined.","whyItWorks":"Black builds a very solid center and prepares the freeing break e5 or c5, often leading to the sharp Meran Variation. White gets space; Black gets counterplay and a structure with no real weaknesses.","takeaway":"Solid as a rock, with sharp counterplay underneath."},{"id":"benko-gambit","name":"Benko Gambit","moves":["d2d4","g8f6","c2c4","c7c5","d4d5","b7b5","c4b5","a7a6","b5a6","c8a6"],"desc":"Black sacrifices a pawn for open a/b files and lasting queenside pressure.","notes":["Take central space.","Develop and control e4.","Expand on the queenside.","Challenge the center.","Advance and gain space.","The Benko pawn offer.","Accept the pawn.","Offer the second pawn.","Accept again.","Bishop recaptures with pressure down the diagonal."],"origin":"The Benko Gambit is named after Pal Benko, the Hungarian-American grandmaster who popularized it in the 1960s; it is also called the Volga Gambit.","whyItWorks":"Black sacrifices a pawn to open the a- and b-files, where rooks and the fianchettoed bishop pressure White's queenside for the rest of the game. White is up material but must defend passively for a long time.","takeaway":"A pawn for permanent queenside pressure — the files never close."},{"id":"dutch-stonewall","name":"Dutch Stonewall","moves":["d2d4","f7f5","c2c4","g8f6","g2g3","e7e6","f1g2","d7d5","g1f3","c7c6"],"desc":"Black builds a stone wall: pawns on f5, e6, d5, c6 control e4 forever.","notes":["Take central space.","Claim e4 from the flank.","Expand on the queenside.","Develop the knight.","Prepare the fianchetto.","Support the wall.","Bishop eyes the long diagonal.","Complete the stone wall.","Develop the knight.","Reinforce d5 — the wall stands."],"origin":"The Stonewall is named for Black's pawn formation — d5, e6, f5 and c6 — which looks like a stone wall across the board.","whyItWorks":"The wall controls e4 and gives Black a kingside attacking setup, but it leaves the e5 square and the light-squared bishop weak. White plants a knight on e5 and squeezes; Black pushes for mate on the kingside.","takeaway":"A wall that attacks — but mind the e5 hole and the trapped bishop."},{"id":"catalan-open","name":"Catalan Open","moves":["d2d4","g8f6","c2c4","e7e6","g2g3","d7d5","f1g2","d5c4","g1f3","b8d7"],"desc":"Fianchetto pressure on the long diagonal; Black grabs c4 and must hold it.","notes":["Take central space.","Develop and control e4.","Expand on the queenside.","Prepare ...d5.","Prepare the fianchetto.","Claim the center.","Bishop rakes the diagonal.","Grab the c4 pawn — Open Catalan.","Develop and prepare to regain c4.","Defend c4 and develop."],"origin":"The Open Catalan is named for Black's choice: capturing the c4 pawn opens the game instead of holding the center closed.","whyItWorks":"Black grabs a pawn and tries to hold it or return it for development, while White's bishop on g2 gains power as the diagonal opens. The whole fight is about that c4 pawn and the long diagonal.","takeaway":"Grab c4 and survive the diagonal — or give it back and develop."},{"id":"torre-attack","name":"Torre Attack","moves":["d2d4","g8f6","g1f3","e7e6","c1g5","c7c5","e2e3","d8b6","b1d2","b6b2"],"desc":"Bg5 pins the knight; watch the ...Qxb2 pawn grab and the Rb1 trap.","notes":["Take central space.","Develop and control e4.","Develop the knight.","Open the bishop's path.","Pin the knight — Torre style.","Challenge the center.","Solidify and open the bishop.","Queen pressures b2.","Develop and defend b2 indirectly.","Queen grabs b2 — Rb1 now traps ideas."],"origin":"The Torre Attack is named after Carlos Torre, the brilliant Mexican grandmaster of the 1920s.","whyItWorks":"White pins the knight on f6 with Bg5, develops solidly, and prepares the central break e4. It is a system opening that avoids main-line theory while keeping clear attacking plans.","takeaway":"Pin the knight, build up, break with e4 — Torre's recipe."},{"id":"colle-system","name":"Colle System","moves":["d2d4","d7d5","g1f3","g8f6","e2e3","e7e6","f1d3","c7c5","c2c3","b8c6"],"desc":"A reliable system: Bd3, c3, Nbd2, then the e4 break.","notes":["Take central space.","Claim the center.","Develop the knight.","Develop and defend d5.","Open the bishop's diagonal.","Solidify the center.","Bishop aims at h7.","Challenge the center.","Support d4.","Develop and pressure d4."],"origin":"The Colle System is named after Edgard Colle, a Belgian master of the 1920s who used this setup constantly.","whyItWorks":"White builds a solid pyramid with d4, e3, Bd3 and c3, then breaks with e4 to open lines for the bishops and a kingside attack. Simple to learn, and the plans repeat from game to game.","takeaway":"Build the pyramid, break with e4, attack — the Colle plan."}];
 
 // Curated Mate Patterns
-const MATES = [{"id":"fools","name":"Fool's Mate (2 Moves)","moves":["f2f3","e7e5","g2g4","d8h4"],"desc":"The fastest possible checkmate — a weakened king diagonal is fatal.","notes":["Weakens the e1-h4 diagonal for nothing.","Opens the queen's diagonal.","Opens the fatal diagonal completely.","Checkmate! No escape, no block."]},{"id":"fools-white","name":"Fool's Mate for White","moves":["e2e4","f7f6","d2d4","g7g5","d1h5"],"desc":"The same trap with colors reversed: ...f6 and ...g5 walk into Qh5#.","notes":["Claim the center.","Weakens the e8-h5 diagonal.","Build the center, open the queen.","Opens the fatal diagonal.","Checkmate! The king has no flight square."]},{"id":"scholars","name":"Scholar's Mate (4 Moves)","moves":["e2e4","e7e5","f1c4","b8c6","d1h5","g8f6","h5f7"],"desc":"The classic beginner's mate against f7 — learn it to defend against it.","notes":["Open queen and bishop diagonals.","Classical reply.","Eye the unprotected f7 pawn.","Develop, missing the threat.","Double attack on e5 and f7.","Blunder — attacks the queen instead of defending f7.","Checkmate! The bishop on c4 protects the queen."]},{"id":"legal","name":"Légal's Mate","moves":["e2e4","e7e5","f1c4","d7d6","g1f3","c8g4","b1c3","g7g6","f3e5","g4d1","c4f7","e8e7","c3d5"],"desc":"Sacrifice the queen to a pin — then mate with three minor pieces.","notes":["Open the diagonals.","Mirror in the center.","Aim at f7.","Solid defense of e5.","Develop, attack e5.","Pin the knight to the queen.","Develop, setting the trap.","Careless — the pin looks safe to exploit.","The trap! Knight takes e5, ignoring the pin.","Black grabs the queen...","Bishop takes f7 with check — the king must step out.","King forced to e7.","Checkmate! Knight, bishop and pawn net the king."]},{"id":"legal-variant","name":"Légal's Mate, Italian Version","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","d7d6","b1c3","c8g4","h2h3","g4h5","f3e5","h5d1","c4f7","e8e7","c3d5"],"desc":"Same smothered minor-piece mate, reached through the Italian Game.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Aim at f7.","Defend e5 solidly.","Develop, set the trap.","Pin the knight.","Ask the bishop its intentions.","Bishop stays on the pin diagonal.","Knight takes e5 — the pin is an illusion.","Queen captured!","Bishop takes f7 check.","King forced out.","Checkmate — the Légal net."]},{"id":"blackburne-shilling","name":"Blackburne Shilling Trap","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","c6d4","f3e5","d8g5","e5f7","g5g2","h1f1","g2e4","c4e2","d4f3"],"desc":"Greed for the rook on h8 loses to a knight mate on f3.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Aim at f7.","The trap knight jumps to d4.","Greedy — takes e5.","Queen attacks g2 and e5 ideas.","Even greedier — forks queen and rook.","Queen eats g2, threatening mate.","Defend the mate square.","Check! Queen takes e4.","Block with the bishop.","Checkmate! Knight lands on f3, covered by the queen."]},{"id":"englund","name":"Englund Gambit Trap","moves":["d2d4","e7e5","d4e5","b8c6","g1f3","d8e7","c1f4","e7b4","f4d2","b4b2","d2c3","f8b4","d1d2","b4c3","d2c3","b2c1"],"desc":"The Englund trap: queen raids b2 and mates on c1 while White grabs pawns.","notes":["Central claim.","Englund Gambit — offer the e-pawn.","Accept.","Develop, pressure e5.","Develop, guard e5.","Queen pressures e5 and b2 ideas.","Defend e5 with the bishop.","Check! Queen swings to b4.","Block the check.","Queen grabs b2 — the trap is set.","Bishop to c3, attacking the queen.","Bishop check pins the defender.","Queen blocks.","Bishop takes c3.","Queen recaptures.","Checkmate! Queen on c1, king smothered by its own pieces."]},{"id":"stafford","name":"Stafford Gambit Trap","moves":["e2e4","e7e5","g1f3","g8f6","f3e5","b8c6","e5c6","d7c6","d2d3","f8c5","c1g5","f6e4","g5d8","c5f2","e1e2","c8g4"],"desc":"Grabbing the queen walks into a bishop mate — the Stafford punishment.","notes":["Center claim.","Mirror.","Attack e5.","Petrov counterattack.","Take the pawn.","Stafford! Offer the knight.","Accept the piece.","Open the queen and bishop lines.","Solid, but slow.","Bishop aims at f2.","Pin the knight.","Knight takes e4 — the trap springs.","Queen captured! It looks winning...","Bishop takes f2 check — king must move.","King steps to e2.","Checkmate! The other bishop covers the escape."]},{"id":"kieninger","name":"Kieninger Trap (Budapest)","moves":["d2d4","g8f6","c2c4","e7e5","d4e5","f6g4","c1f4","b8c6","g1f3","f8b4","b1d2","d8e7","a2a3","g4e5","a3b4","e5d3"],"desc":"A knight mate on d3 punishes grabbing the bishop.","notes":["Central claim.","Set the Budapest.","Space grab.","Gambit offer.","Accept.","Knight eyes e5 and f2.","Develop, defend e5.","Pressure e5.","Develop, guard e5.","Check — pin the knight.","Block the check.","Queen pressures e5.","Kick the bishop.","Knight recaptures e5.","Grab the bishop — fatal greed.","Checkmate! Knight on d3, smothered by White's own pieces."]},{"id":"siberian","name":"Siberian Trap (Smith-Morra)","moves":["e2e4","c7c5","d2d4","c5d4","c2c3","d4c3","b1c3","b8c6","g1f3","e7e6","f1c4","d8c7","e1g1","g8f6","d1e2","f6g4","h2h3","c6d4","f3d4","c7h2"],"desc":"One careless pawn push, h3, allows ...Nd4 and Qh2 mate.","notes":["Center claim.","Sicilian flank fight.","Open the center.","Trade pawns.","Smith-Morra gambit offer.","Accept the pawn.","Develop with tempo.","Develop, pressure d4.","Develop, attack e5 squares.","Solid center.","Bishop aims at f7.","Queen eyes h2 down the diagonal.","Castle into the trap.","Develop, eyeing g4.","Queen supports e4.","Knight jumps to g4 — h2 is the target.","The blunder: kick the knight.","Knight sacrifice on d4 deflects the defender.","Recapture opens the h-file diagonal.","Checkmate! Queen on h2, covered by the knight."]},{"id":"caro-trap","name":"Caro-Kann Knight Mate","moves":["e2e4","c7c6","d2d4","d7d5","b1c3","d5e4","c3e4","b8d7","d1e2","g8f6","e4d6"],"desc":"Nd6 is mate: the e7 pawn is pinned by the queen against the king.","notes":["Center claim.","Prepare ...d5.","Big center.","Challenge e4.","Defend e4.","Trade in the center.","Recapture centrally.","Develop — but this blocks the queen's defense.","Queen lines up on the e-file, pinning e7.","Develops into the trap.","Checkmate! The pinned e-pawn cannot capture."]},{"id":"owen","name":"Owen's Defense Trap","moves":["e2e4","b7b6","d2d4","c8b7","f1d3","f7f5","e4f5","b7g2","d1h5","g7g6","f5g6","g8f6","g6h7","f6h5","d3g6"],"desc":"Grabbing the rook on h1 loses to a bishop mate on g6.","notes":["Center claim.","Owen's Defense — fianchetto setup.","Big center.","Bishop on the long diagonal.","Aim at h7.","Counterattack the center.","Accept, opening lines.","Greedy bishop grabs g2, eyeing h1.","Check! Queen to h5.","Block the check with the pawn.","Pawn takes g6, ripping the king open.","Attack the queen.","Pawn takes h7 with check — discovered attack.","Knight captures the queen.","Checkmate! Bishop on g6, covered by the h7 pawn."]},{"id":"opera","name":"Opera Mate (Morphy)","moves":["e2e4","e7e5","g1f3","d7d6","d2d4","c8g4","d4e5","g4f3","d1f3","d6e5","f1c4","g8f6","f3b3","d8e7","b1c3","c7c6","c1g5","b7b5","c3b5","c6b5","c4b5","b8d7","e1c1","a8d8","d1d7","d8d7","h1d1","e7e6","b5d7","f6d7","b3b8","d7b8","d1d8"],"desc":"Morphy's famous finish: queen sacrifice, rook mate on the back rank.","notes":["Center claim.","Mirror.","Attack e5.","Philidor defense.","Challenge the center.","Pin the knight.","Open the center.","Trade bishop for knight.","Queen recaptures.","Pawn recaptures.","Aim at f7.","Develop, defend e5 squares.","Attack b7 and f7 together.","Defend both threats.","Develop with pressure.","Defend b7.","Pin the knight that guards e7.","Counterattack the bishop.","Knight sacrifice to open lines.","Pawn recaptures.","Bishop recaptures with check.","Block the check.","Castle long — rook to the open file.","Rook defends d7.","Exchange on d7.","Rook recaptures.","Second rook joins the file.","Queen defends the mate square.","Bishop takes d7 check.","Knight recaptures.","Queen sacrifice on b8!","Knight forced to capture.","Checkmate! Rook delivers the Opera mate."]},{"id":"boden","name":"Boden's Mate","moves":["e2e4","e7e5","g1f3","d7d6","c2c3","f7f5","f1c4","g8f6","d2d4","f5e4","d4e5","e4f3","e5f6","d8f6","g2f3","b8c6","f3f4","c8d7","c1e3","e8c8","b1d2","d8e8","d1f3","d7f5","e1c1","d6d5","c4d5","f6c3","b2c3","f8a3"],"desc":"Two bishops criss-cross: queen sacrifice opens the diagonal for Ba3#.","notes":["Center claim.","Mirror.","Attack e5.","Philidor defense.","Prepare d4.","Counterattack the center.","Aim at f7.","Develop, hit e4.","Open the center.","Pawn takes e4, opening lines.","Pawn takes e5, attacking f6.","Pawn takes f3, wrecking the kingside.","Pawn takes f6.","Queen recaptures.","Pawn recaptures.","Develop, pressure d4.","Pawn pushes, opening the bishop.","Develop the bishop.","Bishop develops.","Castle long — king to the queenside.","Develop toward e4.","Rook to the e-file.","Queen centralizes.","Bishop to f5, eyeing c2.","Castle long into the crossfire.","Break in the center.","Bishop takes d5.","Queen sacrifice on c3!","Pawn forced to capture.","Checkmate! Boden's mate — bishops criss-cross."]},{"id":"immortal","name":"Immortal Game Mate (Anderssen)","moves":["e2e4","e7e5","f2f4","e5f4","f1c4","d8h4","e1f1","b7b5","c4b5","g8f6","g1f3","h4h6","d2d3","f6h5","f3h4","h6g5","h4f5","c7c6","g2g4","h5f6","h1g1","c6b5","h2h4","g5g6","h4h5","g6g5","d1f3","f6g8","c1f4","g5f6","b1c3","f8c5","c3d5","f6b2","f4d6","c5g1","e4e5","b2a1","f1e2","b8a6","f5g7","e8d8","f3f6","g8f6","d6e7"],"desc":"Anderssen sacrifices both rooks and the queen — mate with three minor pieces.","notes":["Center claim.","Mirror.","King's Gambit offer.","Accept.","Aim at f7.","Check — drive the king out.","King steps to f1, gambit style.","Counter-sacrifice to deflect the bishop.","Take the pawn.","Develop, hit e4.","Develop with tempo on the queen.","Queen retreats.","Support e4, open the bishop.","Knight to the rim, eyeing f4.","Knight attacks the queen again.","Queen sidesteps.","Knight lands on f5 — a monster.","Kick the bishop.","Pawn pushes, trapping the knight's retreat.","Knight retreats.","Rook to the g-file — mate threats brew.","Pawn takes bishop.","Pawn pushes at the queen.","Queen retreats.","Pawn pushes again.","Queen holds g5.","Queen joins the attack on f7.","Knight retreats home.","Bishop takes f4, developing with tempo.","Queen retreats to f6.","Develop the last knight.","Bishop aims at f2.","Knight to d5 — threatening Nc7 and Nxf6 ideas.","Queen grabs b2, eating pawns.","Bishop to d6 — mate threats on e7.","Bishop takes the rook.","Pawn pushes e5, opening lines.","Queen takes the other rook — both rooks gone!","King walks to e2, calm as you like.","Knight develops, too late.","Knight takes g7 check.","King to d8.","Queen sacrifice on f6!","Knight forced to capture.","Checkmate! The Immortal Game — three minor pieces mate."]},{"id":"evergreen","name":"Evergreen Game Mate (Anderssen)","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","b2b4","c5b4","c2c3","b4a5","d2d4","e5d4","e1g1","d4d3","d1b3","d8f6","e4e5","f6g6","f1e1","g8e7","c1a3","b7b5","b3b5","a8b8","b5a4","a5b6","b1d2","c8b7","d2e4","g6f5","c4d3","f5h5","e4f6","g7f6","e5f6","h8g8","a1d1","h5f3","e1e7","c6e7","a4d7","e8d7","d3f5","d7e8","f5d7","e8f8","a3e7"],"desc":"The Evergreen: queen sacrifice on d7, bishop mate next move.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Italian bishop.","Bishop mirrors.","Evans Gambit! Offer the b-pawn.","Accept.","Gain tempo and build the center.","Bishop retreats.","Open the center.","Trade pawns.","Castle — development lead.","Pawn pushes deep, cramping White.","Attack b7 and f7.","Defend f7.","Gain space, kick the queen.","Queen retreats.","Rook to the e-file.","Develop, guard e5 squares.","Bishop to a3, eyeing f8.","Counterattack the queen.","Queen takes b5.","Rook attacks the queen.","Queen sidesteps.","Bishop retreats to b6.","Develop toward e4.","Bishop on the long diagonal.","Knight to e4 — central monster.","Queen attacks f2 ideas.","Bishop takes d3, clearing lines.","Queen to h5, eyeing mate.","Knight sacrifice on f6!","Pawn forced to capture.","Pawn recaptures f6, opening the e-file.","Rook to g8, desperate defense.","Rook joins the attack.","Queen takes f3 — mate threatened.","Rook takes e7 check!","Knight recaptures.","Queen sacrifice on d7 check!","King forced to capture.","Bishop check on f5.","King retreats to e8.","Bishop to d7 check.","King to f8.","Checkmate! The Evergreen mate."]}];
+const MATES = [{"id":"fools","name":"Fool's Mate (2 Moves)","moves":["f2f3","e7e5","g2g4","d8h4"],"desc":"The fastest possible checkmate — a weakened king diagonal is fatal.","notes":["Weakens the e1-h4 diagonal for nothing.","Opens the queen's diagonal.","Opens the fatal diagonal completely.","Checkmate! No escape, no block."],"origin":"Fool's Mate is named for the foolish weakening of the f- and g-pawns that makes it possible — it is the fastest checkmate in chess.","whyItWorks":"The queen slips to h4 along the diagonal the pawn moves opened, and the king has no escape. It only works if someone cooperates, but it teaches why you guard the diagonal to your king.","takeaway":"Never weaken the diagonal to your king without a reason."},{"id":"fools-white","name":"Fool's Mate for White","moves":["e2e4","f7f6","d2d4","g7g5","d1h5"],"desc":"The same trap with colors reversed: ...f6 and ...g5 walk into Qh5#.","notes":["Claim the center.","Weakens the e8-h5 diagonal.","Build the center, open the queen.","Opens the fatal diagonal.","Checkmate! The king has no flight square."],"origin":"This is Fool's Mate with colors reversed — Black weakens the f- and g-pawns and White's queen delivers the fastest possible mate.","whyItWorks":"The queen reaches h5 along the opened diagonal and the black king is trapped by its own pieces. Same lesson, other side of the board.","takeaway":"The e1-h4 and e8-h5 diagonals are the king's weak points early on."},{"id":"scholars","name":"Scholar's Mate (4 Moves)","moves":["e2e4","e7e5","f1c4","b8c6","d1h5","g8f6","h5f7"],"desc":"The classic beginner's mate against f7 — learn it to defend against it.","notes":["Open queen and bishop diagonals.","Classical reply.","Eye the unprotected f7 pawn.","Develop, missing the threat.","Double attack on e5 and f7.","Blunder — attacks the queen instead of defending f7.","Checkmate! The bishop on c4 protects the queen."],"origin":"Scholar's Mate is named for the schoolboy-style trap it is — generations of beginners have won and lost with it, aiming queen and bishop at f7.","whyItWorks":"Queen and bishop double-attack f7, the square defended only by the king. It works against beginners, but one developing move like Nf6 or g6 stops it cold.","takeaway":"f7 is weak, but developing pieces defends it — do not just push pawns."},{"id":"legal","name":"Légal's Mate","moves":["e2e4","e7e5","f1c4","d7d6","g1f3","c8g4","b1c3","g7g6","f3e5","g4d1","c4f7","e8e7","c3d5"],"desc":"Sacrifice the queen to a pin — then mate with three minor pieces.","notes":["Open the diagonals.","Mirror in the center.","Aim at f7.","Solid defense of e5.","Develop, attack e5.","Pin the knight to the queen.","Develop, setting the trap.","Careless — the pin looks safe to exploit.","The trap! Knight takes e5, ignoring the pin.","Black grabs the queen...","Bishop takes f7 with check — the king must step out.","King forced to e7.","Checkmate! Knight, bishop and pawn net the king."],"origin":"Légal's Mate is named after Sire de Légal, a French master who played it in Paris around 1750 against Saint Brie.","whyItWorks":"White sacrifices the queen to drag Black's pieces out of position, then two knights and a bishop deliver mate. It punishes grabbing material while your king is undeveloped.","takeaway":"Development beats material when the king is stuck in the center."},{"id":"legal-variant","name":"Légal's Mate, Italian Version","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","d7d6","b1c3","c8g4","h2h3","g4h5","f3e5","h5d1","c4f7","e8e7","c3d5"],"desc":"Same smothered minor-piece mate, reached through the Italian Game.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Aim at f7.","Defend e5 solidly.","Develop, set the trap.","Pin the knight.","Ask the bishop its intentions.","Bishop stays on the pin diagonal.","Knight takes e5 — the pin is an illusion.","Queen captured!","Bishop takes f7 check.","King forced out.","Checkmate — the Légal net."],"origin":"This is the Italian version of Légal's Mate, the same queen-sacrifice idea arising from the Italian Game.","whyItWorks":"The queen offer decoys the bishop, and the minor pieces swarm the exposed king. The pattern to remember is knights and bishop cooperating around a king with no flight squares.","takeaway":"When the queen is offered, ask what mate it is buying."},{"id":"blackburne-shilling","name":"Blackburne Shilling Trap","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","c6d4","f3e5","d8g5","e5f7","g5g2","h1f1","g2e4","c4e2","d4f3"],"desc":"Greed for the rook on h8 loses to a knight mate on f3.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Aim at f7.","The trap knight jumps to d4.","Greedy — takes e5.","Queen attacks g2 and e5 ideas.","Even greedier — forks queen and rook.","Queen eats g2, threatening mate.","Defend the mate square.","Check! Queen takes e4.","Block with the bishop.","Checkmate! Knight lands on f3, covered by the queen."],"origin":"The Blackburne Shilling Trap is named after Joseph Blackburne, who legend says won shilling bets with it in London chess cafes.","whyItWorks":"Black baits White into grabbing the e5 pawn, then the queen and knight combine against f2. Greed in the opening, before development, is what makes the trap work.","takeaway":"If a pawn looks free in the opening, check what trap it is baiting."},{"id":"englund","name":"Englund Gambit Trap","moves":["d2d4","e7e5","d4e5","b8c6","g1f3","d8e7","c1f4","e7b4","f4d2","b4b2","d2c3","f8b4","d1d2","b4c3","d2c3","b2c1"],"desc":"The Englund trap: queen raids b2 and mates on c1 while White grabs pawns.","notes":["Central claim.","Englund Gambit — offer the e-pawn.","Accept.","Develop, pressure e5.","Develop, guard e5.","Queen pressures e5 and b2 ideas.","Defend e5 with the bishop.","Check! Queen swings to b4.","Block the check.","Queen grabs b2 — the trap is set.","Bishop to c3, attacking the queen.","Bishop check pins the defender.","Queen blocks.","Bishop takes c3.","Queen recaptures.","Checkmate! Queen on c1, king smothered by its own pieces."],"origin":"This is the Englund Gambit trap, from Fritz Englund's pawn sacrifice against d4.","whyItWorks":"Black's queen and bishop line up against White's undeveloped position, and grabbing material walks into mate. Calm development refutes the gambit — the trap only works on the greedy.","takeaway":"Against gambits, develop first and grab later."},{"id":"stafford","name":"Stafford Gambit Trap","moves":["e2e4","e7e5","g1f3","g8f6","f3e5","b8c6","e5c6","d7c6","d2d3","f8c5","c1g5","f6e4","g5d8","c5f2","e1e2","c8g4"],"desc":"Grabbing the queen walks into a bishop mate — the Stafford punishment.","notes":["Center claim.","Mirror.","Attack e5.","Petrov counterattack.","Take the pawn.","Stafford! Offer the knight.","Accept the piece.","Open the queen and bishop lines.","Solid, but slow.","Bishop aims at f2.","Pin the knight.","Knight takes e4 — the trap springs.","Queen captured! It looks winning...","Bishop takes f2 check — king must move.","King steps to e2.","Checkmate! The other bishop covers the escape."],"origin":"This is a Stafford Gambit trap, the online-era gambit where Black sacrifices a pawn for a lightning attack on f2.","whyItWorks":"The bishop and queen converge on f2 before White can castle or develop. Defend f2, develop calmly, and return the pawn — the attack evaporates.","takeaway":"Guard f2 and develop; trap gambits die without a target."},{"id":"kieninger","name":"Kieninger Trap (Budapest)","moves":["d2d4","g8f6","c2c4","e7e5","d4e5","f6g4","c1f4","b8c6","g1f3","f8b4","b1d2","d8e7","a2a3","g4e5","a3b4","e5d3"],"desc":"A knight mate on d3 punishes grabbing the bishop.","notes":["Central claim.","Set the Budapest.","Space grab.","Gambit offer.","Accept.","Knight eyes e5 and f2.","Develop, defend e5.","Pressure e5.","Develop, guard e5.","Check — pin the knight.","Block the check.","Queen pressures e5.","Kick the bishop.","Knight recaptures e5.","Grab the bishop — fatal greed.","Checkmate! Knight on d3, smothered by White's own pieces."],"origin":"The Kieninger Trap is named after Georg Kieninger, a German master, and arises in the Budapest Gambit.","whyItWorks":"Black's pieces coordinate against White's exposed king and loose pieces, winning material or mate. It punishes White for clinging to the gambit pawn instead of developing.","takeaway":"In gambits, development is worth more than the extra pawn."},{"id":"siberian","name":"Siberian Trap (Smith-Morra)","moves":["e2e4","c7c5","d2d4","c5d4","c2c3","d4c3","b1c3","b8c6","g1f3","e7e6","f1c4","d8c7","e1g1","g8f6","d1e2","f6g4","h2h3","c6d4","f3d4","c7h2"],"desc":"One careless pawn push, h3, allows ...Nd4 and Qh2 mate.","notes":["Center claim.","Sicilian flank fight.","Open the center.","Trade pawns.","Smith-Morra gambit offer.","Accept the pawn.","Develop with tempo.","Develop, pressure d4.","Develop, attack e5 squares.","Solid center.","Bishop aims at f7.","Queen eyes h2 down the diagonal.","Castle into the trap.","Develop, eyeing g4.","Queen supports e4.","Knight jumps to g4 — h2 is the target.","The blunder: kick the knight.","Knight sacrifice on d4 deflects the defender.","Recapture opens the h-file diagonal.","Checkmate! Queen on h2, covered by the knight."],"origin":"The Siberian Trap arises in the Smith-Morra Gambit; where the name came from is honestly unclear, but the trap is famous.","whyItWorks":"Black's queen checks on a5 and the knight lands on g4, threatening mate on f2 that White cannot stop. It punishes White for developing on autopilot in a sharp gambit.","takeaway":"In sharp openings, every check and knight jump needs respect."},{"id":"caro-trap","name":"Caro-Kann Knight Mate","moves":["e2e4","c7c6","d2d4","d7d5","b1c3","d5e4","c3e4","b8d7","d1e2","g8f6","e4d6"],"desc":"Nd6 is mate: the e7 pawn is pinned by the queen against the king.","notes":["Center claim.","Prepare ...d5.","Big center.","Challenge e4.","Defend e4.","Trade in the center.","Recapture centrally.","Develop — but this blocks the queen's defense.","Queen lines up on the e-file, pinning e7.","Develops into the trap.","Checkmate! The pinned e-pawn cannot capture."],"origin":"This trap comes from the Caro-Kann, where White's knight lands on d6 delivering a smothered-style mate.","whyItWorks":"Black's own pieces box in the king, so a single knight check is checkmate. It teaches how a king surrounded by its own army can be mated by one piece.","takeaway":"A king hemmed in by its own pieces is a mating target."},{"id":"owen","name":"Owen's Defense Trap","moves":["e2e4","b7b6","d2d4","c8b7","f1d3","f7f5","e4f5","b7g2","d1h5","g7g6","f5g6","g8f6","g6h7","f6h5","d3g6"],"desc":"Grabbing the rook on h1 loses to a bishop mate on g6.","notes":["Center claim.","Owen's Defense — fianchetto setup.","Big center.","Bishop on the long diagonal.","Aim at h7.","Counterattack the center.","Accept, opening lines.","Greedy bishop grabs g2, eyeing h1.","Check! Queen to h5.","Block the check with the pawn.","Pawn takes g6, ripping the king open.","Attack the queen.","Pawn takes h7 with check — discovered attack.","Knight captures the queen.","Checkmate! Bishop on g6, covered by the h7 pawn."],"origin":"This trap comes from Owen's Defense, John Owen's b6 system, where the fianchettoed bishop joins the attack.","whyItWorks":"The bishop on the long diagonal and the queen combine against the uncastled king. It works when White develops carelessly and leaves the center open.","takeaway":"Castle early — uncastled kings invite exactly this."},{"id":"opera","name":"Opera Mate (Morphy)","moves":["e2e4","e7e5","g1f3","d7d6","d2d4","c8g4","d4e5","g4f3","d1f3","d6e5","f1c4","g8f6","f3b3","d8e7","b1c3","c7c6","c1g5","b7b5","c3b5","c6b5","c4b5","b8d7","e1c1","a8d8","d1d7","d8d7","h1d1","e7e6","b5d7","f6d7","b3b8","d7b8","d1d8"],"desc":"Morphy's famous finish: queen sacrifice, rook mate on the back rank.","notes":["Center claim.","Mirror.","Attack e5.","Philidor defense.","Challenge the center.","Pin the knight.","Open the center.","Trade bishop for knight.","Queen recaptures.","Pawn recaptures.","Aim at f7.","Develop, defend e5 squares.","Attack b7 and f7 together.","Defend both threats.","Develop with pressure.","Defend b7.","Pin the knight that guards e7.","Counterattack the bishop.","Knight sacrifice to open lines.","Pawn recaptures.","Bishop recaptures with check.","Block the check.","Castle long — rook to the open file.","Rook defends d7.","Exchange on d7.","Rook recaptures.","Second rook joins the file.","Queen defends the mate square.","Bishop takes d7 check.","Knight recaptures.","Queen sacrifice on b8!","Knight forced to capture.","Checkmate! Rook delivers the Opera mate."],"origin":"The Opera Mate is named after Paul Morphy's famous 1858 game at the Paris Opera, played against the Duke of Brunswick and Count Isouard.","whyItWorks":"Morphy sacrifices his queen to drag the king out, and the rook delivers mate covered by the bishop. It is the classic lesson that development and open lines beat grabbing pawns.","takeaway":"Develop every piece, open lines, and the mate finds itself."},{"id":"boden","name":"Boden's Mate","moves":["e2e4","e7e5","g1f3","d7d6","c2c3","f7f5","f1c4","g8f6","d2d4","f5e4","d4e5","e4f3","e5f6","d8f6","g2f3","b8c6","f3f4","c8d7","c1e3","e8c8","b1d2","d8e8","d1f3","d7f5","e1c1","d6d5","c4d5","f6c3","b2c3","f8a3"],"desc":"Two bishops criss-cross: queen sacrifice opens the diagonal for Ba3#.","notes":["Center claim.","Mirror.","Attack e5.","Philidor defense.","Prepare d4.","Counterattack the center.","Aim at f7.","Develop, hit e4.","Open the center.","Pawn takes e4, opening lines.","Pawn takes e5, attacking f6.","Pawn takes f3, wrecking the kingside.","Pawn takes f6.","Queen recaptures.","Pawn recaptures.","Develop, pressure d4.","Pawn pushes, opening the bishop.","Develop the bishop.","Bishop develops.","Castle long — king to the queenside.","Develop toward e4.","Rook to the e-file.","Queen centralizes.","Bishop to f5, eyeing c2.","Castle long into the crossfire.","Break in the center.","Bishop takes d5.","Queen sacrifice on c3!","Pawn forced to capture.","Checkmate! Boden's mate — bishops criss-cross."],"origin":"Boden's Mate is named after Samuel Boden, who played it in 1853 against Schulder.","whyItWorks":"Two bishops crisscross the board, covering every escape square while one of them gives checkmate. The queen sacrifice first drags the king into the bishops' net.","takeaway":"Two bishops on crossing diagonals can mate a king by themselves."},{"id":"immortal","name":"Immortal Game Mate (Anderssen)","moves":["e2e4","e7e5","f2f4","e5f4","f1c4","d8h4","e1f1","b7b5","c4b5","g8f6","g1f3","h4h6","d2d3","f6h5","f3h4","h6g5","h4f5","c7c6","g2g4","h5f6","h1g1","c6b5","h2h4","g5g6","h4h5","g6g5","d1f3","f6g8","c1f4","g5f6","b1c3","f8c5","c3d5","f6b2","f4d6","c5g1","e4e5","b2a1","f1e2","b8a6","f5g7","e8d8","f3f6","g8f6","d6e7"],"desc":"Anderssen sacrifices both rooks and the queen — mate with three minor pieces.","notes":["Center claim.","Mirror.","King's Gambit offer.","Accept.","Aim at f7.","Check — drive the king out.","King steps to f1, gambit style.","Counter-sacrifice to deflect the bishop.","Take the pawn.","Develop, hit e4.","Develop with tempo on the queen.","Queen retreats.","Support e4, open the bishop.","Knight to the rim, eyeing f4.","Knight attacks the queen again.","Queen sidesteps.","Knight lands on f5 — a monster.","Kick the bishop.","Pawn pushes, trapping the knight's retreat.","Knight retreats.","Rook to the g-file — mate threats brew.","Pawn takes bishop.","Pawn pushes at the queen.","Queen retreats.","Pawn pushes again.","Queen holds g5.","Queen joins the attack on f7.","Knight retreats home.","Bishop takes f4, developing with tempo.","Queen retreats to f6.","Develop the last knight.","Bishop aims at f2.","Knight to d5 — threatening Nc7 and Nxf6 ideas.","Queen grabs b2, eating pawns.","Bishop to d6 — mate threats on e7.","Bishop takes the rook.","Pawn pushes e5, opening lines.","Queen takes the other rook — both rooks gone!","King walks to e2, calm as you like.","Knight develops, too late.","Knight takes g7 check.","King to d8.","Queen sacrifice on f6!","Knight forced to capture.","Checkmate! The Immortal Game — three minor pieces mate."],"origin":"The Immortal Game was played by Adolf Anderssen against Kieseritzky in London in 1851, and was later called immortal for its sacrifices.","whyItWorks":"Anderssen gives up both rooks and his queen, then mates with three minor pieces. It is romantic chess at its peak — every sacrifice drags Black's pieces away from the king.","takeaway":"Minor pieces cooperating can outgun a queen when the king is exposed."},{"id":"evergreen","name":"Evergreen Game Mate (Anderssen)","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","b2b4","c5b4","c2c3","b4a5","d2d4","e5d4","e1g1","d4d3","d1b3","d8f6","e4e5","f6g6","f1e1","g8e7","c1a3","b7b5","b3b5","a8b8","b5a4","a5b6","b1d2","c8b7","d2e4","g6f5","c4d3","f5h5","e4f6","g7f6","e5f6","h8g8","a1d1","h5f3","e1e7","c6e7","a4d7","e8d7","d3f5","d7e8","f5d7","e8f8","a3e7"],"desc":"The Evergreen: queen sacrifice on d7, bishop mate next move.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Italian bishop.","Bishop mirrors.","Evans Gambit! Offer the b-pawn.","Accept.","Gain tempo and build the center.","Bishop retreats.","Open the center.","Trade pawns.","Castle — development lead.","Pawn pushes deep, cramping White.","Attack b7 and f7.","Defend f7.","Gain space, kick the queen.","Queen retreats.","Rook to the e-file.","Develop, guard e5 squares.","Bishop to a3, eyeing f8.","Counterattack the queen.","Queen takes b5.","Rook attacks the queen.","Queen sidesteps.","Bishop retreats to b6.","Develop toward e4.","Bishop on the long diagonal.","Knight to e4 — central monster.","Queen attacks f2 ideas.","Bishop takes d3, clearing lines.","Queen to h5, eyeing mate.","Knight sacrifice on f6!","Pawn forced to capture.","Pawn recaptures f6, opening the e-file.","Rook to g8, desperate defense.","Rook joins the attack.","Queen takes f3 — mate threatened.","Rook takes e7 check!","Knight recaptures.","Queen sacrifice on d7 check!","King forced to capture.","Bishop check on f5.","King retreats to e8.","Bishop to d7 check.","King to f8.","Checkmate! The Evergreen mate."],"origin":"The Evergreen Game was played by Anderssen against Dufresne in Berlin in 1852; Steinitz called it evergreen, like a laurel that never withers.","whyItWorks":"A queen sacrifice on d7 forces the king out, and the bishop mates next move with the other bishop covering the escapes. Development and coordination made it possible.","takeaway":"When every piece joins the attack, even a queen sacrifice can be sound."}];
 
 // ==================== CHESS ENGINE ====================
 function initialState() {
@@ -738,6 +833,8 @@ let autoPlayPaused = false;
 let handsOnPulse = false;
 let handsOnPulseTimer = null;
 let autoPlayStepInProgress = false;
+let lessonIntroTimer = null; // paced origin/why-it-works intro before step 1
+let studyTakeawayKey = ''; // completion takeaway already spoken for this run
 let guidanceCache = null;
 let libraryPositionMap = null;
 let modeState = 'game'; // 'game' | 'puzzle' | 'pattern' | 'quiz'
@@ -864,6 +961,10 @@ function setNarratorVoicePreference(pref) {
     if (!['female', 'male', 'default'].includes(pref)) return;
     narratorVoicePref = pref;
     try { localStorage.setItem('luminachess_narrator_voice', pref); } catch (_) {}
+    ['narratorVoiceSelect','setNarratorVoiceSelect'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (sel) sel.value = pref;
+    });
     refreshNarratorVoices();
     if (ttsOn && narratorOn) narrate("Hello, I'll be your narrator for this lesson.", true);
 }
@@ -1003,7 +1104,12 @@ function cancelHandsOnTimer() {
     cancelPacedToken(handsOnTimer);
     handsOnTimer = null;
 }
+function cancelLessonIntro() {
+    cancelPacedToken(lessonIntroTimer);
+    lessonIntroTimer = null;
+}
 function cancelAllPacedSteps() {
+    cancelLessonIntro();
     stopAutoPlay();
     cancelStudyAutoReply();
     cancelAITimer();
@@ -1011,15 +1117,17 @@ function cancelAllPacedSteps() {
     cancelHandsOnTimer();
 }
 function updatePaceButton() {
-    const btn = document.getElementById('btnStudyPace');
-    if (btn) btn.textContent = `Pace: ${paceMode}`;
+    ['btnStudyPace','setStudyPace'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.textContent = `Pace: ${paceMode}`;
+    });
 }
 function cyclePace() {
     paceMode = paceMode === 'Normal' ? 'Slow' : paceMode === 'Slow' ? 'Fast' : 'Normal';
     try { localStorage.setItem('luminachess_pace', paceMode); } catch (_) {}
     updatePaceButton();
     // Re-time any pending paced step at the new pace.
-    [autoPlayTimer, studyAutoTimer, aiTimer, puzzleTimer, handsOnTimer].forEach(token => {
+    [autoPlayTimer, studyAutoTimer, aiTimer, puzzleTimer, handsOnTimer, lessonIntroTimer].forEach(token => {
         if (token && !token.cancelled && token.onReschedule) {
             const { text, fn, initial, onReschedule } = token;
             cancelPacedToken(token);
@@ -1034,8 +1142,11 @@ function cyclePace() {
 // the gold highlight/arrow shows it, then the lesson WAITS for the user to
 // play that piece. Watch mode keeps the original demonstrate-for-you flow.
 function updateLessonModeButton() {
-    const btn = document.getElementById('btnLessonMode');
-    if (btn) btn.textContent = lessonHandsOn ? 'Lesson: Hands-On 👋' : 'Lesson: Watch';
+    const label = lessonHandsOn ? 'Lesson: Hands-On 👋' : 'Lesson: Watch';
+    ['btnLessonMode','setLessonMode'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.textContent = label;
+    });
 }
 // UCI comparison that understands promotion suffixes: a tapped f7->f8
 // (auto-queen) matches the lesson's f7f8q, and vice versa.
@@ -1229,10 +1340,12 @@ function startAutoPlayStudy() {
     const apBtn = document.getElementById('btnAutoPlayStudy');
     if (lessonHandsOn) {
         // Auto-Play in Hands-On: narrate each step, then WAIT for the user.
-        // It never moves a piece for them.
+        // It never moves a piece for them. If the origin intro is still
+        // playing, the prompt waits for it instead of talking over it.
         handsOnAutoPlay = true;
         if (apBtn) apBtn.textContent = 'Stop Auto-Play';
-        if (!presentHandsOnPrompt(true)) schedulePatternDefense();
+        if (lessonIntroTimer) { cancelLessonIntro(); scheduleHandsOnPrompt(); }
+        else if (!presentHandsOnPrompt(true)) schedulePatternDefense();
         renderStudyCoach();
         return;
     }
@@ -1257,7 +1370,10 @@ function startAutoPlayStudy() {
         autoPlayTimer.onReschedule = t => { autoPlayTimer = t; };
     };
     if (apBtn) apBtn.textContent = 'Stop Auto-Play';
-    autoPlayTimer = scheduleAfterNarration(lastSpokenText, stepOnce, true);
+    // Include the origin intro: first step waits for it to finish.
+    const introPending = !!lessonIntroTimer;
+    if (introPending) cancelLessonIntro();
+    autoPlayTimer = scheduleAfterNarration(lastSpokenText, stepOnce, !introPending);
     autoPlayTimer.onReschedule = t => { autoPlayTimer = t; };
     renderStudyCoach();
 }
@@ -1293,6 +1409,8 @@ function executeMove(m, legalMoves) {
     // prompt is scheduled at the end of this function.
     clearHandsOnPrompt();
     cancelHandsOnTimer();
+    cancelLessonIntro(); // a move skips any intro still playing
+    reviewArrowUCI = null;
     cancelStudyAutoReply();
     cancelAITimer();
     if (autoPlayTimer && !autoPlayStepInProgress) stopAutoPlay();
@@ -1313,6 +1431,7 @@ function executeMove(m, legalMoves) {
     stateSnapshots.push(cloneState(state));
     viewIndex = moveHistoryUCI.length;
     selectedSq = null;
+    playMoveSound(prevState, m, san, moverColor);
 
     if (modeState !== 'game') {
         // Puzzle / pattern / quiz moves are narrated by their own logic.
@@ -1329,15 +1448,16 @@ function executeMove(m, legalMoves) {
             : `Suggested next: ${guidance.note}`)
         : '';
 
+    let narrationText;
     if (gameOver) {
-        narrate(getFallbackExplanation(prevState, m, san));
+        narrationText = getFallbackExplanation(prevState, m, san);
     } else if (prevGuidance && prevGuidance.kind === 'book' && uci === prevGuidance.uci) {
         if (activeStudy && prevGuidance.line === activeStudy) {
-            narrate(prevGuidance.note || getFallbackExplanation(prevState, m, san));
+            narrationText = prevGuidance.note || getFallbackExplanation(prevState, m, san);
         } else if (activeStudy) {
-            narrate(`${san} — back on book in the ${prevGuidance.line.name} line. ${prevGuidance.note || ''} ${nextText}`.trim());
+            narrationText = `${san} — back on book in the ${prevGuidance.line.name} line. ${prevGuidance.note || ''} ${nextText}`.trim();
         } else {
-            narrate(`${san} — book move (${prevGuidance.line.name} line). ${nextText}`.trim());
+            narrationText = `${san} — book move (${prevGuidance.line.name} line). ${nextText}`.trim();
         }
     } else if (prevGuidance && prevGuidance.kind === 'book' && uci !== prevGuidance.uci) {
         // Deviation: explain it, flag hanging material, keep guiding.
@@ -1359,16 +1479,23 @@ function executeMove(m, legalMoves) {
         const rejoinText = guidance && guidance.kind === 'book'
             ? `That transposes into the ${guidance.line.name} line. ${nextText}`
             : `Here's a strong reply: ${guidance ? guidance.note : ''}`;
-        narrate(`${sideName} went off-book — the book move was ${prevGuidance.uci.slice(0,2)} to ${prevGuidance.uci.slice(2,4)}. ${hangText}${rejoinText}`.trim());
+        narrationText = `${sideName} went off-book — the book move was ${prevGuidance.uci.slice(0,2)} to ${prevGuidance.uci.slice(2,4)}. ${hangText}${rejoinText}`.trim();
     } else if (prevGuidance && prevGuidance.kind === 'guided') {
-        if (uci === prevGuidance.uci) {
-            narrate(`Good — ${san} was the suggested move. ${nextText}`.trim());
-        } else {
-            narrate(`${getFallbackExplanation(prevState, m, san)} ${nextText}`.trim());
-        }
+        narrationText = uci === prevGuidance.uci
+            ? `Good — ${san} was the suggested move. ${nextText}`.trim()
+            : `${getFallbackExplanation(prevState, m, san)} ${nextText}`.trim();
     } else {
-        narrate(`${getFallbackExplanation(prevState, m, san)} ${learningMode ? nextText : ''}`.trim());
+        narrationText = `${getFallbackExplanation(prevState, m, san)} ${learningMode ? nextText : ''}`.trim();
     }
+    // Lesson complete: close with the one-sentence takeaway (once per run).
+    if (isStudyComplete() && activeStudy && activeStudy.takeaway) {
+        const key = activeStudy.id + '|' + moveHistoryUCI.join(',');
+        if (studyTakeawayKey !== key) {
+            studyTakeawayKey = key;
+            narrationText = `${narrationText} Lesson complete. ${activeStudy.takeaway}`.trim();
+        }
+    }
+    narrate(narrationText);
 
     renderAll();
     maybeTriggerAI();
@@ -1385,6 +1512,11 @@ function handleSquareClick(sqName, legalMoves) {
     }
     const { r, c } = sqToCoords(sqName);
     const piece = state.board[r][c];
+    // Tapping a piece skips the origin intro — never trap the user listening.
+    if (lessonIntroTimer) {
+        cancelLessonIntro();
+        if (lessonHandsOn) presentHandsOnPrompt();
+    }
     // Watch mode: tapping a piece during Auto-Play pauses for exploration.
     if (piece && autoPlayTimer && !lessonHandsOn) pauseAutoPlayForExploration();
     if (handsOnChoice) {
@@ -1397,6 +1529,7 @@ function handleSquareClick(sqName, legalMoves) {
         if (match) {
             const matchUCI = coordsToSq(match.fr, match.fc) + coordsToSq(match.tr, match.tc) + (match.promo ? match.promo.toLowerCase() : '');
             if (modeState === 'puzzle') { handlePuzzleMove(match); return; }
+            if (modeState === 'endgame') { handleEndgameMove(match); return; }
             if (modeState === 'pattern') {
                 if (!lessonHandsOn) {
                     narrate('Use Play Step or Auto-Play to walk the pattern, or Try it to find the mate yourself. Or switch the lesson to Hands-On and move the pieces yourself.');
@@ -1478,7 +1611,7 @@ function jumpToMove(idx) {
 
 function stepHistory(delta) { jumpToMove(viewIndex + delta); }
 
-function resetGame() {
+function resetGame(fromLoadStudy = false) {
     cancelAllPacedSteps();
     handsOnChoice = null;
     autoPlayPaused = false;
@@ -1491,8 +1624,36 @@ function resetGame() {
     viewIndex = 0;
     selectedSq = null;
     renderAll();
+    if (fromLoadStudy === true) return; // loadStudy narrates the origin intro
+    clearResumeState();
     narrate(activeStudy ? `Study ready: ${activeStudy.name}. Follow the glowing gold squares!` : 'Board reset. White to move.');
     if (lessonHandsOn && activeStudy) presentHandsOnPrompt(true);
+}
+
+// Narrator introduction for a lesson: why it is called what it is, and why
+// it works — then step 1. Skippable any time (Play Step, tapping a piece,
+// flipping sides, Auto-Play all cancel it and proceed).
+function studyIntroText(study) {
+    if (!study || !study.origin) return '';
+    return `${study.name}. ${study.origin} ${study.whyItWorks || ''}`.trim();
+}
+function startLessonIntro(study) {
+    const text = studyIntroText(study);
+    if (!text) {
+        narrate(`Study ready: ${study.name}. Follow the glowing gold squares!`);
+        maybeAutoStudyReply();
+        if (lessonHandsOn) presentHandsOnPrompt();
+        return;
+    }
+    narrate(text);
+    renderStudyCoach();
+    lessonIntroTimer = scheduleAfterNarration(text, () => {
+        lessonIntroTimer = null;
+        if (activeStudy !== study || modeState !== 'game' || viewIndex !== 0) return;
+        maybeAutoStudyReply();
+        if (lessonHandsOn) presentHandsOnPrompt();
+    });
+    lessonIntroTimer.onReschedule = t => { lessonIntroTimer = t; };
 }
 
 function loadStudy(study) {
@@ -1500,10 +1661,10 @@ function loadStudy(study) {
     activeStudy = study;
     learningMode = true;
     studySide = flipped ? 'b' : 'w';
+    studyTakeawayKey = '';
     updateToggleButtons();
-    resetGame();
-    maybeAutoStudyReply();
-    if (lessonHandsOn) presentHandsOnPrompt();
+    resetGame(true);
+    startLessonIntro(study);
 }
 
 
@@ -1748,10 +1909,13 @@ function maybeAutoStudyReply() {
 function renderAll() {
     renderStatus();
     renderBoard();
+    renderCaptured();
     renderMoveHistory();
     renderStudyCoach();
     renderHistoryNav();
+    renderEndgamePanel();
     updateProBadge();
+    persistResumeState();
 }
 
 function updateProBadge() {
@@ -1786,19 +1950,24 @@ function renderStatus() {
     const legal = getLegalMoves(state);
     const inCheck = isInCheck(state.board, state.turn);
     const side = state.turn === 'w' ? 'White' : 'Black';
+    let label, stateClass;
     if (legal.length === 0) {
-        badge.textContent = inCheck ? `Checkmate! ${state.turn === 'w' ? 'Black' : 'White'} wins` : 'Stalemate — Draw';
-        badge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-rose-900/80 border border-rose-500 text-rose-200';
+        label = inCheck ? `Checkmate! ${state.turn === 'w' ? 'Black' : 'White'} wins` : 'Stalemate — Draw';
+        stateClass = 'bg-rose-900/80 border-rose-500 text-rose-200';
     } else if (isDrawPosition()) {
-        badge.textContent = 'Draw';
-        badge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-slate-700 border border-slate-400 text-slate-100';
+        label = 'Draw';
+        stateClass = 'bg-slate-700 border-slate-400 text-slate-100';
     } else if (inCheck) {
-        badge.textContent = `${side} is in CHECK!`;
-        badge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-amber-900/80 border border-amber-500 text-amber-200';
+        label = `${side} is in CHECK!`;
+        stateClass = 'bg-amber-900/80 border-amber-500 text-amber-200';
     } else {
-        badge.textContent = `${side} to move`;
-        badge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-slate-800 border border-slate-600 text-emerald-300';
+        label = `${side} to move`;
+        stateClass = 'bg-slate-800 border-slate-600 text-emerald-300';
     }
+    const badgeText = document.getElementById('statusBadgeText');
+    if (badgeText) badgeText.textContent = label;
+    else badge.textContent = `${label} ⇄`;
+    badge.className = `px-4 py-1.5 rounded-full text-sm font-bold border cursor-pointer hover:brightness-125 active:scale-95 transition focus:outline-none focus:ring-2 focus:ring-cyan-400 ${stateClass}`;
 }
 
 function renderHistoryNav() {
@@ -1859,7 +2028,16 @@ function renderStudyCoach() {
     const tryBtn = document.getElementById('btnTryPattern');
     const exitBtn = document.getElementById('btnExitStudyMode');
     const legend = document.getElementById('patternLegend');
+    const originEl = document.getElementById('studyOrigin');
+    if (originEl) {
+        const showOrigin = modeState === 'game' && learningMode && activeStudy && activeStudy.origin;
+        originEl.classList.toggle('hidden', !showOrigin);
+        if (showOrigin) originEl.textContent =
+            `Why the name: ${activeStudy.origin} Why it works: ${activeStudy.whyItWorks || ''}`;
+    }
     if (autoBtn) autoBtn.textContent = `Auto-Reply: ${studyAutoReply ? 'ON' : 'OFF'}`;
+    const setAutoBtn = document.getElementById('setStudyAutoToggle');
+    if (setAutoBtn) setAutoBtn.textContent = `Auto-Reply: ${studyAutoReply ? 'ON' : 'OFF'}`;
     updatePaceButton();
     updateLessonModeButton();
     const playStepBtn = document.getElementById('btnPlayStudyStep');
@@ -1918,7 +2096,7 @@ function renderStudyCoach() {
     title.textContent = activeStudy.name;
     if (isStudyComplete()) {
         badge.textContent = 'Complete!';
-        desc.textContent = `You finished ${activeStudy.name}! Pick another study below, or keep playing — guidance stays on.`;
+        desc.textContent = `You finished ${activeStudy.name}! ${activeStudy.takeaway || ''} Pick another study below, or keep playing — guidance stays on.`;
         undoBtn.classList.add('hidden');
     } else if (guidance && guidance.kind === 'book' && guidance.line === activeStudy) {
         badge.textContent = `Step ${guidance.ply + 1} / ${activeStudy.moves.length}`;
@@ -1955,6 +2133,7 @@ function renderBoard() {
         bookUCI = currentPattern.puzzle.solution[currentPattern.ply];
     if (modeState === 'puzzle' && puzzleHintUCI) bookUCI = puzzleHintUCI;
     if (modeState === 'quiz') bookUCI = null;
+    if (reviewArrowUCI && modeState === 'game') bookUCI = reviewArrowUCI;
     const studyFrom = ((learningMode || modeState !== 'game') && bookUCI) ? bookUCI.slice(0, 2) : null;
     const studyTo = ((learningMode || modeState !== 'game') && bookUCI) ? bookUCI.slice(2, 4) : null;
     const patternHL = patternHighlightSquares();
@@ -3049,6 +3228,8 @@ function exitStudyMode() {
     currentPuzzle = null;
     currentPattern = null;
     currentQuiz = null;
+    currentEndgame = null;
+    cancelPacedToken(endgameTimer); endgameTimer = null;
     puzzleHintLevel = 0;
     puzzleHintUCI = null;
     if (savedGame) {
@@ -3102,6 +3283,147 @@ function dailyPuzzle() {
     let hash = 0;
     for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
     return PUZZLES[hash % PUZZLES.length];
+}
+
+
+// ==================== DAILY PUZZLE NOTIFICATIONS ====================
+// Honest limits: this is a static PWA with no push server, so true
+// scheduled push while the app is closed for days is not possible yet.
+// Layered best-effort instead: Periodic Background Sync (installed PWA on
+// Android Chrome) wakes the service worker roughly daily; plus an on-open
+// check. A push server is the future upgrade for guaranteed delivery.
+const DAILY_NOTIFY_KEY = 'luminachess_daily_notify';
+const DAILY_NOTIFIED_KEY = 'luminachess_daily_notified';
+let dailyNotifyOn = false;
+try { dailyNotifyOn = localStorage.getItem(DAILY_NOTIFY_KEY) === 'true'; } catch (_) {}
+function dailyTodayKey() {
+    const now = new Date();
+    return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+}
+function dailyPuzzleSolvedToday() {
+    return loadPuzzleProgress().dailySolvedDate === new Date().toDateString();
+}
+function dailyNotifyState() {
+    if (!('Notification' in window)) return 'unsupported';
+    if (Notification.permission === 'denied') return 'blocked';
+    return dailyNotifyOn && Notification.permission === 'granted' ? 'on' : 'off';
+}
+function renderDailyNotify() {
+    const hint = document.getElementById('dailyNotifyHint');
+    const st = dailyNotifyState();
+    ['btnDailyNotify','btnDailyNotifySettings'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.textContent = st === 'on' ? '🔔 Daily puzzle reminder: On'
+            : st === 'blocked' ? '🔕 Daily puzzle reminder: Blocked'
+            : st === 'unsupported' ? '🔕 Daily puzzle reminder: Not supported'
+            : '🔔 Daily puzzle reminder: Off';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition ' +
+            (st === 'on' ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                         : 'bg-slate-700 hover:bg-slate-600 text-slate-100');
+    });
+    if (hint) {
+        hint.classList.toggle('hidden', st !== 'blocked' && st !== 'unsupported');
+        hint.textContent = st === 'blocked'
+            ? 'Notifications are blocked for this site. To turn them on: browser menu ⋮ → Site settings → Notifications → Allow, then tap the reminder button again.'
+            : st === 'unsupported'
+            ? 'This browser does not support notifications. Install the app to your home screen from Chrome for daily puzzle reminders.'
+            : '';
+    }
+}
+async function dailyNotifyRegistration() {
+    if (!('serviceWorker' in navigator)) return null;
+    try { return await navigator.serviceWorker.ready; } catch (_) { return null; }
+}
+// Share solved/streak/page with the service worker via Cache Storage
+// (the SW cannot read localStorage).
+async function syncDailyNotifyMeta() {
+    try {
+        if (!('caches' in window)) return;
+        const progress = loadPuzzleProgress();
+        const cache = await caches.open('luminachess-notify-v1');
+        await cache.put('./daily-puzzle-meta.json', new Response(JSON.stringify({
+            date: dailyTodayKey(),
+            solved: dailyPuzzleSolvedToday(),
+            streak: progress.streak || 0,
+            page: location.pathname.endsWith('chess-pilot-v2.html')
+                ? './chess-pilot-v2.html#daily-puzzle' : './index.html#daily-puzzle'
+        }), { headers: { 'Content-Type': 'application/json' } }));
+    } catch (_) {}
+}
+async function registerDailyPeriodicSync() {
+    const reg = await dailyNotifyRegistration();
+    if (!reg || !reg.periodicSync) return false;
+    try {
+        await reg.periodicSync.register('daily-puzzle', { minInterval: 12 * 60 * 60 * 1000 });
+        return true;
+    } catch (_) { return false; }
+}
+async function unregisterDailyPeriodicSync() {
+    const reg = await dailyNotifyRegistration();
+    if (!reg || !reg.periodicSync) return;
+    try { await reg.periodicSync.unregister('daily-puzzle'); } catch (_) {}
+}
+async function maybeNotifyDailyPuzzle() {
+    if (dailyNotifyState() !== 'on') return false;
+    if (document.visibilityState && document.visibilityState !== 'visible') return false;
+    let last = null;
+    try { last = localStorage.getItem(DAILY_NOTIFIED_KEY); } catch (_) {}
+    if (last === dailyTodayKey()) return false; // once per day
+    if (dailyPuzzleSolvedToday()) return false;
+    const puzzlesTab = document.getElementById('tab-puzzles');
+    if (puzzlesTab && !puzzlesTab.classList.contains('hidden')) return false; // already looking at it
+    const reg = await dailyNotifyRegistration();
+    if (!reg || !reg.showNotification) return false;
+    const puzzle = dailyPuzzle();
+    const streak = loadPuzzleProgress().streak || 0;
+    try {
+        await reg.showNotification('♟️ Your daily puzzle is ready', {
+            body: `Mate in ${puzzle.mateIn} — ${puzzle.pattern} pattern.` +
+                (streak > 0 ? ` Keep your ${streak}-day streak alive!` : ' Find the mate!'),
+            icon: 'icon-192.png', badge: 'icon-192.png',
+            tag: 'luminachess-daily',
+            data: { url: location.pathname.endsWith('chess-pilot-v2.html')
+                ? './chess-pilot-v2.html#daily-puzzle' : './index.html#daily-puzzle' }
+        });
+    } catch (_) { return false; }
+    try { localStorage.setItem(DAILY_NOTIFIED_KEY, dailyTodayKey()); } catch (_) {}
+    syncDailyNotifyMeta();
+    return true;
+}
+async function toggleDailyNotify() {
+    if (dailyNotifyState() === 'on') {
+        dailyNotifyOn = false;
+        try { localStorage.setItem(DAILY_NOTIFY_KEY, 'false'); } catch (_) {}
+        await unregisterDailyPeriodicSync();
+        renderDailyNotify();
+        narrate('Daily puzzle reminder off.');
+        return;
+    }
+    if (!('Notification' in window)) { renderDailyNotify(); return; }
+    let permission = Notification.permission;
+    if (permission === 'default') {
+        try { permission = await Notification.requestPermission(); } catch (_) {}
+    }
+    if (permission !== 'granted') {
+        dailyNotifyOn = false;
+        try { localStorage.setItem(DAILY_NOTIFY_KEY, 'false'); } catch (_) {}
+        renderDailyNotify(); // shows Blocked + instructions
+        return;
+    }
+    dailyNotifyOn = true;
+    try { localStorage.setItem(DAILY_NOTIFY_KEY, 'true'); } catch (_) {}
+    renderDailyNotify();
+    await syncDailyNotifyMeta();
+    await registerDailyPeriodicSync();
+    narrate('Daily puzzle reminder on. A new puzzle lands every day.');
+    maybeNotifyDailyPuzzle();
+}
+function openDailyPuzzle() {
+    document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.dataset.tab === 'puzzles') b.click();
+    });
+    startPuzzle(dailyPuzzle(), true);
 }
 
 // ---- Puzzle play ----
@@ -3170,6 +3492,7 @@ function handlePuzzleMove(m) {
             }
         }
         savePuzzleProgress(progress);
+        syncDailyNotifyMeta();
         narrate(`Checkmate — ${san}! You solved ${p.puzzle.title}. ${patternSignature(p.puzzle.pattern)}`);
         renderAll();
         renderPuzzleTab();
@@ -3440,6 +3763,8 @@ function populatePuzzleLists() {
             PUZZLES.filter(p => p.mateIn === n).forEach(p => {
                 const card = document.createElement('button');
                 card.className = 'w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 transition space-y-1';
+                card.dataset.search = (p.title + ' ' + p.pattern + ' mate in ' + p.mateIn).toLowerCase();
+                card.dataset.favId = 'puzzle:' + p.id;
                 card.innerHTML = `<div class="font-bold text-sm text-rose-300">${p.title}</div>` +
                     `<div class="text-[11px] text-slate-300">Mate in ${p.mateIn} · ${p.pattern}</div>`;
                 card.addEventListener('click', () => startPuzzle(p));
@@ -3457,8 +3782,11 @@ function populatePuzzleLists() {
         patternExamples().forEach(p => {
             const card = document.createElement('div');
             card.className = 'p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1.5';
+            card.dataset.search = (p.pattern + ' pattern mate').toLowerCase();
+            card.dataset.favId = 'pattern:' + p.pattern;
             card.innerHTML = `<div class="font-bold text-sm text-rose-300">${p.pattern}</div>` +
                 `<div class="text-[11px] text-slate-300">${patternSignature(p.pattern)}</div>`;
+            card.appendChild(starButton('pattern:' + p.pattern));
             const row = document.createElement('div');
             row.className = 'flex gap-2';
             const learn = document.createElement('button');
@@ -3475,7 +3803,456 @@ function populatePuzzleLists() {
             gallery.appendChild(card);
         });
     }
+    populateEndgameList();
     renderPuzzleTab();
+}
+
+
+// ==================== SETTINGS / THEMES / SOUNDS ====================
+let boardTheme = 'classic';
+try { boardTheme = localStorage.getItem('luminachess_theme') || 'classic'; } catch (_) {}
+if (!['classic','wood','ocean','midnight','contrast'].includes(boardTheme)) boardTheme = 'classic';
+function applyBoardTheme(theme) {
+    boardTheme = theme;
+    try { localStorage.setItem('luminachess_theme', theme); } catch (_) {}
+    if (document.body) document.body.dataset.theme = theme;
+    document.querySelectorAll('.theme-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.themeChoice === theme));
+}
+let soundsOn = true;
+try { soundsOn = localStorage.getItem('luminachess_sounds') !== 'false'; } catch (_) {}
+let audioCtx = null;
+function ensureAudio() {
+    if (audioCtx) { if (audioCtx.resume) audioCtx.resume(); return audioCtx; }
+    try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+    } catch (_) { return null; }
+    return audioCtx;
+}
+const SOUND_PATTERNS = {
+    move: [[220, 0.07]], capture: [[160, 0.09], [110, 0.1]],
+    check: [[660, 0.09], [880, 0.12]], castle: [[262, 0.08], [392, 0.1]],
+    promote: [[523, 0.09], [659, 0.09], [784, 0.14]],
+    win: [[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.22]],
+    lose: [[392, 0.14], [330, 0.14], [262, 0.24]]
+};
+function playSound(kind) {
+    if (!soundsOn) return false;
+    const ctx = ensureAudio();
+    if (!ctx) return false;
+    try {
+        let t = ctx.currentTime;
+        (SOUND_PATTERNS[kind] || SOUND_PATTERNS.move).forEach(([freq, dur]) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine'; osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.06, t);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(t); osc.stop(t + dur);
+            t += dur * 0.85;
+        });
+        return true;
+    } catch (_) { return false; }
+}
+function renderSoundToggle() {
+    const btn = document.getElementById('btnSoundToggle');
+    if (btn) btn.textContent = soundsOn ? '🔊 Sounds: ON' : '🔇 Sounds: OFF';
+}
+function playMoveSound(prevState, m, san, moverColor) {
+    if (!soundsOn) return;
+    const legal = getLegalMoves(state);
+    if (legal.length === 0 && san.includes('#')) {
+        const playerColor = gameMode === 'human' ? moverColor : (flipped ? 'b' : 'w');
+        playSound(moverColor === playerColor ? 'win' : 'lose');
+    } else if (m.promo) playSound('promote');
+    else if (m.castle) playSound('castle');
+    else if (san.includes('+')) playSound('check');
+    else if (prevState.board[m.tr][m.tc] || m.enPassant) playSound('capture');
+    else playSound('move');
+}
+
+// ==================== CAPTURED PIECES + MATERIAL ====================
+const CAPTURE_GLYPHS = { Q:'♛', R:'♜', B:'♝', N:'♞', P:'♟' };
+function capturedPieces() {
+    const by = { w: [], b: [] }; // pieces captured BY each color
+    const upto = Math.min(viewIndex, stateSnapshots.length - 1);
+    for (let i = 1; i <= upto; i++) {
+        const prev = stateSnapshots[i - 1], cur = stateSnapshots[i];
+        const victim = prev.turn === 'w' ? 'b' : 'w';
+        ['Q','R','B','N','P'].forEach(t => {
+            const count = s => s.board.flat().filter(p => p === victim + t).length;
+            for (let n = count(cur); n < count(prev); n++) by[prev.turn].push(t);
+        });
+    }
+    const order = { Q:0, R:1, B:2, N:3, P:4 };
+    by.w.sort((a,b) => order[a]-order[b]); by.b.sort((a,b) => order[a]-order[b]);
+    const value = list => list.reduce((sum,t) => sum + PIECE_VALUES[t], 0) / 100;
+    return { by, material: value(by.w) - value(by.b) }; // + = White ahead
+}
+function renderCaptured() {
+    const top = document.getElementById('capturedTop');
+    const bottom = document.getElementById('capturedBottom');
+    if (!top || !bottom) return;
+    const { by, material } = capturedPieces();
+    const row = color => {
+        const glyphs = by[color].map(t => CAPTURE_GLYPHS[t]).join(' ');
+        const ahead = color === 'w' ? material : -material;
+        const score = ahead > 0 ? ` <span class="text-xs font-bold text-emerald-300">+${ahead % 1 ? ahead.toFixed(1) : ahead}</span>` : '';
+        const label = color === 'w' ? 'White' : 'Black';
+        return `<span class="text-xs font-bold ${color === 'w' ? 'text-slate-200' : 'text-slate-400'}">${label}</span>` +
+            `<span class="${color === 'w' ? 'text-slate-100' : 'text-slate-400'}">${glyphs || ''}${score}</span>`;
+    };
+    top.innerHTML = row(flipped ? 'w' : 'b');
+    bottom.innerHTML = row(flipped ? 'b' : 'w');
+}
+
+// ==================== SEARCH + FAVORITES ====================
+let favoriteStudies = new Set();
+try { favoriteStudies = new Set(JSON.parse(localStorage.getItem('luminachess_favorites') || '[]')); } catch (_) {}
+let favoritesOnly = false;
+function saveFavorites() {
+    try { localStorage.setItem('luminachess_favorites', JSON.stringify([...favoriteStudies])); } catch (_) {}
+}
+function starButton(favId) {
+    const btn = document.createElement('button');
+    btn.className = 'fav-star shrink-0 ' + (favoriteStudies.has(favId) ? 'text-amber-300' : 'text-slate-500');
+    btn.textContent = favoriteStudies.has(favId) ? '★' : '☆';
+    btn.title = 'Favorite';
+    btn.dataset.favId = favId;
+    btn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (favoriteStudies.has(favId)) favoriteStudies.delete(favId);
+        else favoriteStudies.add(favId);
+        saveFavorites();
+        document.querySelectorAll('.fav-star').forEach(b => {
+            if (b.dataset.favId === favId) {
+                const on = favoriteStudies.has(favId);
+                b.textContent = on ? '★' : '☆';
+                b.className = 'fav-star shrink-0 ' + (on ? 'text-amber-300' : 'text-slate-500');
+            }
+        });
+        applyStudyFilter();
+    });
+    return btn;
+}
+function applyStudyFilter() {
+    const input = document.getElementById('studySearch');
+    const q = input ? input.value.trim().toLowerCase() : '';
+    document.querySelectorAll('[data-search]').forEach(card => {
+        const matchesText = !q || card.dataset.search.includes(q);
+        const matchesFav = !favoritesOnly ||
+            (card.dataset.favId && favoriteStudies.has(card.dataset.favId));
+        card.classList.toggle('hidden', !(matchesText && matchesFav));
+    });
+    const chip = document.getElementById('btnFavFilter');
+    if (chip) chip.textContent = favoritesOnly ? '★ Favorites' : '☆ Favorites';
+}
+
+// ==================== ONBOARDING ====================
+const ONBOARD_CARDS = [
+    { title: '♟️ Welcome to LuminaChess',
+      body: 'Every legal move lights up, color-coded by piece — so you always see your options. Tap any piece to explore.' },
+    { title: '📚 Pick a lesson',
+      body: 'Openings and mating patterns are step-by-step lessons. The narrator explains why each opening is called what it is, and why it works.' },
+    { title: '👋 Hands-On mode',
+      body: 'In Hands-On, the narrator explains the move, gold squares show it, and you move the piece yourself. Wrong moves get a gentle redirect, never a dead end.' },
+    { title: '🧩 Daily puzzle',
+      body: 'A new mate puzzle lands every day, with streaks and a Name That Mate quiz. Turn on the reminder in the Puzzles tab so you never miss one.' }
+];
+let onboardStep = 0;
+function renderOnboarding() {
+    const card = document.getElementById('onboardCard');
+    const dots = document.getElementById('onboardDots');
+    if (!card) return;
+    const c = ONBOARD_CARDS[onboardStep];
+    card.innerHTML = `<div class="text-lg font-extrabold text-white">${c.title}</div>` +
+        `<p class="text-sm text-slate-300 leading-relaxed">${c.body}</p>`;
+    if (dots) dots.innerHTML = ONBOARD_CARDS.map((_, i) =>
+        `<span class="w-2 h-2 rounded-full ${i === onboardStep ? 'bg-emerald-400' : 'bg-slate-600'}"></span>`).join('');
+    const next = document.getElementById('btnOnboardNext');
+    if (next) next.textContent = onboardStep === ONBOARD_CARDS.length - 1 ? 'Done' : 'Next';
+}
+function showOnboarding() {
+    onboardStep = 0;
+    renderOnboarding();
+    const overlay = document.getElementById('onboardingOverlay');
+    if (overlay) overlay.classList.remove('hidden');
+}
+function hideOnboarding() {
+    try { localStorage.setItem('luminachess_onboarded', 'true'); } catch (_) {}
+    const overlay = document.getElementById('onboardingOverlay');
+    if (overlay) overlay.classList.add('hidden');
+}
+function maybeShowOnboarding() {
+    let seen = false;
+    try { seen = localStorage.getItem('luminachess_onboarded') === 'true'; } catch (_) {}
+    if (!seen) showOnboarding();
+}
+
+// ==================== CONTINUE WHERE YOU LEFT OFF ====================
+const RESUME_KEY = 'luminachess_resume';
+let resumeOfferPending = false;
+let savedResume = null;
+function persistResumeState() {
+    if (resumeOfferPending || modeState !== 'game') return;
+    if (!moveHistoryUCI.length && !activeStudy) return;
+    try {
+        localStorage.setItem(RESUME_KEY, JSON.stringify({
+            moves: moveHistoryUCI.slice(),
+            activeStudyId: activeStudy ? activeStudy.id : null,
+            studySide, flipped, gameMode, savedAt: Date.now()
+        }));
+    } catch (_) {}
+}
+function clearResumeState() {
+    try { localStorage.removeItem(RESUME_KEY); } catch (_) {}
+    resumeOfferPending = false; savedResume = null;
+    const banner = document.getElementById('resumeBanner');
+    if (banner) banner.classList.add('hidden');
+}
+function offerResume() {
+    try { savedResume = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null'); } catch (_) {}
+    if (!savedResume || !savedResume.moves || !savedResume.moves.length) return;
+    resumeOfferPending = true;
+    const study = OPENINGS.concat(MATES).find(s => s.id === savedResume.activeStudyId);
+    const text = document.getElementById('resumeText');
+    if (text) text.textContent = study
+        ? `Welcome back — resume your ${study.name} lesson (${savedResume.moves.length} moves in)?`
+        : `Welcome back — resume your game (${savedResume.moves.length} moves in)?`;
+    const banner = document.getElementById('resumeBanner');
+    if (banner) banner.classList.remove('hidden');
+}
+function resumeSavedGame() {
+    if (!savedResume) return;
+    const data = savedResume;
+    resumeOfferPending = false;
+    const banner = document.getElementById('resumeBanner');
+    if (banner) banner.classList.add('hidden');
+    flipped = !!data.flipped;
+    gameMode = data.gameMode || 'human';
+    const modeSelect = document.getElementById('gameModeSelect');
+    if (modeSelect) modeSelect.value = gameMode;
+    activeStudy = OPENINGS.concat(MATES).find(s => s.id === data.activeStudyId) || null;
+    studySide = data.studySide || (flipped ? 'b' : 'w');
+    studyTakeawayKey = '';
+    resetGame(true);
+    // Replay silently to the saved position.
+    for (const uci of data.moves) {
+        const legal = getLegalMoves(state);
+        const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+        if (!m) break;
+        moveHistorySAN.push(moveToSAN(state, m));
+        state = applyMoveRaw(state, m);
+        moveHistoryUCI.push(uci);
+        stateSnapshots.push(cloneState(state));
+    }
+    viewIndex = moveHistoryUCI.length;
+    selectedSq = null;
+    renderAll();
+    narrate(activeStudy
+        ? `Welcome back to ${activeStudy.name}. Pick up right where you left off.`
+        : 'Welcome back. Your game is right where you left it.');
+    maybeAutoStudyReply();
+    if (lessonHandsOn) scheduleHandsOnPrompt();
+}
+
+// ==================== ENDGAME TRAINER ====================
+const ENDGAMES = [
+    { id:'kq', name:'King + Queen vs King', fen:'8/8/4k3/8/8/3QK3/8/8 w - - 0 1',
+      goal:'Mate with queen and king. Push the black king to the edge with queen checks, bring your king up, and watch out for stalemate.',
+      hint:'Use the queen to cut off escape squares like a box, shrinking it each move. Only check when it gains ground, and bring your king close for the final mate.' },
+    { id:'kr', name:'King + Rook vs King', fen:'8/8/4k3/8/8/4K3/8/3R4 w - - 0 1',
+      goal:'Mate with rook and king. Cut the black king off with the rook, walk your king up, and mate on the edge.',
+      hint:'The rook makes a wall the king cannot cross. Shrink the box row by row, keep your king opposite theirs, and check only to push them back.' },
+    { id:'kp', name:'King + Pawn vs King — Opposition', fen:'4k3/8/4K3/4P3/8/8/8/8 w - - 0 1',
+      goal:'Promote the pawn. Your king is in front of the pawn on the sixth rank — the winning setup. Shoulder the black king aside, then escort the pawn home.',
+      hint:'Step sideways with Kd6 or Kf6 to shoulder their king away from the pawn, then push e6 and walk the pawn to promotion. Do not push the pawn while their king still blocks it.' },
+    { id:'kbb', name:'Two Bishops vs King', fen:'8/8/4k3/8/8/3BBK2/8/8 w - - 0 1',
+      goal:'Mate with two bishops. Together they cover both colors and drive the king into a corner — this one takes patience.',
+      hint:'Park the bishops side by side in the center to form a wall, then squeeze the king toward a corner, bringing your king up to help.' }
+];
+let currentEndgame = null;
+let endgameTimer = null;
+function endgameProgress() {
+    try { return JSON.parse(localStorage.getItem('luminachess_endgames') || '{}'); } catch (_) { return {}; }
+}
+function populateEndgameList() {
+    const wrap = document.getElementById('endgameList');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    const done = endgameProgress();
+    ENDGAMES.forEach(eg => {
+        const card = document.createElement('button');
+        card.className = 'w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 transition space-y-1';
+        card.dataset.search = (eg.name + ' endgame').toLowerCase();
+        card.innerHTML = `<div class="font-bold text-sm text-emerald-300">${done[eg.id] ? '✓ ' : ''}${eg.name}</div>` +
+            `<div class="text-[11px] text-slate-300">${eg.goal}</div>`;
+        card.addEventListener('click', () => startEndgame(eg));
+        wrap.appendChild(card);
+    });
+}
+function startEndgame(eg) {
+    enterBoardPosition(eg.fen);
+    modeState = 'endgame';
+    currentPuzzle = null; currentPattern = null; currentQuiz = null;
+    currentEndgame = { eg, moves: 0, done: false };
+    flipped = false;
+    renderAll();
+    narrate(`${eg.name}. ${eg.goal} You play White — find the winning technique.`);
+}
+function renderEndgamePanel() {
+    const panel = document.getElementById('endgamePanel');
+    if (!panel) return;
+    panel.classList.toggle('hidden', modeState !== 'endgame');
+    const status = document.getElementById('endgameStatus');
+    if (status && modeState === 'endgame' && currentEndgame) {
+        status.textContent = currentEndgame.done
+            ? currentEndgame.resultText
+            : `${currentEndgame.eg.name} — move ${currentEndgame.moves + 1}. ${state.turn === 'w' ? 'Your move.' : 'Black defends…'}`;
+    }
+}
+function finishEndgame(text, won) {
+    currentEndgame.done = true;
+    currentEndgame.resultText = text;
+    if (won) {
+        const done = endgameProgress();
+        done[currentEndgame.eg.id] = true;
+        try { localStorage.setItem('luminachess_endgames', JSON.stringify(done)); } catch (_) {}
+        populateEndgameList();
+    }
+    narrate(text);
+    renderAll();
+}
+function endgameDrawText() {
+    const pieces = state.board.flat().filter(Boolean).filter(p => p[1] !== 'K');
+    return pieces.length === 0
+        ? 'Draw — the winning material is gone. Restart and protect your winning piece.'
+        : 'Draw by repetition — the same position three times. Restart and make progress each move: shrink the box or bring your king closer instead of shuffling.';
+}
+function handleEndgameMove(m) {
+    const eg = currentEndgame;
+    if (!eg || eg.done || state.turn !== 'w') return;
+    cancelPacedToken(endgameTimer); endgameTimer = null;
+    const san = moveToSAN(state, m);
+    executeMove(m, getLegalMoves(state));
+    eg.moves++;
+    const legal = getLegalMoves(state);
+    if (legal.length === 0) {
+        if (isInCheck(state.board, state.turn))
+            finishEndgame(`Checkmate — ${san}! ${eg.eg.name} mastered in ${eg.moves} moves.`, true);
+        else
+            finishEndgame(`Stalemate — ${san} leaves Black no move but no check. That is a draw! Always leave the king one escape square until the final mate. Restart and squeeze more carefully.`, false);
+        return;
+    }
+    if (isDrawPosition()) {
+        finishEndgame(endgameDrawText(), false);
+        return;
+    }
+    narrate(`${san}. Now Black defends as stubbornly as possible.`);
+    renderAll();
+    endgameTimer = scheduleAfterNarration(lastSpokenText, () => {
+        endgameTimer = null;
+        if (modeState !== 'endgame' || !currentEndgame || currentEndgame.done) return;
+        const suggestion = findSuggestedMove(state);
+        if (!suggestion) return;
+        const defSan = moveToSAN(state, suggestion.move);
+        executeMove(suggestion.move, getLegalMoves(state));
+        const reply = getLegalMoves(state);
+        if (reply.length === 0) {
+            finishEndgame(isInCheck(state.board, state.turn)
+                ? 'Checkmate — Black mated you?! Restart and keep your king safe.'
+                : 'Stalemate — a draw. Restart and leave an escape square until mate.', false);
+            return;
+        }
+        if (isDrawPosition()) {
+            finishEndgame(endgameDrawText(), false);
+            return;
+        }
+        narrate(`${defSan}. Your move — keep squeezing.`);
+        renderAll();
+    });
+    endgameTimer.onReschedule = t => { endgameTimer = t; };
+}
+
+// ==================== GAME REVIEW ====================
+let reviewResults = null;
+let reviewArrowUCI = null;
+function reviewBestMove(s) {
+    const legal = getLegalMoves(s);
+    if (!legal.length) return null;
+    let best = null, bestScore = -Infinity;
+    for (const m of orderMovesForSearch(s, legal)) {
+        const score = -negamax(applyMoveRaw(s, m), 1, -Infinity, Infinity);
+        if (score > bestScore) { bestScore = score; best = m; }
+    }
+    return { move: best, score: bestScore };
+}
+function reviewGame() {
+    const panel = document.getElementById('reviewPanel');
+    const summary = document.getElementById('reviewSummary');
+    const list = document.getElementById('reviewList');
+    if (!panel || !summary || !list) return;
+    panel.classList.remove('hidden');
+    if (!moveHistoryUCI.length) {
+        summary.textContent = 'Play some moves first, then review the game here.';
+        list.innerHTML = '';
+        return;
+    }
+    summary.textContent = 'Reviewing…';
+    list.innerHTML = '';
+    // Let the progress text paint before the search runs.
+    setTimeout(() => {
+        const results = [];
+        let s = initialState();
+        const counts = { blunder: 0, mistake: 0, inaccuracy: 0 };
+        for (let i = 0; i < moveHistoryUCI.length; i++) {
+            const uci = moveHistoryUCI[i];
+            const legal = getLegalMoves(s);
+            const played = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+            if (!played) break;
+            const san = moveHistorySAN[i] || moveToSAN(s, played);
+            const best = reviewBestMove(s);
+            const playedScore = -negamax(applyMoveRaw(s, played), 1, -Infinity, Infinity);
+            const loss = Math.max(0, (best ? best.score : playedScore) - playedScore);
+            const flag = loss >= 300 ? 'blunder' : loss >= 150 ? 'mistake' : loss >= 70 ? 'inaccuracy' : 'good';
+            if (counts[flag] !== undefined) counts[flag]++;
+            const bestUCI = best ? coordsToSq(best.move.fr, best.move.fc) + coordsToSq(best.move.tr, best.move.tc) : uci;
+            results.push({ ply: i, san, flag, loss: Math.round(loss),
+                bestUCI, bestSAN: best ? moveToSAN(s, best.move) : san,
+                note: flag === 'good' ? '' :
+                    `${san} ${flag === 'blunder' ? 'throws away material or the position' : flag === 'mistake' ? 'gives back a real advantage' : 'is a little loose'} — ${best ? moveToSAN(s, best.move) : ''} was stronger.` });
+            s = applyMoveRaw(s, played);
+        }
+        reviewResults = results;
+        summary.textContent = `Review complete: ${counts.blunder} blunder${counts.blunder === 1 ? '' : 's'}, ` +
+            `${counts.mistake} mistake${counts.mistake === 1 ? '' : 's'}, ${counts.inaccuracy} inaccurac${counts.inaccuracy === 1 ? 'y' : 'ies'}. ` +
+            'Tap a flagged move to see the position and the better move.';
+        list.innerHTML = '';
+        const flagged = results.filter(r => r.flag !== 'good');
+        if (!flagged.length) {
+            const p = document.createElement('p');
+            p.className = 'text-xs text-emerald-300';
+            p.textContent = 'Clean game — no blunders, mistakes or inaccuracies found. Nicely played!';
+            list.appendChild(p);
+        }
+        flagged.forEach(r => {
+            const btn = document.createElement('button');
+            btn.className = 'w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 transition ' +
+                (r.flag === 'blunder' ? 'text-rose-300' : r.flag === 'mistake' ? 'text-amber-300' : 'text-slate-200');
+            btn.textContent = `${Math.floor(r.ply / 2) + 1}${r.ply % 2 ? '…' : '.'} ${r.san} — ${r.flag}. Better: ${r.bestSAN}`;
+            btn.addEventListener('click', () => {
+                reviewArrowUCI = r.bestUCI;
+                jumpToMove(r.ply);
+                narrate(r.note + ` The gold arrow shows ${r.bestSAN}.`);
+                renderBoard();
+            });
+            list.appendChild(btn);
+        });
+        narrate(summary.textContent);
+    }, 30);
 }
 
 // ==================== UI WIRING ====================
@@ -3492,20 +4269,21 @@ function populateStudyLists() {
     populatePuzzleLists();
     const opWrap = document.getElementById('tab-openings');
     const mtWrap = document.getElementById('tab-mates');
-    OPENINGS.forEach(op => {
-        const card = document.createElement('button');
-        card.className = 'w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 transition space-y-1';
-        card.innerHTML = `<div class="font-bold text-sm text-amber-300">${op.name}</div><div class="text-[11px] text-slate-300">${op.desc}</div>`;
-        card.addEventListener('click', () => loadStudy(op));
-        opWrap.appendChild(card);
-    });
-    MATES.forEach(mt => {
-        const card = document.createElement('button');
-        card.className = 'w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 transition space-y-1';
-        card.innerHTML = `<div class="font-bold text-sm text-rose-300">${mt.name}</div><div class="text-[11px] text-slate-300">${mt.desc}</div>`;
-        card.addEventListener('click', () => loadStudy(mt));
-        mtWrap.appendChild(card);
-    });
+    const studyCard = (item, colorClass, favPrefix) => {
+        const card = document.createElement('div');
+        card.className = 'w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 transition flex items-start gap-2 cursor-pointer';
+        card.dataset.search = (item.name + ' ' + item.desc).toLowerCase();
+        card.dataset.favId = favPrefix + item.id;
+        const body = document.createElement('div');
+        body.className = 'flex-1 min-w-0 space-y-1';
+        body.innerHTML = `<div class="font-bold text-sm ${colorClass}">${item.name}</div><div class="text-[11px] text-slate-300">${item.desc}</div>`;
+        card.appendChild(body);
+        card.appendChild(starButton(favPrefix + item.id));
+        card.addEventListener('click', () => loadStudy(item));
+        return card;
+    };
+    OPENINGS.forEach(op => opWrap.appendChild(studyCard(op, 'text-amber-300', 'opening:')));
+    MATES.forEach(mt => mtWrap.appendChild(studyCard(mt, 'text-rose-300', 'mate:')));
 }
 
 
@@ -3625,6 +4403,23 @@ function init() {
     });
     document.getElementById('btnExitStudyMode').addEventListener('click', exitStudyMode);
     document.getElementById('btnDailyPuzzle').addEventListener('click', () => startPuzzle(dailyPuzzle(), true));
+    document.getElementById('btnDailyNotify').addEventListener('click', toggleDailyNotify);
+    renderDailyNotify();
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', e => {
+            if (e.data && e.data.type === 'open-daily-puzzle') openDailyPuzzle();
+        });
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') maybeNotifyDailyPuzzle();
+    });
+    if (location.hash === '#daily-puzzle') {
+        try { history.replaceState(null, '', location.pathname); } catch (_) {}
+        openDailyPuzzle();
+    } else {
+        syncDailyNotifyMeta();
+        maybeNotifyDailyPuzzle();
+    }
     document.getElementById('btnNameThatMate').addEventListener('click', startQuiz);
     document.getElementById('btnPuzzleHint').addEventListener('click', puzzleHint);
     document.getElementById('btnPuzzleReveal').addEventListener('click', puzzleReveal);
@@ -3654,7 +4449,8 @@ function init() {
         if (lessonHandsOn) presentHandsOnPrompt();
         renderStudyCoach();
     });
-    document.getElementById('btnFlip').addEventListener('click', () => {
+    const flipBoard = () => {
+        cancelLessonIntro(); // flipping sides skips the intro
         flipped = !flipped;
         if (activeStudy) studySide = flipped ? 'b' : 'w'; // switch sides mid-lesson
         cancelHandsOnTimer();
@@ -3662,7 +4458,9 @@ function init() {
         renderAll();
         maybeAutoStudyReply();
         if (lessonHandsOn) presentHandsOnPrompt();
-    });
+    };
+    document.getElementById('btnFlip').addEventListener('click', flipBoard);
+    document.getElementById('statusBadge').addEventListener('click', flipBoard);
     document.getElementById('btnStudyAutoToggle').addEventListener('click', () => {
         studyAutoReply = !studyAutoReply;
         if (!studyAutoReply) cancelStudyAutoReply(); // you move both colors
@@ -3698,6 +4496,7 @@ function init() {
     });
 
     document.getElementById('btnPlayStudyStep').addEventListener('click', () => {
+        cancelLessonIntro(); // Play Step / Show me skips the intro
         if (handsOnChoice) {
             narrate('Retry the highlighted move, or keep exploring — pick one in the lesson banner.');
             return;
@@ -3749,11 +4548,79 @@ function init() {
         if (e.key === 'ArrowRight') stepHistory(1);
     });
 
+    // Settings panel + grouped controls
+    document.getElementById('btnSettings').addEventListener('click', () => {
+        document.getElementById('settingsPanel').classList.toggle('hidden');
+    });
+    document.getElementById('setLessonMode').addEventListener('click', () => setLessonHandsOn(!lessonHandsOn));
+    document.getElementById('setStudyPace').addEventListener('click', cyclePace);
+    document.getElementById('setStudyAutoToggle').addEventListener('click', () =>
+        document.getElementById('btnStudyAutoToggle').click());
+    document.getElementById('btnDailyNotifySettings').addEventListener('click', toggleDailyNotify);
+    const setVoiceSelect = document.getElementById('setNarratorVoiceSelect');
+    if (setVoiceSelect) {
+        setVoiceSelect.value = narratorVoicePref;
+        setVoiceSelect.addEventListener('change', e => setNarratorVoicePreference(e.target.value));
+    }
+    document.querySelectorAll('.theme-btn').forEach(btn =>
+        btn.addEventListener('click', () => applyBoardTheme(btn.dataset.themeChoice)));
+    applyBoardTheme(boardTheme);
+    renderSoundToggle();
+    document.getElementById('btnSoundToggle').addEventListener('click', () => {
+        soundsOn = !soundsOn;
+        try { localStorage.setItem('luminachess_sounds', soundsOn ? 'true' : 'false'); } catch (_) {}
+        renderSoundToggle();
+        if (soundsOn) playSound('move');
+    });
+    document.addEventListener('click', () => ensureAudio(), { once: true });
+
+    // Search + favorites
+    document.getElementById('studySearch').addEventListener('input', applyStudyFilter);
+    document.getElementById('btnFavFilter').addEventListener('click', () => {
+        favoritesOnly = !favoritesOnly;
+        applyStudyFilter();
+    });
+
+    // Onboarding
+    document.getElementById('btnOnboardNext').addEventListener('click', () => {
+        if (onboardStep >= ONBOARD_CARDS.length - 1) hideOnboarding();
+        else { onboardStep++; renderOnboarding(); }
+    });
+    document.getElementById('btnOnboardBack').addEventListener('click', () => {
+        if (onboardStep > 0) { onboardStep--; renderOnboarding(); }
+    });
+    document.getElementById('btnOnboardSkip').addEventListener('click', hideOnboarding);
+    document.getElementById('btnOnboardPlay').addEventListener('click', hideOnboarding);
+    document.getElementById('btnOnboardStart').addEventListener('click', () => {
+        hideOnboarding();
+        setLessonHandsOn(true);
+        loadStudy(OPENINGS.find(o => o.id === 'italian') || OPENINGS[0]);
+    });
+    document.getElementById('btnReplayOnboarding').addEventListener('click', showOnboarding);
+
+    // Resume / endgame / review
+    document.getElementById('btnResumeGame').addEventListener('click', resumeSavedGame);
+    document.getElementById('btnNewGame').addEventListener('click', () => {
+        clearResumeState();
+        activeStudy = null;
+        resetGame();
+    });
+    document.getElementById('btnEndgameHint').addEventListener('click', () => {
+        if (currentEndgame) narrate(currentEndgame.eg.hint);
+    });
+    document.getElementById('btnEndgameRestart').addEventListener('click', () => {
+        if (currentEndgame) startEndgame(currentEndgame.eg);
+    });
+    document.getElementById('btnEndgameBack').addEventListener('click', exitStudyMode);
+    document.getElementById('btnReviewGame').addEventListener('click', reviewGame);
+
     updateToggleButtons();
     updatePaceButton();
     updateLessonModeButton();
     renderAll();
     renderPuzzleTab();
+    offerResume();
+    maybeShowOnboarding();
 }
 
 if (document.readyState === 'loading') {
