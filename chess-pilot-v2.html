@@ -213,15 +213,21 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.4.0 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.4.1 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
+                <button id="btnShareApp" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg transition" title="Share this app">
+                    ↗ Share
+                </button>
                 <div id="statusBadge" class="px-4 py-1.5 rounded-full text-sm font-bold bg-slate-800 border border-slate-600 text-emerald-300">
                     White to move
                 </div>
             </div>
         </header>
+
+        <!-- Share toast -->
+        <div id="shareToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-50 px-4 py-2.5 rounded-full text-sm font-bold bg-emerald-600 text-white shadow-2xl border border-emerald-300/60"></div>
 
         <!-- Controls Toolbar -->
         <div class="flex flex-wrap items-center gap-2 bg-slate-900/75 border border-slate-700/60 rounded-2xl px-4 py-2.5">
@@ -4016,9 +4022,65 @@ function populateStudyLists() {
     });
 }
 
+
+// ==================== SHARE ====================
+const SHARE_DATA = {
+    title: 'Chess Pilot v2',
+    text: 'Learn chess the visual way — every legal move lit up, opening lessons, mating patterns and puzzles, with a narrator that explains each move. Try Chess Pilot v2:',
+    url: 'https://gregorykarras7-sudo.github.io/luminachess/chess-pilot-v2.html'
+};
+let shareToastTimer = null;
+function showShareToast(message) {
+    const toast = document.getElementById('shareToast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.remove('hidden');
+    if (shareToastTimer) clearTimeout(shareToastTimer);
+    shareToastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+}
+async function copyShareLink() {
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(SHARE_DATA.url);
+            return true;
+        }
+        throw new Error('Clipboard API unavailable');
+    } catch (e) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = SHARE_DATA.url;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, ta.value.length);
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            return !!ok;
+        } catch (e2) {
+            return false;
+        }
+    }
+}
+async function shareApp() {
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: SHARE_DATA.title, text: SHARE_DATA.text, url: SHARE_DATA.url });
+            return;
+        } catch (e) {
+            if (e && e.name === 'AbortError') return; // user cancelled the share sheet
+            // Any other share failure falls through to copying the link.
+        }
+    }
+    const copied = await copyShareLink();
+    showShareToast(copied ? 'Link copied — paste it anywhere to share' : 'Copy this link to share: ' + SHARE_DATA.url);
+}
+
 function init() {
     populateStudyLists();
     setupVoice();
+    document.getElementById('btnShareApp').addEventListener('click', shareApp);
 
     document.getElementById('toggleAllLegal').addEventListener('click', () => { showAllLegal = !showAllLegal; updateToggleButtons(); renderBoard(); });
     document.getElementById('togglePieceColors').addEventListener('click', () => { usePieceColors = !usePieceColors; updateToggleButtons(); renderBoard(); });
