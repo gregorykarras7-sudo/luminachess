@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="description" content="Play cribbage against the computer, pass-and-play, or online with a friend on their phone.">
+<title>Cribbage — Play a Friend</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2314532d'/%3E%3Ctext x='50' y='72' font-size='62' text-anchor='middle'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
+<style>
+:root{--felt:#14532d;--felt2:#0b3d20;--gold:#f5c451;--cream:#fff8e7;--ink:#1c1917;--red:#dc2626;--panel:rgba(0,0,0,.28);--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#1d6a3c 0%,var(--felt) 45%,var(--felt2) 100%);color:var(--cream);min-height:100dvh}
+.wrap{max-width:560px;margin:0 auto;padding:10px 12px calc(18px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;padding:4px 2px 10px}
+.logo{font-size:30px;line-height:1}
+h1{font-size:24px;margin:0;letter-spacing:.5px}
+.ver{font-size:11px;opacity:.75;font-weight:600}
+header .sp{flex:1}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px}
+.btn{background:var(--gold);color:#3a2a00;font-weight:800;padding:13px 18px;font-size:16px;box-shadow:0 3px 0 #a97e1f}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:rgba(255,255,255,.12);color:var(--cream);box-shadow:none;border:1px solid var(--line)}
+.btn.small{padding:9px 13px;font-size:14px}
+.card-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.mode{display:block;width:100%;text-align:left;background:rgba(255,255,255,.09);color:var(--cream);border:1px solid var(--line);padding:16px;margin:10px 0;border-radius:16px}
+.mode b{font-size:18px;display:block}
+.mode span{opacity:.85;font-size:14px}
+.mode:active{background:rgba(255,255,255,.18)}
+input[type=text]{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--cream);font-size:17px;text-transform:uppercase;letter-spacing:2px;text-align:center}
+input.name{text-transform:none;letter-spacing:0;text-align:left}
+label{font-size:13px;font-weight:700;opacity:.9;display:block;margin:12px 0 6px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.err{background:#7f1d1d;border:1px solid #fca5a5;color:#fee2e2;border-radius:12px;padding:12px;margin:10px 0;font-size:14px}
+.hidden{display:none!important}
+.board{background:linear-gradient(180deg,#8a5a2b,#6f451d);border:3px solid #4c2f12;border-radius:16px;padding:10px 12px 6px;box-shadow:inset 0 2px 8px rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.35)}
+.lane{display:flex;align-items:center;gap:8px;margin:5px 0}
+.lane .who{width:74px;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .pts{width:38px;text-align:right;font-size:19px;font-weight:900}
+.track{position:relative;flex:1;height:20px}
+.track .rail{position:absolute;left:0;right:0;top:9px;height:3px;background:rgba(0,0,0,.45);border-radius:2px}
+.track .hole{position:absolute;top:8px;width:3px;height:5px;margin-left:-1px;background:rgba(0,0,0,.5);border-radius:2px}
+.track .skunk{position:absolute;top:0;width:2px;height:20px;background:#fca5a5;opacity:.9}
+.track .skunk i{position:absolute;top:-2px;left:3px;font-size:9px;font-style:normal;font-weight:800;color:#fecaca}
+.peg{position:absolute;top:2px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:2px solid rgba(0,0,0,.5);box-shadow:0 2px 4px rgba(0,0,0,.5);transition:left .5s ease;z-index:2}
+.peg.p0{background:radial-gradient(circle at 35% 30%,#fde68a,#d97706)}
+.peg.p1{background:radial-gradient(circle at 35% 30%,#bae6fd,#0369a1)}
+.board .scale{display:flex;justify-content:space-between;font-size:10px;opacity:.85;padding:2px 46px 2px 82px;font-weight:700}
+.banner{text-align:center;font-size:17px;font-weight:800;margin:12px 4px 4px;min-height:24px}
+.sub{text-align:center;font-size:13px;opacity:.88;margin:2px 8px 8px;min-height:17px}
+.zone{margin:8px 0}
+.zone .zlabel{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.85;margin:0 2px 5px;display:flex;justify-content:space-between}
+.hand{display:flex;gap:7px;justify-content:center;min-height:96px;align-items:flex-end;flex-wrap:wrap}
+.pcard{width:58px;height:84px;background:linear-gradient(180deg,#fff,#f1ead8);color:var(--ink);border-radius:9px;border:1px solid #c9bfa5;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.35);padding:0;flex:0 0 auto;transition:transform .15s}
+.pcard .r{position:absolute;top:4px;left:6px;font-weight:900;font-size:17px;line-height:1}
+.pcard .s{position:absolute;top:22px;left:6px;font-size:15px;line-height:1}
+.pcard .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px}
+.pcard.red{color:var(--red)}
+.pcard.sel{transform:translateY(-14px);outline:3px solid var(--gold)}
+.pcard.playable{outline:3px solid #4ade80}
+.pcard.dim{opacity:.45}
+.pcard.back{background:repeating-linear-gradient(45deg,#7f1d1d 0 7px,#991b1b 7px 14px);border-color:#450a0a}
+.pcard.back:after{content:"♠";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);font-size:28px}
+.pcard.mini{width:44px;height:64px}.pcard.mini .big{font-size:25px}.pcard.mini .r{font-size:14px}
+.center{display:flex;gap:12px;align-items:flex-start;justify-content:center;margin:10px 0}
+.slot{text-align:center}
+.slot .cap{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.85;margin-top:4px}
+.pile{display:flex;justify-content:center;min-height:70px;align-items:center;flex-wrap:wrap}
+.pile .pcard{margin-left:-22px}.pile .pcard:first-child{margin-left:0}
+.countbubble{display:inline-block;background:rgba(0,0,0,.5);border:2px solid var(--gold);color:var(--gold);border-radius:999px;padding:3px 14px;font-weight:900;font-size:18px}
+.actions{display:flex;gap:10px;justify-content:center;margin:14px 0 6px;flex-wrap:wrap}
+.breakdown{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:15px}
+.breakdown h3{margin:0 0 8px;font-size:16px}
+.breakdown .li{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.15)}
+.breakdown .tot{display:flex;justify-content:space-between;font-weight:900;font-size:17px;padding-top:7px;color:var(--gold)}
+.statusbar{display:flex;align-items:center;gap:8px;font-size:13px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:8px 11px;margin:8px 0;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:#facc15;flex:0 0 auto}
+.dot.on{background:#4ade80}.dot.off{background:#f87171}
+.code{font-weight:900;letter-spacing:2px;font-size:16px}
+.overlay{position:fixed;inset:0;background:rgba(4,30,16,.96);display:flex;align-items:center;justify-content:center;z-index:50;padding:22px;text-align:center}
+.overlay .box{max-width:420px}
+.overlay h2{font-size:28px;margin:8px 0}
+.overlay p{opacity:.9;line-height:1.45}
+.big-emoji{font-size:56px}
+.wins{text-align:center;font-size:13px;opacity:.9;margin-top:6px}
+footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:1.5}
+@media(max-width:380px){.pcard{width:50px;height:74px}.lane .who{width:58px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">🃏</div>
+  <div><h1>Cribbage</h1><div class="ver">v1.0.0 · first to 121</div></div>
+  <div class="sp"></div>
+  <button class="btn ghost small" id="shareBtn" type="button">↗ Share</button>
+</header>
+
+<section id="lobby">
+  <div class="card-panel">
+    <label for="nameInput">Your name</label>
+    <input type="text" id="nameInput" class="name" maxlength="16" placeholder="Your name" autocomplete="name">
+    <button class="mode" id="modeAi" type="button"><b>🤖 Play the Computer</b><span>Full game to 121 against the house.</span></button>
+    <button class="mode" id="modePass" type="button"><b>👥 Pass &amp; Play</b><span>Two players, one phone. Hands hide between turns.</span></button>
+    <button class="mode" id="modeHost" type="button"><b>🌐 Online — Create Game</b><span>Get a room code and link. A friend joins from their phone.</span></button>
+    <label for="joinCode">Join a friend's game</label>
+    <div class="row">
+      <input type="text" id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters">
+      <button class="btn" id="modeJoin" type="button">Join</button>
+    </div>
+    <div id="lobbyErr"></div>
+    <p style="font-size:13px;opacity:.85;line-height:1.5">Rules: 6 cards each, throw 2 to the crib, peg to 31, then count pone → dealer → crib. Fifteens, pairs, runs, flush and nobs. Skunk under 91, double skunk under 61.</p>
+  </div>
+</section>
+
+<section id="game" class="hidden">
+  <div id="netbar"></div>
+  <div id="board"></div>
+  <div class="banner" id="banner"></div>
+  <div class="sub" id="sub"></div>
+  <div id="table"></div>
+  <div id="panel"></div>
+  <div class="actions" id="actions"></div>
+  <div class="wins" id="wins"></div>
+  <div class="actions"><button class="btn ghost small" id="quitBtn" type="button">← Leave game</button></div>
+</section>
+<footer>Free to play · no account · online games connect phone-to-phone</footer>
+</div>
+<div id="overlay"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script id="cribbage-core">
+'use strict';
+/* ===== Cribbage core: pure rules, no DOM. Also loaded by headless tests. ===== */
+const CribbageCore = (() => {
+  const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  const SUITS = ['♠','♥','♦','♣'];
+  const rankOf = id => (id % 13) + 1;
+  const suitOf = id => Math.floor(id / 13);
+  const valueOf = id => Math.min(rankOf(id), 10);
+  const cardName = id => RANKS[rankOf(id)-1] + SUITS[suitOf(id)];
+  const WIN = 121;
+
+  function shuffle(deck, rng) {
+    const r = rng || Math.random;
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+    }
+    return deck;
+  }
+
+  function scoreHand(hand, starter, isCrib) {
+    const cards = hand.concat([starter]);
+    const lines = [];
+    let total = 0;
+    let fifteens = 0;
+    for (let mask = 1; mask < 32; mask++) {
+      let sum = 0, n = 0;
+      for (let i = 0; i < 5; i++) if (mask & (1 << i)) { sum += valueOf(cards[i]); n++; }
+      if (sum === 15 && n >= 2) fifteens++;
+    }
+    if (fifteens) { lines.push({label: 'Fifteen × ' + fifteens, pts: fifteens * 2}); total += fifteens * 2; }
+    const counts = {};
+    cards.forEach(c => { const r = rankOf(c); counts[r] = (counts[r] || 0) + 1; });
+    let pairPts = 0;
+    Object.values(counts).forEach(n => { pairPts += n * (n - 1); });
+    if (pairPts) {
+      lines.push({label: pairPts >= 12 ? 'Four of a kind' : pairPts >= 6 ? 'Pairs royal' : (pairPts > 2 ? 'Pairs' : 'Pair'), pts: pairPts});
+      total += pairPts;
+    }
+    const distinct = Object.keys(counts).map(Number).sort((a,b) => a-b);
+    let best = null;
+    for (let i = 0; i < distinct.length; i++) {
+      let j = i;
+      while (j + 1 < distinct.length && distinct[j+1] === distinct[j] + 1) j++;
+      const len = j - i + 1;
+      if (len >= 3 && (!best || len > best.len)) {
+        let mult = 1;
+        for (let k = i; k <= j; k++) mult *= counts[distinct[k]];
+        best = {len: len, mult: mult};
+      }
+    }
+    if (best) {
+      const pts = best.len * best.mult;
+      lines.push({label: best.mult > 1 ? 'Run of ' + best.len + ' × ' + best.mult : 'Run of ' + best.len, pts: pts});
+      total += pts;
+    }
+    const handSuits = hand.map(suitOf);
+    if (handSuits.every(s => s === handSuits[0])) {
+      if (suitOf(starter) === handSuits[0]) { lines.push({label:'Flush (5)', pts:5}); total += 5; }
+      else if (!isCrib) { lines.push({label:'Flush (4)', pts:4}); total += 4; }
+    }
+    if (hand.some(c => rankOf(c) === 11 && suitOf(c) === suitOf(starter))) {
+      lines.push({label:'Nobs (his nobs)', pts:1}); total += 1;
+    }
+    return {total: total, lines: lines};
+  }
+
+  function peggingPoints(pile, card) {
+    const seq = pile.concat([card]);
+    const count = seq.reduce((s,c) => s + valueOf(c), 0);
+    let pts = 0; const why = [];
+    if (count === 15) { pts += 2; why.push('Fifteen'); }
+    if (count === 31) { pts += 2; why.push('Thirty-one'); }
+    let same = 1;
+    for (let i = seq.length - 2; i >= 0 && rankOf(seq[i]) === rankOf(card); i--) same++;
+    if (same === 2) { pts += 2; why.push('Pair'); }
+    if (same === 3) { pts += 6; why.push('Pairs royal'); }
+    if (same === 4) { pts += 12; why.push('Double pairs royal'); }
+    if (same === 1) {
+      for (let k = Math.min(seq.length, 7); k >= 3; k--) {
+        const ranks = seq.slice(-k).map(rankOf);
+        if (new Set(ranks).size === k && Math.max.apply(null, ranks) - Math.min.apply(null, ranks) === k - 1) {
+          pts += k; why.push('Run of ' + k); break;
+        }
+      }
+    }
+    return {pts: pts, why: why, count: count};
+  }
+
+  function newGame(names) {
+    return {
+      phase: 'waiting', names: names || ['Player 1','Player 2'],
+      scores: [0,0], wins: [0,0], dealer: 1, pone: 0, handNumber: 0,
+      hands: [[],[]], kept: [[],[]], pegHands: [[],[]],
+      crib: [], starter: null, discardsDone: [false,false],
+      peg: {count:0, pile:[], turn:0, lastPlayer:null},
+      countStep: 0, lastCount: null, message: '', detail: '',
+      winner: null, skunk: null
+    };
+  }
+
+  function addScore(st, player, pts) {
+    st.scores[player] += pts;
+    if (st.scores[player] >= WIN && st.winner === null) {
+      st.winner = player;
+      const loser = st.scores[1-player];
+      st.skunk = loser <= 60 ? 'double' : loser <= 90 ? 'single' : null;
+      st.wins[player]++;
+      st.phase = 'gameover';
+    }
+  }
+
+  function dealHand(st, rng) {
+    const deck = shuffle(Array.from({length:52}, (_,i) => i), rng);
+    st.handNumber++;
+    st.pone = 1 - st.dealer;
+    st.hands = [deck.slice(0,6), deck.slice(6,12)];
+    st.kept = [[],[]]; st.pegHands = [[],[]];
+    st.crib = []; st.starter = null; st._deck = deck.slice(12);
+    st.discardsDone = [false,false];
+    st.peg = {count:0, pile:[], turn: st.pone, lastPlayer:null};
+    st.countStep = 0; st.lastCount = null; st.winner = null; st.skunk = null;
+    st.phase = 'discard';
+    st.message = st.names[st.dealer] + ' deals — throw 2 cards to the crib';
+    st.detail = 'Crib belongs to ' + st.names[st.dealer] + '.';
+    return st;
+  }
+
+  function startGame(st, rng) {
+    st.scores = [0,0]; st.dealer = 1; st.handNumber = 0;
+    return dealHand(st, rng);
+  }
+  function rematch(st, rng) {
+    st.scores = [0,0];
+    st.dealer = 1 - st.dealer;
+    st.handNumber = 0;
+    return dealHand(st, rng);
+  }
+
+  function applyDiscard(st, player, cardIds) {
+    if (st.phase !== 'discard' || st.discardsDone[player]) return {ok:false, error:'Not discarding now'};
+    if (!Array.isArray(cardIds) || cardIds.length !== 2) return {ok:false, error:'Pick exactly 2 cards'};
+    if (!cardIds.every(c => st.hands[player].includes(c))) return {ok:false, error:'Card not in hand'};
+    st.kept[player] = st.hands[player].filter(c => !cardIds.includes(c));
+    st.pegHands[player] = st.kept[player].slice();
+    st.crib.push.apply(st.crib, cardIds);
+    st.discardsDone[player] = true;
+    st.message = st.names[player] + ' threw 2 to the crib';
+    st.detail = st.discardsDone[1-player] ? '' : 'Waiting for ' + st.names[1-player] + ' to throw to the crib…';
+    if (st.discardsDone[0] && st.discardsDone[1]) {
+      st.starter = st._deck[0];
+      st.phase = 'pegging';
+      st.peg.turn = st.pone;
+      st.message = 'Starter is ' + cardName(st.starter) + ' — ' + st.names[st.pone] + ' leads';
+      st.detail = 'Peg to 31. Fifteen and thirty-one score 2.';
+      if (rankOf(st.starter) === 11) {
+        st.message = 'His heels! Starter is a Jack — ' + st.names[st.dealer] + ' scores 2';
+        st.detail = st.names[st.pone] + ' leads the pegging.';
+        addScore(st, st.dealer, 2);
+      }
+    }
+    return {ok:true};
+  }
+
+  const playable = (st, player) => st.pegHands[player].filter(c => c !== null && st.peg.count + valueOf(c) <= 31);
+
+  function applyPeg(st, player, card) {
+    if (st.phase !== 'pegging') return {ok:false, error:'Not pegging now'};
+    if (st.peg.turn !== player) return {ok:false, error:'Not your turn'};
+    if (!st.pegHands[player].includes(card)) return {ok:false, error:'Card not in hand'};
+    if (st.peg.count + valueOf(card) > 31) return {ok:false, error:'Over 31'};
+    st.pegHands[player] = st.pegHands[player].filter(c => c !== card);
+    const res = peggingPoints(st.peg.pile.map(p => p.card), card);
+    st.peg.pile.push({player: player, card: card});
+    st.peg.count = res.count;
+    st.peg.lastPlayer = player;
+    st.message = st.names[player] + ' plays ' + cardName(card) + ' — count ' + res.count +
+      (res.pts ? ' · +' + res.pts + ' (' + res.why.join(', ') + ')' : '');
+    st.detail = '';
+    if (res.pts) addScore(st, player, res.pts);
+    if (st.winner !== null) return {ok:true, pts:res.pts};
+    advancePegging(st, player, res.count === 31);
+    return {ok:true, pts:res.pts};
+  }
+
+  function advancePegging(st, justPlayed, made31) {
+    const other = 1 - justPlayed;
+    const bothOut = st.pegHands[0].length === 0 && st.pegHands[1].length === 0;
+    if (bothOut) {
+      if (!made31) {
+        st.message += ' · last card +1';
+        addScore(st, justPlayed, 1);
+        if (st.winner !== null) return;
+      }
+      beginCounting(st);
+      return;
+    }
+    const otherCan = playable(st, other).length > 0;
+    const selfCan = playable(st, justPlayed).length > 0;
+    if (!made31 && (otherCan || selfCan)) {
+      if (otherCan) { st.peg.turn = other; }
+      else {
+        st.peg.turn = justPlayed;
+        st.detail = st.names[other] + ' says "Go" — ' + st.names[justPlayed] + ' plays on.';
+      }
+      return;
+    }
+    if (!made31) {
+      st.message += ' · go +1 to ' + st.names[justPlayed];
+      addScore(st, justPlayed, 1);
+      if (st.winner !== null) return;
+    }
+    st.peg.count = 0; st.peg.pile = [];
+    st.peg.turn = st.pegHands[other].length ? other : justPlayed;
+    st.detail = 'New count — ' + st.names[st.peg.turn] + ' leads.';
+  }
+
+  function beginCounting(st) {
+    st.phase = 'counting';
+    st.countStep = 0;
+    st.message = 'Pegging done — time to count';
+    st.detail = st.names[st.pone] + ' counts first, then ' + st.names[st.dealer] + ', then the crib.';
+  }
+
+  function advanceCounting(st) {
+    if (st.phase !== 'counting') return {ok:false, error:'Not counting'};
+    const order = [
+      {player: st.pone, cards: st.kept[st.pone], isCrib:false, label: st.names[st.pone] + "'s hand"},
+      {player: st.dealer, cards: st.kept[st.dealer], isCrib:false, label: st.names[st.dealer] + "'s hand"},
+      {player: st.dealer, cards: st.crib, isCrib:true, label: st.names[st.dealer] + "'s crib"}
+    ];
+    const step = order[st.countStep];
+    const res = scoreHand(step.cards, st.starter, step.isCrib);
+    st.lastCount = {step: st.countStep, player: step.player, label: step.label,
+      cards: step.cards.slice(), starter: st.starter, total: res.total, lines: res.lines};
+    st.countStep++;
+    st.message = step.label + ': ' + res.total + (res.total === 1 ? ' point' : ' points');
+    st.detail = res.total === 0 ? 'Nineteen — the hand that never is. Zero.' : '';
+    if (res.total) addScore(st, step.player, res.total);
+    return {ok:true, total: res.total};
+  }
+
+  function nextHand(st, rng) {
+    if (st.winner !== null) return {ok:false, error:'Game over'};
+    if (st.phase !== 'counting' || st.countStep < 3) return {ok:false, error:'Finish counting first'};
+    st.dealer = 1 - st.dealer;
+    dealHand(st, rng);
+    return {ok:true};
+  }
+
+  function cribHeuristic(discards, mine) {
+    const a = discards[0], b = discards[1];
+    let v = 0;
+    if (rankOf(a) === rankOf(b)) v += 2;
+    if (valueOf(a) + valueOf(b) === 15) v += 2;
+    if (rankOf(a) === 5) v += 1.6;
+    if (rankOf(b) === 5) v += 1.6;
+    if (Math.abs(rankOf(a) - rankOf(b)) === 1) v += 0.7;
+    if (suitOf(a) === suitOf(b)) v += 0.3;
+    return mine ? v : -v;
+  }
+  function aiChooseDiscard(st, player) {
+    const hand = st.hands[player];
+    const mine = st.dealer === player;
+    let best = null, bestVal = -Infinity;
+    for (let i = 0; i < 6; i++) for (let j = i+1; j < 6; j++) {
+      const disc = [hand[i], hand[j]];
+      const keep = hand.filter(c => !disc.includes(c));
+      let ev = 0, n = 0;
+      for (let s = 0; s < 52; s++) {
+        if (hand.includes(s)) continue;
+        ev += scoreHand(keep, s, false).total; n++;
+      }
+      ev = ev / n + cribHeuristic(disc, mine);
+      if (ev > bestVal) { bestVal = ev; best = disc; }
+    }
+    return best;
+  }
+  function aiChoosePeg(st, player) {
+    const options = playable(st, player);
+    if (!options.length) return null;
+    const pile = st.peg.pile.map(p => p.card);
+    const opp = 1 - player;
+    let best = options[0], bestVal = -Infinity;
+    for (const card of options) {
+      const res = peggingPoints(pile, card);
+      let v = res.pts * 3;
+      const newCount = res.count;
+      if (newCount === 21) v -= 1.2;
+      if (newCount > 4 && newCount < 15) v -= 0.4;
+      const oppOptions = st.pegHands[opp].filter(c => c !== null && newCount + valueOf(c) <= 31);
+      let oppBest = 0;
+      for (const oc of oppOptions) {
+        oppBest = Math.max(oppBest, peggingPoints(pile.concat([card]), oc).pts);
+      }
+      v -= oppBest * 2.2;
+      v += valueOf(card) * 0.06;
+      if (rankOf(card) === 5 && newCount < 15) v -= 0.5;
+      if (v > bestVal) { bestVal = v; best = card; }
+    }
+    return best;
+  }
+
+  function sanitizeForPlayer(st, viewer) {
+    const clone = JSON.parse(JSON.stringify(st, (k,v) => k === '_deck' ? undefined : v));
+    const opp = 1 - viewer;
+    const hide = arr => arr.map(() => null);
+    const counting = st.phase === 'counting' || st.phase === 'gameover';
+    const poneCounted = counting && (st.countStep >= 1 || st.phase === 'gameover');
+    const dealerCounted = counting && (st.countStep >= 2 || st.phase === 'gameover');
+    const cribCounted = counting && (st.countStep >= 3 || st.phase === 'gameover');
+    const oppRevealed = opp === st.pone ? poneCounted : dealerCounted;
+    if (!oppRevealed) {
+      clone.hands[opp] = hide(st.hands[opp]);
+      clone.kept[opp] = hide(st.kept[opp]);
+      clone.pegHands[opp] = hide(st.pegHands[opp]);
+    }
+    if (!cribCounted) clone.crib = hide(st.crib);
+    if (st.lastCount && st.lastCount.step === 2 && !cribCounted) clone.lastCount = null;
+    return clone;
+  }
+
+  function applyAction(st, player, action, rng) {
+    if (!action || typeof action.kind !== 'string') return {ok:false, error:'Bad action'};
+    switch (action.kind) {
+      case 'discard': return applyDiscard(st, player, action.cards);
+      case 'peg': return applyPeg(st, player, action.card);
+      case 'count': return advanceCounting(st);
+      case 'next': return nextHand(st, rng);
+      case 'rematch':
+        if (st.phase !== 'gameover') return {ok:false, error:'Game not over'};
+        rematch(st, rng); return {ok:true};
+      default: return {ok:false, error:'Unknown action'};
+    }
+  }
+
+  return {RANKS:RANKS, SUITS:SUITS, rankOf:rankOf, suitOf:suitOf, valueOf:valueOf,
+    cardName:cardName, WIN:WIN, shuffle:shuffle, scoreHand:scoreHand,
+    peggingPoints:peggingPoints, newGame:newGame, dealHand:dealHand,
+    startGame:startGame, rematch:rematch, applyDiscard:applyDiscard,
+    applyPeg:applyPeg, advanceCounting:advanceCounting, nextHand:nextHand,
+    playable:playable, aiChooseDiscard:aiChooseDiscard, aiChoosePeg:aiChoosePeg,
+    sanitizeForPlayer:sanitizeForPlayer, applyAction:applyAction};
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = CribbageCore;
+</script>
+<script>
+'use strict';
+/* ===== UI + online (PeerJS) ===== */
+const C = CribbageCore;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+let mode = null;            // 'ai' | 'pass' | 'online'
+let state = null;
+let selected = new Set();
+let selectKey = '';
+let peer = null, conn = null, isHost = false, roomCode = '';
+let netText = '', netClass = '';
+let reconnectTimer = null, reconnectTries = 0, aiTimer = null;
+let gateKey = '';           // pass-and-play privacy gate
+let myName = localStorage.getItem('cribbage_name') || '';
+
+function viewer() {
+  if (!state) return 0;
+  if (mode === 'online') return isHost ? 0 : 1;
+  if (mode === 'pass') {
+    if (state.phase === 'discard') return state.discardsDone[0] ? 1 : 0;
+    if (state.phase === 'pegging') return state.peg.turn;
+    return 0;
+  }
+  return 0;
+}
+function roomLink() {
+  return location.origin + location.pathname + (roomCode ? '?room=' + roomCode : '');
+}
+function showLobbyErr(msg) { $('lobbyErr').innerHTML = msg ? '<div class="err">' + esc(msg) + '</div>' : ''; }
+function enterGame() { $('lobby').classList.add('hidden'); $('game').classList.remove('hidden'); }
+function leaveGame() {
+  clearTimeout(aiTimer); clearTimeout(reconnectTimer);
+  if (conn) { try { conn.close(); } catch(e){} conn = null; }
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  mode = null; state = null; roomCode = ''; isHost = false; selected.clear(); gateKey = '';
+  $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
+  $('overlay').innerHTML = '';
+  history.replaceState(null, '', location.pathname);
+}
+function saveName() {
+  myName = $('nameInput').value.trim().slice(0,16);
+  if (myName) localStorage.setItem('cribbage_name', myName);
+  return myName || 'Player';
+}
+
+/* ---------- local modes ---------- */
+function startLocal(m) {
+  saveName();
+  mode = m; isHost = false; roomCode = '';
+  const names = m === 'ai' ? [myName || 'You', 'Computer'] : ['Player 1', 'Player 2'];
+  state = C.newGame(names);
+  C.startGame(state);
+  selected.clear(); gateKey = '';
+  enterGame(); render(); scheduleAI();
+}
+
+/* ---------- actions ---------- */
+function doAction(action) {
+  if (mode === 'online' && !isHost) {
+    if (conn && conn.open) conn.send({type:'action', action: action});
+    else { netText = 'Not connected — reconnecting…'; netClass = 'off'; renderNet(); }
+    return;
+  }
+  const actor = mode === 'pass' ? viewer() : 0;
+  const res = C.applyAction(state, actor, action);
+  if (!res.ok) { state.detail = res.error; }
+  selected.clear();
+  if (mode === 'online' && isHost) broadcast();
+  render(); scheduleAI();
+}
+function scheduleAI() {
+  clearTimeout(aiTimer);
+  if (mode !== 'ai' || !state) return;
+  if (state.phase === 'discard' && !state.discardsDone[1]) {
+    aiTimer = setTimeout(() => {
+      C.applyAction(state, 1, {kind:'discard', cards: C.aiChooseDiscard(state, 1)});
+      render(); scheduleAI();
+    }, 800);
+  } else if (state.phase === 'pegging' && state.peg.turn === 1) {
+    aiTimer = setTimeout(() => {
+      const card = C.aiChoosePeg(state, 1);
+      if (card !== null) C.applyAction(state, 1, {kind:'peg', card: card});
+      render(); scheduleAI();
+    }, 950);
+  }
+}
+
+/* ---------- online ---------- */
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function makeCode() {
+  let s = '';
+  for (let i = 0; i < 6; i++) s += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  return s;
+}
+function peerUnavailable() {
+  return typeof Peer === 'undefined';
+}
+function createOnline() {
+  saveName();
+  if (peerUnavailable()) {
+    showLobbyErr('Online play could not load its connection library (PeerJS CDN unreachable). Check your internet connection and refresh — Computer and Pass & Play still work.');
+    return;
+  }
+  showLobbyErr('');
+  mode = 'online'; isHost = true; roomCode = makeCode();
+  state = C.newGame([myName || 'Host', 'Friend']);
+  state.message = 'Waiting for your friend to join…';
+  state.detail = 'Share the room code or link below.';
+  enterGame();
+  netText = 'Creating room…'; netClass = ''; render();
+  peer = new Peer('lumina-cribbage-' + roomCode);
+  peer.on('open', () => { netText = 'Room ready — waiting for friend'; netClass = ''; renderNet(); });
+  peer.on('connection', c => {
+    if (conn && conn.open && conn !== c) { try { conn.close(); } catch(e){} }
+    conn = c;
+    setupHostConn();
+  });
+  peer.on('error', err => {
+    if (err && err.type === 'unavailable-id') { // code collision: mint a new one
+      try { peer.destroy(); } catch(e){}
+      roomCode = makeCode();
+      peer = new Peer('lumina-cribbage-' + roomCode);
+      peer.on('open', () => { netText = 'Room ready — waiting for friend'; renderNet(); });
+      peer.on('connection', c => { conn = c; setupHostConn(); });
+      peer.on('error', e2 => { netText = 'Connection error: ' + (e2.type || e2); netClass = 'off'; renderNet(); });
+      renderNet();
+    } else {
+      netText = 'Connection error: ' + ((err && err.type) || err) + ' — check internet and try again.';
+      netClass = 'off'; renderNet();
+    }
+  });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch(e){} });
+}
+function setupHostConn() {
+  conn.on('data', msg => {
+    if (!msg) return;
+    if (msg.type === 'hello') {
+      state.names[1] = String(msg.name || 'Friend').slice(0,16);
+      netText = state.names[1] + ' connected'; netClass = 'on';
+      if (state.phase === 'waiting') C.startGame(state);
+      broadcast(); render();
+    } else if (msg.type === 'action') {
+      const a = msg.action || {};
+      // Guard double-taps on counting/next/rematch.
+      if ((a.kind === 'count' || a.kind === 'next') && typeof a.step === 'number' &&
+          !(state.phase === 'counting' && a.step === state.countStep)) { broadcast(); return; }
+      if (a.kind === 'rematch' && state.phase !== 'gameover') { broadcast(); return; }
+      const res = C.applyAction(state, 1, a);
+      if (!res.ok && conn.open) conn.send({type:'error', error: res.error});
+      broadcast(); render();
+    }
+  });
+  conn.on('close', () => {
+    netText = 'Friend disconnected — waiting for them to reconnect…'; netClass = 'off'; renderNet();
+  });
+  conn.on('error', () => { netText = 'Connection hiccup — waiting…'; netClass = 'off'; renderNet(); });
+}
+function broadcast() {
+  if (conn && conn.open) conn.send({type:'state', state: C.sanitizeForPlayer(state, 1)});
+}
+function joinOnline(code) {
+  saveName();
+  code = String(code || '').trim().toUpperCase();
+  if (code.length !== 6) { showLobbyErr('Enter the 6-letter room code from your friend.'); return; }
+  if (peerUnavailable()) {
+    showLobbyErr('Online play could not load its connection library (PeerJS CDN unreachable). Check your internet connection and refresh — Computer and Pass & Play still work.');
+    return;
+  }
+  showLobbyErr('');
+  mode = 'online'; isHost = false; roomCode = code; reconnectTries = 0;
+  state = C.newGame(['Host', myName || 'Friend']);
+  state.message = 'Joining room ' + code + '…';
+  state.detail = 'Connecting phone-to-phone…';
+  enterGame(); render();
+  connectToHost();
+}
+function connectToHost() {
+  clearTimeout(reconnectTimer);
+  if (peer) { try { peer.destroy(); } catch(e){} }
+  netText = reconnectTries ? 'Reconnecting… (try ' + reconnectTries + ')' : 'Connecting…';
+  netClass = ''; renderNet();
+  peer = new Peer();
+  peer.on('open', () => {
+    conn = peer.connect('lumina-cribbage-' + roomCode, {reliable: true});
+    conn.on('open', () => {
+      reconnectTries = 0;
+      netText = 'Connected'; netClass = 'on'; renderNet();
+      conn.send({type:'hello', name: myName || 'Friend'});
+    });
+    conn.on('data', msg => {
+      if (!msg) return;
+      if (msg.type === 'state') { state = msg.state; render(); }
+      else if (msg.type === 'error') { state.detail = msg.error; render(); }
+    });
+    conn.on('close', scheduleReconnect);
+    conn.on('error', scheduleReconnect);
+  });
+  peer.on('error', err => {
+    if (err && (err.type === 'peer-unavailable' || err.type === 'network' || err.type === 'server-error')) {
+      netText = err.type === 'peer-unavailable'
+        ? 'Room not found yet — is your friend in the game? Retrying…'
+        : 'Network trouble — retrying…';
+      netClass = 'off'; renderNet();
+      scheduleReconnect();
+    } else {
+      netText = 'Connection error: ' + ((err && err.type) || err);
+      netClass = 'off'; renderNet();
+    }
+  });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch(e){} });
+}
+function scheduleReconnect() {
+  if (mode !== 'online' || isHost) return;
+  if (reconnectTries >= 20) {
+    netText = 'Could not reconnect. Check the code and your internet, then leave and join again.';
+    netClass = 'off'; renderNet(); return;
+  }
+  reconnectTries++;
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(connectToHost, 3000);
+}
+
+/* ---------- rendering ---------- */
+function cardHTML(card, opts) {
+  opts = opts || {};
+  if (card === null || card === undefined) {
+    return '<div class="pcard back' + (opts.mini ? ' mini' : '') + '" aria-label="face down card"></div>';
+  }
+  const red = C.suitOf(card) === 1 || C.suitOf(card) === 2;
+  const cls = 'pcard' + (red ? ' red' : '') + (opts.mini ? ' mini' : '') +
+    (opts.sel ? ' sel' : '') + (opts.playable ? ' playable' : '') + (opts.dim ? ' dim' : '');
+  const inner = '<span class="r">' + C.RANKS[C.rankOf(card)-1] + '</span>' +
+    '<span class="s">' + C.SUITS[C.suitOf(card)] + '</span>' +
+    '<span class="big">' + C.SUITS[C.suitOf(card)] + '</span>';
+  if (opts.clickable) {
+    return '<button type="button" class="' + cls + '" data-card="' + card + '" aria-label="' + C.cardName(card) + '">' + inner + '</button>';
+  }
+  return '<div class="' + cls + '" aria-label="' + C.cardName(card) + '">' + inner + '</div>';
+}
+function backsHTML(n, mini) {
+  let s = '';
+  for (let i = 0; i < n; i++) s += cardHTML(null, {mini: mini});
+  return s || '<div style="opacity:.6;padding:18px">—</div>';
+}
+function laneHTML(p) {
+  const pct = Math.min(100, state.scores[p] / 121 * 100);
+  let holes = '';
+  for (let i = 0; i <= 120; i += 5) holes += '<span class="hole" style="left:' + (i/121*100) + '%"></span>';
+  return '<div class="lane"><div class="who">' + esc(state.names[p]) + (state.dealer === p && state.phase !== 'waiting' ? ' 🂡' : '') + '</div>' +
+    '<div class="track"><div class="rail"></div>' + holes +
+    '<span class="skunk" style="left:' + (61/121*100) + '%"><i>DS</i></span>' +
+    '<span class="skunk" style="left:' + (91/121*100) + '%"><i>S</i></span>' +
+    '<span class="peg p' + p + '" style="left:' + pct + '%"></span></div>' +
+    '<div class="pts">' + state.scores[p] + '</div></div>';
+}
+function renderNet() {
+  if (mode !== 'online') { $('netbar').innerHTML = ''; return; }
+  $('netbar').innerHTML = '<div class="statusbar"><span class="dot ' + netClass + '"></span>' +
+    '<span>' + esc(netText) + '</span><span style="flex:1"></span>' +
+    '<span>Room <span class="code">' + esc(roomCode) + '</span></span>' +
+    '<button class="btn ghost small" id="shareRoom" type="button">↗ Share link</button></div>';
+  const b = $('shareRoom');
+  if (b) b.addEventListener('click', shareRoom);
+}
+async function shareRoom() {
+  const url = roomLink();
+  const text = 'Play cribbage with me! Join room ' + roomCode + ': ' + url;
+  try {
+    if (navigator.share) { await navigator.share({title:'Cribbage', text: text, url: url}); return; }
+    throw new Error('no share');
+  } catch(e) {
+    try { await navigator.clipboard.writeText(url); netText = 'Link copied — paste it to your friend'; }
+    catch(e2) { netText = 'Copy this link: ' + url; }
+    netClass = 'on'; renderNet();
+  }
+}
+function revealed(player) {
+  if (state.phase === 'gameover') return true;
+  if (state.phase !== 'counting') return false;
+  return player === state.pone ? state.countStep >= 1 : state.countStep >= 2;
+}
+function render() {
+  if (!state) return;
+  renderNet();
+  $('board').innerHTML = '<div class="board">' + laneHTML(0) + laneHTML(1) +
+    '<div class="scale"><span>0</span><span>61 double skunk</span><span>91 skunk</span><span>121 🏆</span></div></div>';
+  $('banner').textContent = state.message || '';
+  $('sub').textContent = state.detail || '';
+  $('wins').textContent = 'Games won — ' + state.names[0] + ': ' + state.wins[0] + ' · ' + state.names[1] + ': ' + state.wins[1] +
+    (state.handNumber ? ' · Hand ' + state.handNumber : '');
+
+  const me = viewer(), opp = 1 - me;
+  // Pass-and-play privacy gate
+  const gateNow = mode === 'pass' && (state.phase === 'discard' || state.phase === 'pegging')
+    ? state.handNumber + '-' + state.phase + '-' + me + '-' + state.peg.pile.length + '-' + state.discardsDone.join('')
+    : '';
+  if (gateNow && gateKey !== gateNow) {
+    $('overlay').innerHTML = '<div class="overlay"><div class="box"><div class="big-emoji">🤲</div>' +
+      '<h2>Pass to ' + esc(state.names[me]) + '</h2><p>Hand is hidden. Tap when you are holding the phone.</p>' +
+      '<button class="btn" id="gateBtn" type="button">I\'m ' + esc(state.names[me]) + ' — show my hand</button></div></div>';
+    $('gateBtn').addEventListener('click', () => { gateKey = gateNow; $('overlay').innerHTML = ''; render(); });
+  } else {
+    $('overlay').innerHTML = '';
+  }
+
+  // Reset selection when context changes
+  const sk = state.handNumber + '-' + state.phase + '-' + me;
+  if (sk !== selectKey) { selectKey = sk; selected.clear(); }
+
+  let table = '';
+  // Opponent zone
+  let oppCards, oppLabel = state.names[opp] + (state.dealer === opp ? ' · dealer' : '');
+  if (state.phase === 'waiting') oppCards = backsHTML(0);
+  else if (state.phase === 'discard') oppCards = backsHTML(state.discardsDone[opp] ? 4 : 6);
+  else if (state.phase === 'pegging') oppCards = backsHTML(state.pegHands[opp].length);
+  else oppCards = revealed(opp)
+    ? state.kept[opp].map(c => cardHTML(c, {mini:true})).join('')
+    : backsHTML(state.kept[opp].length, true);
+  table += '<div class="zone"><div class="zlabel"><span>' + esc(oppLabel) + '</span><span>' + state.scores[opp] + ' pts</span></div>' +
+    '<div class="hand" style="min-height:70px">' + oppCards + '</div></div>';
+
+  // Center: starter, crib, pegging pile
+  const cribRevealed = state.phase === 'gameover' || (state.phase === 'counting' && state.countStep >= 3);
+  let center = '<div class="center">';
+  center += '<div class="slot">' + (state.starter !== null && state.starter !== undefined
+      ? cardHTML(state.starter, {mini:true}) : cardHTML(null, {mini:true})) +
+    '<div class="cap">Starter</div></div>';
+  center += '<div class="slot"><div class="hand" style="min-height:64px">' +
+    (cribRevealed ? state.crib.map(c => cardHTML(c, {mini:true})).join('') : backsHTML(Math.max(state.crib.length, 0), true)) +
+    '</div><div class="cap">Crib (' + esc(state.names[state.dealer]) + ')</div></div>';
+  center += '</div>';
+  if (state.phase === 'pegging' || state.peg.pile.length) {
+    center += '<div style="text-align:center"><span class="countbubble">Count ' + state.peg.count + ' / 31</span></div>' +
+      '<div class="pile">' + state.peg.pile.map(p => cardHTML(p.card, {mini:true})).join('') + '</div>';
+  }
+  table += center;
+
+  // My zone
+  const myTurnPeg = state.phase === 'pegging' && state.peg.turn === me &&
+    (mode === 'pass' || mode === 'ai' || mode === 'online');
+  let myCardsHTML = '', myLabel = state.names[me] + (state.dealer === me ? ' · dealer' : '') + ' (you)';
+  if (mode === 'pass') myLabel = state.names[me] + (state.dealer === me ? ' · dealer' : '');
+  if (state.phase === 'waiting') {
+    myCardsHTML = '<div style="opacity:.85;padding:16px;text-align:center">Waiting for the game to start…</div>';
+  } else if (state.phase === 'discard') {
+    if (state.discardsDone[me]) {
+      myCardsHTML = state.kept[me].map(c => cardHTML(c)).join('');
+    } else {
+      myCardsHTML = state.hands[me].map(c => cardHTML(c, {clickable:true, sel:selected.has(c)})).join('');
+    }
+  } else if (state.phase === 'pegging') {
+    const can = C.playable(state, me);
+    myCardsHTML = state.pegHands[me].map(c => cardHTML(c, {
+      clickable: myTurnPeg && can.includes(c),
+      playable: myTurnPeg && can.includes(c),
+      dim: myTurnPeg && !can.includes(c)
+    })).join('') || '<div style="opacity:.7;padding:16px">No cards left</div>';
+  } else if (mode === 'pass' && state.phase === 'counting') {
+    myCardsHTML = backsHTML(state.kept[me].length);
+  } else {
+    myCardsHTML = state.kept[me].map(c => cardHTML(c)).join('');
+  }
+  table += '<div class="zone"><div class="zlabel"><span>' + esc(myLabel) + '</span><span>' + state.scores[me] + ' pts</span></div>' +
+    '<div class="hand">' + myCardsHTML + '</div></div>';
+  $('table').innerHTML = table;
+
+  // Counting breakdown panel
+  let panel = '';
+  if (state.lastCount && (state.phase === 'counting' || state.phase === 'gameover')) {
+    const lc = state.lastCount;
+    panel = '<div class="breakdown"><h3>' + esc(lc.label) + '</h3>' +
+      '<div class="hand" style="min-height:70px;justify-content:flex-start">' +
+      lc.cards.map(c => cardHTML(c, {mini:true})).join('') +
+      '<div style="align-self:center;font-weight:900">+ starter</div>' + cardHTML(lc.starter, {mini:true}) + '</div>' +
+      (lc.lines.length ? lc.lines.map(l => '<div class="li"><span>' + esc(l.label) + '</span><b>+' + l.pts + '</b></div>').join('')
+                       : '<div class="li"><span>No points — nineteen!</span><b>0</b></div>') +
+      '<div class="tot"><span>Total</span><span>' + lc.total + '</span></div></div>';
+  }
+  if (state.phase === 'gameover' && state.winner !== null) {
+    const w = state.winner;
+    panel += '<div class="breakdown" style="text-align:center"><div class="big-emoji">🏆</div>' +
+      '<h3>' + esc(state.names[w]) + ' wins ' + state.scores[w] + '–' + state.scores[1-w] + '!</h3>' +
+      (state.skunk === 'double' ? '<p>💀 Double skunk! Loser never passed 60.</p>'
+        : state.skunk === 'single' ? '<p>🦨 Skunk! Loser never passed 90.</p>' : '') + '</div>';
+  }
+  $('panel').innerHTML = panel;
+
+  // Actions
+  let actions = '';
+  if (state.phase === 'discard' && !state.discardsDone[me]) {
+    actions = '<button class="btn" id="discardBtn" type="button" ' + (selected.size === 2 ? '' : 'disabled') +
+      '>Throw ' + selected.size + '/2 to crib</button>';
+    if (!state.detail) $('sub').textContent = 'Tap 2 cards to throw to ' + state.names[state.dealer] + "'s crib.";
+  } else if (state.phase === 'discard') {
+    actions = '<span style="opacity:.9">Waiting for ' + esc(state.names[opp]) + ' to throw to the crib…</span>';
+  } else if (state.phase === 'pegging') {
+    actions = myTurnPeg
+      ? '<span style="font-weight:800">👆 Your turn — tap a glowing card</span>'
+      : '<span style="opacity:.9">Waiting for ' + esc(state.names[state.peg.turn]) + '…</span>';
+  } else if (state.phase === 'counting') {
+    const labels = ['Count ' + state.names[state.pone] + "'s hand",
+                    'Count ' + state.names[state.dealer] + "'s hand",
+                    'Count the crib'];
+    actions = state.countStep < 3
+      ? '<button class="btn" id="countBtn" type="button">' + esc(labels[state.countStep]) + '</button>'
+      : '<button class="btn" id="nextBtn" type="button">Deal next hand →</button>';
+  } else if (state.phase === 'gameover') {
+    actions = '<button class="btn" id="rematchBtn" type="button">🔁 Rematch</button>';
+  } else if (state.phase === 'waiting' && mode === 'online' && isHost) {
+    actions = '<button class="btn" id="shareRoom2" type="button">↗ Share invite link</button>';
+  }
+  $('actions').innerHTML = actions;
+
+  const db = $('discardBtn');
+  if (db) db.addEventListener('click', () => doAction({kind:'discard', cards:[...selected]}));
+  const cb = $('countBtn');
+  if (cb) cb.addEventListener('click', () => doAction({kind:'count', step: state.countStep}));
+  const nb = $('nextBtn');
+  if (nb) nb.addEventListener('click', () => doAction({kind:'next', step: state.countStep}));
+  const rb = $('rematchBtn');
+  if (rb) rb.addEventListener('click', () => doAction({kind:'rematch'}));
+  const sb = $('shareRoom2');
+  if (sb) sb.addEventListener('click', shareRoom);
+
+  // Card taps
+  document.querySelectorAll('#table [data-card]').forEach(el => {
+    el.addEventListener('click', () => {
+      const card = Number(el.getAttribute('data-card'));
+      if (state.phase === 'discard' && !state.discardsDone[viewer()]) {
+        if (selected.has(card)) selected.delete(card);
+        else if (selected.size < 2) selected.add(card);
+        render();
+      } else if (state.phase === 'pegging' && state.peg.turn === viewer()) {
+        doAction({kind:'peg', card: card});
+      }
+    });
+  });
+}
+
+/* ---------- wiring ---------- */
+$('nameInput').value = myName;
+$('modeAi').addEventListener('click', () => startLocal('ai'));
+$('modePass').addEventListener('click', () => startLocal('pass'));
+$('modeHost').addEventListener('click', createOnline);
+$('modeJoin').addEventListener('click', () => joinOnline($('joinCode').value));
+$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinOnline($('joinCode').value); });
+$('quitBtn').addEventListener('click', leaveGame);
+$('shareBtn').addEventListener('click', async () => {
+  if (mode === 'online' && roomCode) { shareRoom(); return; }
+  const url = location.origin + location.pathname;
+  try {
+    if (navigator.share) { await navigator.share({title:'Cribbage', text:'Play cribbage with me: ' + url, url: url}); return; }
+    throw new Error('no share');
+  } catch(e) {
+    try { await navigator.clipboard.writeText(url); showLobbyErr(''); alert('Link copied: ' + url); }
+    catch(e2) { alert('Copy this link: ' + url); }
+  }
+});
+
+// Deep link: ?room=CODE auto-joins
+(function () {
+  const params = new URLSearchParams(location.search);
+  const room = (params.get('room') || '').toUpperCase();
+  if (room) {
+    $('joinCode').value = room;
+    joinOnline(room);
+  }
+})();
+</script>
+</body>
+</html>
