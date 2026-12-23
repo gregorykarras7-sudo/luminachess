@@ -215,7 +215,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.3 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.4 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -315,13 +315,14 @@
                         <div class="flex items-center gap-1.5">
                             <button id="btnTTS" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Read Aloud: OFF</button>
                             <select id="narratorVoiceSelect" title="Narrator voice" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100">
-                                <option value="british-female">🇬🇧 British Woman</option>
-                                <option value="british-male">🇬🇧 British Man</option>
+                                <option value="female">Female voice</option>
+                                <option value="male">Male voice</option>
                                 <option value="default">Default voice</option>
                             </select>
                             <button id="btnSpeakAgain" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-700 hover:bg-sky-600">Replay</button>
                         </div>
                     </div>
+                                        <p id="narratorVoiceHint" class="text-[11px] text-slate-500">Tip: install Google Text-to-Speech voices in phone Settings for the most natural narrator.</p>
                     <p id="narratorText" class="text-sm text-slate-200 leading-relaxed">
                         Welcome to LuminaChess! Select a piece to see its color-coded legal moves, or pick an Opening / Mate Pattern below to learn step by step.
                     </p>
@@ -749,27 +750,73 @@ let puzzleHintUCI = null;
 let isPro = localStorage.getItem('luminachess_pro') === 'true';
 
 // ==================== NARRATOR & TTS ====================
-// Calm, sophisticated British narrator: prefer an en-GB voice matching the
-// picker (British Woman / British Man / Default), fall back gracefully to
-// any en-GB voice, then the device default — TTS never breaks.
-let narratorVoicePref = 'british-female';
+// Regular female / male narrator. Browser speech quality depends entirely on
+// the voices installed on the device, so rank every available voice for
+// naturalness (neural/natural voices first, robotic ones last) and pick the
+// best match for the chosen gender. Falls back to the device default voice
+// gracefully — TTS never breaks.
+let narratorVoicePref = 'female';
 try { narratorVoicePref = localStorage.getItem('luminachess_narrator_voice') || narratorVoicePref; } catch (_) {}
-if (!['british-female', 'british-male', 'default'].includes(narratorVoicePref)) narratorVoicePref = 'british-female';
+// Migrate the old British picker values to the regular voice picker.
+if (narratorVoicePref === 'british-female') narratorVoicePref = 'female';
+if (narratorVoicePref === 'british-male') narratorVoicePref = 'male';
+if (!['female', 'male', 'default'].includes(narratorVoicePref)) narratorVoicePref = 'female';
+try { localStorage.setItem('luminachess_narrator_voice', narratorVoicePref); } catch (_) {}
 let narratorVoices = [];
-const BRITISH_FEMALE_NAMES = ['kate', 'serena', 'hazel', 'susan', 'libby', 'sonia', 'aria', 'amy', 'emma', 'joanna', 'salli', 'fiona', 'moira', 'tessa', 'veena', 'priya', 'female'];
-const BRITISH_MALE_NAMES = ['daniel', 'arthur', 'ryan', 'george', 'brian', 'thomas', 'oliver', 'harry', 'jack', 'alfie', 'male'];
-function isBritishVoice(v) {
-    const lang = String(v.lang || '').toLowerCase().replace('_', '-');
-    const name = String(v.name || '').toLowerCase();
-    return lang === 'en-gb' || lang.startsWith('en-gb-') ||
-        name.includes('united kingdom') || name.includes('british') || name.includes('uk english');
+// Known natural-sounding voices, best first. Scores are relative ranking
+// points; gender is taken from these lists plus Female/Male in the name.
+const NATURAL_FEMALE_VOICES = [
+    ['google uk english female', 120], ['microsoft aria', 118], ['microsoft jenny', 116],
+    ['microsoft emma', 114], ['google us english', 112], ['samantha', 108],
+    ['karen', 104], ['tessa', 102], ['moira', 100], ['fiona', 100],
+    ['serena', 98], ['kate', 96], ['libby', 96], ['sonia', 94],
+    ['hazel', 90], ['susan', 88], ['zira', 84], ['amy', 82],
+    ['joanna', 82], ['salli', 80], ['veena', 78], ['priya', 78]
+];
+const NATURAL_MALE_VOICES = [
+    ['google uk english male', 120], ['microsoft guy', 118], ['microsoft christopher', 116],
+    ['microsoft eric', 114], ['daniel', 108], ['alex', 106], ['arthur', 102],
+    ['ryan', 100], ['george', 98], ['brian', 96], ['thomas', 94],
+    ['oliver', 92], ['harry', 90], ['jack', 88], ['mark', 84],
+    ['david', 40] // widely installed but robotic — last resort only
+];
+const ROBOTIC_VOICE_MARKERS = ['espeak', 'festival', 'pico', 'compact', 'mbrola', 'flite'];
+function isRoboticVoice(v) {
+    const name = String(v && v.name || '').toLowerCase();
+    return ROBOTIC_VOICE_MARKERS.some(m => name.includes(m));
 }
-function voiceMatchesGender(v, gender) {
-    const name = String(v.name || '').toLowerCase();
-    const names = gender === 'female' ? BRITISH_FEMALE_NAMES : BRITISH_MALE_NAMES;
+function voiceGender(v) {
+    const name = String(v && v.name || '').toLowerCase();
     // 'female' contains 'male' — check the female marker first.
-    if (gender === 'male' && name.includes('female')) return false;
-    return names.some(n => name.includes(n));
+    if (name.includes('female')) return 'female';
+    if (name.includes('male')) return 'male';
+    if (NATURAL_FEMALE_VOICES.some(([n]) => name.includes(n))) return 'female';
+    if (NATURAL_MALE_VOICES.some(([n]) => name.includes(n))) return 'male';
+    return null;
+}
+function scoreNarratorVoice(v, gender) {
+    const name = String(v && v.name || '').toLowerCase();
+    const lang = String(v && v.lang || '').toLowerCase().replace('_', '-');
+    // English only: a non-English voice reading English sounds broken.
+    if (lang && !lang.startsWith('en')) return -1000;
+    const knownGender = voiceGender(v);
+    if (knownGender && knownGender !== gender) return -1000; // never cross genders
+    let score = 0;
+    if (lang === 'en-us' || lang === 'en-ca' || lang === 'en-gb') score += 40;
+    else if (lang.startsWith('en')) score += 30;
+    else if (name.includes('english')) score += 20;
+    const naturalList = gender === 'female' ? NATURAL_FEMALE_VOICES : NATURAL_MALE_VOICES;
+    const natural = naturalList.find(([n]) => name.includes(n));
+    if (natural) score += natural[1];
+    if (knownGender === gender) score += 50;
+    if (name.includes('natural') || name.includes('neural')) score += 70;
+    if (name.includes('wavenet') || name.includes('studio') || name.includes('online')) score += 50;
+    if (name.includes('google')) score += 35;
+    else if (name.includes('microsoft')) score += 15;
+    if (v && v.localService) score += 5;
+    if (v && v.default) score += 3;
+    if (isRoboticVoice(v)) score -= 160;
+    return score;
 }
 function refreshNarratorVoices() {
     if (!('speechSynthesis' in window)) { narratorVoices = []; return narratorVoices; }
@@ -780,20 +827,28 @@ function refreshNarratorVoices() {
 function pickNarratorVoice() {
     if (narratorVoicePref === 'default') return null;
     if (!narratorVoices.length) refreshNarratorVoices();
-    const british = narratorVoices.filter(isBritishVoice);
-    if (!british.length) return null;
-    const gender = narratorVoicePref === 'british-male' ? 'male' : 'female';
-    return british.find(v => voiceMatchesGender(v, gender)) || british[0];
+    const gender = narratorVoicePref === 'male' ? 'male' : 'female';
+    let best = null, bestScore = -Infinity;
+    for (const v of narratorVoices) {
+        const score = scoreNarratorVoice(v, gender);
+        if (score > bestScore) { bestScore = score; best = v; }
+    }
+    // Nothing usable (no English voice of this gender): device default.
+    return bestScore > -1000 ? best : null;
 }
 function updateNarratorVoicePicker() {
     const sel = document.getElementById('narratorVoiceSelect');
     if (!sel) return;
     sel.value = narratorVoicePref;
-    const hasBritish = narratorVoices.some(isBritishVoice);
-    const suffix = (narratorVoices.length && !hasBritish) ? ' (device default)' : '';
+    // Note it in the label when the device only offers robotic voices.
+    let suffix = '';
+    if (narratorVoices.length && narratorVoicePref !== 'default') {
+        const picked = pickNarratorVoice();
+        if (!picked || isRoboticVoice(picked)) suffix = ' (device voice)';
+    }
     const labels = {
-        'british-female': '🇬🇧 British Woman' + suffix,
-        'british-male': '🇬🇧 British Man' + suffix,
+        'female': 'Female voice' + (narratorVoicePref === 'female' ? suffix : ''),
+        'male': 'Male voice' + (narratorVoicePref === 'male' ? suffix : ''),
         'default': 'Default voice'
     };
     if (sel.options) {
@@ -804,19 +859,42 @@ function updateNarratorVoicePicker() {
     }
 }
 function setNarratorVoicePreference(pref) {
-    if (!['british-female', 'british-male', 'default'].includes(pref)) return;
+    if (pref === 'british-female') pref = 'female';
+    if (pref === 'british-male') pref = 'male';
+    if (!['female', 'male', 'default'].includes(pref)) return;
     narratorVoicePref = pref;
     try { localStorage.setItem('luminachess_narrator_voice', pref); } catch (_) {}
     refreshNarratorVoices();
-    if (ttsOn && narratorOn) narrate('Hello. I shall be your narrator for this lesson.', true);
+    if (ttsOn && narratorOn) narrate("Hello, I'll be your narrator for this lesson.", true);
 }
 if ('speechSynthesis' in window) {
     refreshNarratorVoices();
     try {
+        // Voices often arrive late; re-rank when they do so the next
+        // narration automatically upgrades to the best natural voice.
         if (window.speechSynthesis.addEventListener)
             window.speechSynthesis.addEventListener('voiceschanged', refreshNarratorVoices);
         else window.speechSynthesis.onvoiceschanged = refreshNarratorVoices;
     } catch (_) {}
+}
+// Split narration into sentences and queue them: prosody resets at each
+// sentence instead of one monotone block, which sounds far more natural.
+function splitNarrationSentences(text) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    const parts = clean.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [clean];
+    const sentences = [];
+    let fragment = '';
+    for (const part of parts) {
+        const s = part.trim();
+        if (!s) continue;
+        // Hold tiny fragments ("Step 1.") and merge into the next sentence.
+        if (!fragment && s.length < 12 && s.endsWith('.')) { fragment = s; continue; }
+        sentences.push(fragment ? fragment + ' ' + s : s);
+        fragment = '';
+    }
+    if (fragment) sentences.push(fragment);
+    return sentences.length ? sentences : [clean];
 }
 function narrate(text, forceSpeak = false) {
     lastSpokenText = text;
@@ -826,22 +904,27 @@ function narrate(text, forceSpeak = false) {
     if (!('speechSynthesis' in window)) return;
     try {
         window.speechSynthesis.cancel();
-        const utt = new SpeechSynthesisUtterance(text);
         const voice = pickNarratorVoice();
-        if (voice) { utt.voice = voice; utt.lang = voice.lang || 'en-GB'; }
-        else if (narratorVoicePref !== 'default') utt.lang = 'en-GB';
-        utt.rate = 0.92; // calm, unhurried delivery
-        utt.pitch = narratorVoicePref === 'british-male' ? 0.95 : 1.0;
-        utt.volume = 1;
+        const sentences = splitNarrationSentences(text);
         const bars = document.getElementById('speakBars');
-        utt.onstart = () => bars && bars.classList.remove('hidden');
-        utt.onend = () => bars && bars.classList.add('hidden');
-        utt.onerror = () => bars && bars.classList.add('hidden');
-        currentUtterance = utt;
-        window.speechSynthesis.speak(utt);
+        sentences.forEach((sentence, i) => {
+            const utt = new SpeechSynthesisUtterance(sentence);
+            if (voice) { utt.voice = voice; utt.lang = voice.lang || 'en-US'; }
+            else if (narratorVoicePref !== 'default') utt.lang = 'en-US';
+            utt.rate = 0.98; // near-natural pace; slower reads as robotic
+            utt.pitch = 1.0; // no pitch shifting — it adds the robot sound
+            utt.volume = 1;
+            const isLast = i === sentences.length - 1;
+            utt.onstart = () => bars && bars.classList.remove('hidden');
+            // Only the final sentence ends the speaking indicator; pacing
+            // waits on speechSynthesis.speaking/pending for the whole queue.
+            utt.onend = () => { if (isLast) bars && bars.classList.add('hidden'); };
+            utt.onerror = () => { if (isLast) bars && bars.classList.add('hidden'); };
+            currentUtterance = utt;
+            window.speechSynthesis.speak(utt);
+        });
     } catch (_) {}
 }
-
 
 // ==================== LESSON PACING ====================
 // Auto-play / auto-reply wait long enough to read (or hear) the narrator's
