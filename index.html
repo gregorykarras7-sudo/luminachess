@@ -226,7 +226,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.9 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.10 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -333,7 +333,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.9 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.10 · Dec 23</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
@@ -4605,7 +4605,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.9';
+const APP_VERSION = 'v1.4.10';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5572,23 +5572,38 @@ function onlSubmitNameSheet() {
     }
 }
 
-// ---------- update banner ----------
+// ---------- update banner / auto-refresh ----------
+// Refreshing the app refreshes the version: the on-load check
+// auto-reloads ONCE cache-busted into a newer deployed build
+// (loop-guarded, max 1 auto-reload per 60s). Later checks show the
+// tap-to-refresh banner instead of yanking a game in progress.
+// Saved games live in localStorage, untouched by the reload.
+let onlUpdateAutoArmed = true; // only the first (on-load) check may auto-reload
 function onlCheckForUpdate() {
     const now = Date.now();
     if (now - onlineUpdateCheckAt < 60000) return;
     onlineUpdateCheckAt = now;
+    const autoThisCheck = onlUpdateAutoArmed; onlUpdateAutoArmed = false;
     const page = location.pathname.endsWith('chess-pilot-v2.html') ? 'chess-pilot-v2.html' : 'index.html';
     fetch(page + '?update-check=' + now, { cache: 'no-store' })
         .then(r => r.ok ? r.text() : '')
         .then(html => {
             const m = html && html.match(/APP_VERSION = '(v[0-9.]+)'/);
-            if (!m || !onlVersionNewer(m[1], APP_VERSION)) return;
+            if (!m) { if (autoThisCheck) onlUpdateAutoArmed = true; return; }
+            if (!onlVersionNewer(m[1], APP_VERSION)) return;
+            let lastAuto = 0;
+            try { lastAuto = +(sessionStorage.getItem('luminachess_auto_update_reloaded_at') || 0); } catch (_) {}
+            if (autoThisCheck && Date.now() - lastAuto >= 60000) {
+                try { sessionStorage.setItem('luminachess_auto_update_reloaded_at', String(Date.now())); } catch (_) {}
+                onlApplyUpdate();
+                return;
+            }
             const banner = onlEl('onlineUpdateBanner');
             if (!banner) return;
             banner.textContent = `✨ New version ${m[1]} is ready — tap to refresh (your saved games stay put)`;
             banner.classList.remove('hidden');
         })
-        .catch(() => {});
+        .catch(() => { if (autoThisCheck) onlUpdateAutoArmed = true; });
 }
 async function onlApplyUpdate() {
     try {
@@ -6108,7 +6123,8 @@ if ('serviceWorker' in navigator) {
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') checkForUpdate();
       });
-      setInterval(checkForUpdate, 30 * 60 * 1000);
+      setInterval(checkForUpdate, 15 * 60 * 1000);
+      setInterval(function () { if (typeof onlCheckForUpdate === 'function') onlCheckForUpdate(); }, 15 * 60 * 1000);
     }).catch(function () {});
   });
 }
