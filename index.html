@@ -213,7 +213,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.1 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.2 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -312,6 +312,11 @@
                         </div>
                         <div class="flex items-center gap-1.5">
                             <button id="btnTTS" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Read Aloud: OFF</button>
+                            <select id="narratorVoiceSelect" title="Narrator voice" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100">
+                                <option value="british-female">🇬🇧 British Woman</option>
+                                <option value="british-male">🇬🇧 British Man</option>
+                                <option value="default">Default voice</option>
+                            </select>
                             <button id="btnSpeakAgain" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-700 hover:bg-sky-600">Replay</button>
                         </div>
                     </div>
@@ -742,6 +747,75 @@ let puzzleHintUCI = null;
 let isPro = localStorage.getItem('luminachess_pro') === 'true';
 
 // ==================== NARRATOR & TTS ====================
+// Calm, sophisticated British narrator: prefer an en-GB voice matching the
+// picker (British Woman / British Man / Default), fall back gracefully to
+// any en-GB voice, then the device default — TTS never breaks.
+let narratorVoicePref = 'british-female';
+try { narratorVoicePref = localStorage.getItem('luminachess_narrator_voice') || narratorVoicePref; } catch (_) {}
+if (!['british-female', 'british-male', 'default'].includes(narratorVoicePref)) narratorVoicePref = 'british-female';
+let narratorVoices = [];
+const BRITISH_FEMALE_NAMES = ['kate', 'serena', 'hazel', 'susan', 'libby', 'sonia', 'aria', 'amy', 'emma', 'joanna', 'salli', 'fiona', 'moira', 'tessa', 'veena', 'priya', 'female'];
+const BRITISH_MALE_NAMES = ['daniel', 'arthur', 'ryan', 'george', 'brian', 'thomas', 'oliver', 'harry', 'jack', 'alfie', 'male'];
+function isBritishVoice(v) {
+    const lang = String(v.lang || '').toLowerCase().replace('_', '-');
+    const name = String(v.name || '').toLowerCase();
+    return lang === 'en-gb' || lang.startsWith('en-gb-') ||
+        name.includes('united kingdom') || name.includes('british') || name.includes('uk english');
+}
+function voiceMatchesGender(v, gender) {
+    const name = String(v.name || '').toLowerCase();
+    const names = gender === 'female' ? BRITISH_FEMALE_NAMES : BRITISH_MALE_NAMES;
+    // 'female' contains 'male' — check the female marker first.
+    if (gender === 'male' && name.includes('female')) return false;
+    return names.some(n => name.includes(n));
+}
+function refreshNarratorVoices() {
+    if (!('speechSynthesis' in window)) { narratorVoices = []; return narratorVoices; }
+    try { narratorVoices = window.speechSynthesis.getVoices() || []; } catch (_) { narratorVoices = []; }
+    updateNarratorVoicePicker();
+    return narratorVoices;
+}
+function pickNarratorVoice() {
+    if (narratorVoicePref === 'default') return null;
+    if (!narratorVoices.length) refreshNarratorVoices();
+    const british = narratorVoices.filter(isBritishVoice);
+    if (!british.length) return null;
+    const gender = narratorVoicePref === 'british-male' ? 'male' : 'female';
+    return british.find(v => voiceMatchesGender(v, gender)) || british[0];
+}
+function updateNarratorVoicePicker() {
+    const sel = document.getElementById('narratorVoiceSelect');
+    if (!sel) return;
+    sel.value = narratorVoicePref;
+    const hasBritish = narratorVoices.some(isBritishVoice);
+    const suffix = (narratorVoices.length && !hasBritish) ? ' (device default)' : '';
+    const labels = {
+        'british-female': '🇬🇧 British Woman' + suffix,
+        'british-male': '🇬🇧 British Man' + suffix,
+        'default': 'Default voice'
+    };
+    if (sel.options) {
+        for (let i = 0; i < sel.options.length; i++) {
+            const opt = sel.options[i];
+            if (labels[opt.value]) opt.textContent = labels[opt.value];
+        }
+    }
+}
+function setNarratorVoicePreference(pref) {
+    if (!['british-female', 'british-male', 'default'].includes(pref)) return;
+    narratorVoicePref = pref;
+    try { localStorage.setItem('luminachess_narrator_voice', pref); } catch (_) {}
+    refreshNarratorVoices();
+    if (ttsOn && narratorOn) narrate('Hello. I shall be your narrator for this lesson.', true);
+}
+if ('speechSynthesis' in window) {
+    refreshNarratorVoices();
+    try {
+        if (window.speechSynthesis.addEventListener)
+            window.speechSynthesis.addEventListener('voiceschanged', refreshNarratorVoices);
+        else window.speechSynthesis.onvoiceschanged = refreshNarratorVoices;
+    } catch (_) {}
+}
 function narrate(text, forceSpeak = false) {
     lastSpokenText = text;
     const el = document.getElementById('narratorText');
@@ -751,7 +825,12 @@ function narrate(text, forceSpeak = false) {
     try {
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(text);
-        utt.rate = 1.02;
+        const voice = pickNarratorVoice();
+        if (voice) { utt.voice = voice; utt.lang = voice.lang || 'en-GB'; }
+        else if (narratorVoicePref !== 'default') utt.lang = 'en-GB';
+        utt.rate = 0.92; // calm, unhurried delivery
+        utt.pitch = narratorVoicePref === 'british-male' ? 0.95 : 1.0;
+        utt.volume = 1;
         const bars = document.getElementById('speakBars');
         utt.onstart = () => bars && bars.classList.remove('hidden');
         utt.onend = () => bars && bars.classList.add('hidden');
@@ -873,6 +952,14 @@ function updateLessonModeButton() {
     const btn = document.getElementById('btnLessonMode');
     if (btn) btn.textContent = lessonHandsOn ? 'Lesson: Hands-On 👋' : 'Lesson: Watch';
 }
+// UCI comparison that understands promotion suffixes: a tapped f7->f8
+// (auto-queen) matches the lesson's f7f8q, and vice versa.
+function uciMatches(a, b) {
+    if (!a || !b) return false;
+    if (a.slice(0, 4) !== b.slice(0, 4)) return false;
+    const pa = a[4] || 'q', pb = b[4] || 'q';
+    return pa === pb;
+}
 function clearHandsOnPrompt() {
     handsOnPromptUCI = null;
     handsOnPromptKey = '';
@@ -935,7 +1022,7 @@ function presentHandsOnPrompt(force = false) {
 // just played finish (text pace + TTS) before narrating the next prompt.
 function scheduleHandsOnPrompt() {
     const target = currentHandsOnTarget();
-    if (!target) return false;
+    if (!target) { clearHandsOnPrompt(); return false; }
     if (handsOnPromptKey === target.key && handsOnTimer) return true;
     handsOnPromptUCI = target.uci;
     handsOnPromptKey = target.key;
@@ -967,6 +1054,7 @@ function schedulePatternDefense() {
     if (!lessonHandsOn || modeState !== 'pattern' || !currentPattern) return false;
     if (currentPattern.ply >= currentPattern.puzzle.solution.length) return false;
     if (state.turn === currentPattern.attacker) return false;
+    clearHandsOnPrompt();
     cancelHandsOnTimer();
     handsOnTimer = scheduleAfterNarration(lastSpokenText, () => {
         handsOnTimer = null;
@@ -1004,8 +1092,9 @@ function retryHandsOnMove() {
     if (!choice) return;
     handsOnChoice = null;
     if (choice.pattern) {
-        // Pattern wrong moves are not played; just re-prompt the mating move.
-        presentHandsOnPrompt(true);
+        // Pattern wrong moves are not played; just re-prompt the mating move
+        // (or let the defender's reply play itself if it is their turn).
+        if (!presentHandsOnPrompt(true)) schedulePatternDefense();
         return;
     }
     // Truncate the wrong move so we are live again, not reviewing history.
@@ -1023,7 +1112,7 @@ function exploreHandsOnMove() {
     if (choice.pattern) {
         // Keep exploring from the pattern position in guided free play.
         const legal = getLegalMoves(state);
-        const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === choice.wrongUCI);
+        const m = legal.find(mv => uciMatches(coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) + (mv.promo ? mv.promo.toLowerCase() : ''), choice.wrongUCI));
         modeState = 'game';
         currentPattern = null;
         activeStudy = null;
@@ -1094,7 +1183,11 @@ function handsOnBannerText() {
             `Retry the highlighted move, or keep exploring?`;
     }
     if (autoPlayPaused) return 'Paused — explore freely, then press Resume to continue the lesson.';
-    if (lessonHandsOn && handsOnPromptText && handsOnPromptUCI) return handsOnPromptText;
+    if (lessonHandsOn && handsOnPromptText && handsOnPromptUCI) {
+        const target = currentHandsOnTarget();
+        if (target && target.uci === handsOnPromptUCI) return handsOnPromptText;
+        return '';
+    }
     return '';
 }
 
@@ -1109,7 +1202,11 @@ function getFallbackExplanation(prevS, m, san) {
 
 // ==================== CORE GAME ACTIONS ====================
 function executeMove(m, legalMoves) {
-    // A manual move takes over from any pending paced step.
+    // A manual move takes over from any pending paced step. The prompt for
+    // the move just played is stale the instant it lands — clear it so the
+    // opponent's (correct) reply can never be flagged against it. The next
+    // prompt is scheduled at the end of this function.
+    clearHandsOnPrompt();
     cancelHandsOnTimer();
     cancelStudyAutoReply();
     cancelAITimer();
@@ -1213,7 +1310,7 @@ function handleSquareClick(sqName, legalMoves) {
     if (selectedSq) {
         const match = legalMoves.find(m => coordsToSq(m.fr, m.fc) === selectedSq && coordsToSq(m.tr, m.tc) === sqName);
         if (match) {
-            const matchUCI = coordsToSq(match.fr, match.fc) + coordsToSq(match.tr, match.tc);
+            const matchUCI = coordsToSq(match.fr, match.fc) + coordsToSq(match.tr, match.tc) + (match.promo ? match.promo.toLowerCase() : '');
             if (modeState === 'puzzle') { handlePuzzleMove(match); return; }
             if (modeState === 'pattern') {
                 if (!lessonHandsOn) {
@@ -1221,27 +1318,30 @@ function handleSquareClick(sqName, legalMoves) {
                     return;
                 }
                 const expectedUCI = currentPattern.puzzle.solution[currentPattern.ply];
-                if (matchUCI === expectedUCI) { patternStep(); return; }
+                if (uciMatches(matchUCI, expectedUCI)) { patternStep(); return; }
                 const expected = findLegalMove(state, expectedUCI);
                 handsOnChoice = { pattern: true, wrongUCI: matchUCI, expectedUCI,
                                   expectedSAN: expected ? moveToSAN(state, expected) : expectedUCI };
                 selectedSq = null;
-                narrate(`That's legal, but the mating move is ${handsOnChoice.expectedSAN}. ` +
+                narrate(`That's legal, but the pattern move is ${handsOnChoice.expectedSAN}. ` +
                     `Retry the highlighted move, or keep exploring?`);
                 renderAll();
                 pulseHandsOnHighlight();
                 return;
             }
-            if (lessonHandsOn && handsOnPromptUCI && matchUCI !== handsOnPromptUCI) {
+            const handsOnTarget = lessonHandsOn ? currentHandsOnTarget() : null;
+            if (handsOnTarget && !uciMatches(matchUCI, handsOnTarget.uci) &&
+                !bookMovesAtPosition(state).some(u => uciMatches(matchUCI, u))) {
                 // Wrong legal move: play it, then offer retry vs keep exploring.
-                // Opponent auto-reply / AI wait until the user chooses.
+                // Opponent auto-reply / AI wait until the user chooses. The
+                // expected move is recomputed from the live position — a
+                // stored prompt from an earlier ply must never judge this move.
                 const expected = legalMoves.find(mv =>
-                    coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === handsOnPromptUCI);
-                const guidance = getLearningGuidance();
+                    coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === handsOnTarget.uci);
                 handsOnChoice = { pattern: false, wrongUCI: matchUCI,
-                                  expectedUCI: handsOnPromptUCI,
-                                  expectedSAN: expected ? moveToSAN(state, expected) : handsOnPromptUCI,
-                                  note: guidance ? guidance.note : '',
+                                  expectedUCI: handsOnTarget.uci,
+                                  expectedSAN: expected ? moveToSAN(state, expected) : handsOnTarget.uci,
+                                  note: handsOnTarget.note || '',
                                   viewIndexBefore: viewIndex };
                 executeMove(match, legalMoves);
                 narrate(`That's legal, but the lesson move is ${handsOnChoice.expectedSAN}` +
@@ -1361,6 +1461,13 @@ function matchBookPosition(s) {
         if (mine.length) return mine.reduce((a, b) => (b.ply > a.ply ? b : a));
     }
     return candidates[0];
+}
+// Every book move any library line plays from this exact position — an
+// alternative book move / transposition is a correct move in Hands-On mode.
+function bookMovesAtPosition(s) {
+    return (getLibraryPositionMap().get(positionKey(s)) || [])
+        .filter(c => c.ply < c.line.moves.length)
+        .map(c => c.line.moves[c.ply]);
 }
 function detectBookLine() {
     if (activeStudy || viewIndex === 0) return null;
@@ -3451,6 +3558,9 @@ function init() {
         if (!ttsOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     });
     document.getElementById('btnSpeakAgain').addEventListener('click', () => narrate(lastSpokenText || 'Ready to learn chess!', true));
+    const voiceSelect = document.getElementById('narratorVoiceSelect');
+    if (voiceSelect) voiceSelect.addEventListener('change', e => setNarratorVoicePreference(e.target.value));
+    refreshNarratorVoices();
     document.getElementById('gameModeSelect').addEventListener('change', e => {
         gameMode = e.target.value;
         clearHandsOnPrompt();
