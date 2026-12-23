@@ -226,7 +226,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.5 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.6 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -259,11 +259,67 @@
             </div>
         </div>
 
+<!-- Online rooms -->
+        <div id="onlineUpdateBanner" class="hidden cursor-pointer bg-amber-400 text-slate-950 rounded-2xl px-4 py-2.5 text-xs font-extrabold text-center shadow-lg" role="button" tabindex="0"></div>
+        <section id="onlinePanel" class="bg-slate-900/85 border border-cyan-500/40 rounded-2xl px-4 py-3 shadow-lg space-y-3" aria-label="Play a friend online">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <div class="text-sm font-extrabold text-cyan-200">🌐 Play a Friend</div>
+                    <div id="onlineStatus" class="text-xs text-slate-300">Create a room or join with a code.</div>
+                </div>
+                <span id="onlineVersion" class="text-[11px] font-bold text-slate-400"></span>
+            </div>
+            <div id="onlineAwayBanner" class="hidden bg-amber-950/70 border border-amber-500/50 text-amber-100 rounded-xl px-3 py-2 text-xs font-semibold"></div>
+            <div id="onlineSetup" class="flex flex-wrap items-end gap-2">
+                <label class="flex flex-col gap-1 text-[11px] font-bold text-slate-300">Your name
+                    <input id="onlineName" type="text" maxlength="20" autocomplete="name" autocapitalize="words" enterkeyhint="done" placeholder="Your name" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-100" style="font-size:16px" />
+                </label>
+                <label class="flex flex-col gap-1 text-[11px] font-bold text-slate-300">Play as
+                    <select id="onlineColor" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-100" style="font-size:16px">
+                        <option value="random">Random</option><option value="w">White</option><option value="b">Black</option>
+                    </select>
+                </label>
+                <button id="btnOnlineCreate" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-cyan-600 hover:bg-cyan-500 text-white transition">🌐 Create Room</button>
+                <label class="flex flex-col gap-1 text-[11px] font-bold text-slate-300">Room code
+                    <input id="onlineJoinCode" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" enterkeyhint="go" placeholder="ABC234" class="w-28 px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-100 uppercase" style="font-size:16px" />
+                </label>
+                <button id="btnOnlineJoin" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white transition">🎟️ Join</button>
+            </div>
+            <div id="onlineRoomBox" class="hidden space-y-2">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="font-bold text-slate-300">Room</span>
+                    <span id="onlineRoomCode" class="font-mono text-lg font-extrabold tracking-widest text-cyan-200"></span>
+                    <span id="onlinePlayers" class="text-slate-300"></span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="btnOnlineCopyInvite" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-700 hover:bg-cyan-600 text-white transition">📋 Copy invite</button>
+                    <button id="btnOnlineShareInvite" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">↗ Share invite</button>
+                    <button id="btnOnlineEditName" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">✏️ Name</button>
+                    <button id="btnOnlineBookHint" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Book hint: OFF</button>
+                </div>
+                <div id="onlineOfferBox" class="hidden flex flex-wrap items-center gap-2 bg-amber-950/60 border border-amber-500/50 rounded-xl px-3 py-2 text-xs font-semibold text-amber-100">
+                    <span id="onlineOfferText"></span>
+                    <button id="btnOnlineOfferAccept" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Accept</button>
+                    <button id="btnOnlineOfferDecline" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold">Decline</button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="btnOnlineResign" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-700 hover:bg-rose-600 text-white transition">🏳️ Resign</button>
+                    <button id="btnOnlineDraw" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">½ Offer draw</button>
+                    <button id="btnOnlineRematch" class="hidden px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white transition">↻ Rematch</button>
+                    <button id="btnOnlineLeave" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 transition">Leave room</button>
+                </div>
+            </div>
+            <div id="onlineSavedWrap" class="hidden space-y-1.5">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Resume online game</div>
+                <div id="onlineSavedList" class="space-y-1.5"></div>
+            </div>
+        </section>
+
         <!-- Settings: every toggle, grouped and explained -->
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.5 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.6 · Dec 23</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Board</div>
@@ -479,6 +535,22 @@
                 </div>
             </div>
         </div>
+    </div>
+
+<!-- Online invite / name sheet (iOS-safe: real input, no prompt()) -->
+    <div id="onlineNameModal" class="hidden fixed inset-0 z-[60] flex items-start justify-center p-4 pt-16 bg-slate-950/85 backdrop-blur-sm">
+        <form id="onlineNameForm" class="relative w-full max-w-md bg-gradient-to-b from-slate-900 to-slate-950 border border-cyan-500/40 rounded-3xl p-6 shadow-2xl space-y-4">
+            <button type="button" id="btnOnlineNameCancel" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" title="Cancel">✕</button>
+            <div class="text-center space-y-1">
+                <div id="onlineNameTitle" class="text-xl font-extrabold text-white">🎟️ You're invited!</div>
+                <p id="onlineNameSub" class="text-xs text-slate-400">Pick your name, then join the room.</p>
+            </div>
+            <label class="block text-xs font-bold text-slate-300">Your name
+                <input id="onlineNameInput" type="text" maxlength="20" autocomplete="name" autocapitalize="words" enterkeyhint="done" placeholder="Your name" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-100" style="font-size:17px" />
+            </label>
+            <p id="onlineNameError" class="hidden text-xs font-semibold text-rose-300"></p>
+            <button type="submit" id="btnOnlineNameSubmit" class="w-full py-3 rounded-2xl font-extrabold text-sm bg-cyan-600 hover:bg-cyan-500 text-white transition">Join game</button>
+        </form>
     </div>
 
     <!-- First-run welcome tour -->
@@ -838,6 +910,9 @@ let studyTakeawayKey = ''; // completion takeaway already spoken for this run
 let guidanceCache = null;
 let libraryPositionMap = null;
 let modeState = 'game'; // 'game' | 'puzzle' | 'pattern' | 'quiz'
+let online = null; // online room session (see ONLINE ROOMS module)
+let onlineApplying = false;
+let onlineActorName = '';
 let savedGame = null;
 let currentPuzzle = null;
 let currentPattern = null;
@@ -1420,7 +1495,7 @@ function executeMove(m, legalMoves) {
         stateSnapshots = stateSnapshots.slice(0, viewIndex + 1);
         state = cloneState(stateSnapshots[viewIndex]);
     }
-    const prevGuidance = getLearningGuidance();
+    const prevGuidance = onlineApplying ? null : getLearningGuidance();
     const prevState = cloneState(state);
     const moverColor = state.turn;
     const uci = coordsToSq(m.fr, m.fc) + coordsToSq(m.tr, m.tc);
@@ -1439,7 +1514,7 @@ function executeMove(m, legalMoves) {
         return;
     }
 
-    const guidance = getLearningGuidance();
+    const guidance = onlineApplying ? null : getLearningGuidance();
     const gameOver = getLegalMoves(state).length === 0;
     const sideName = moverColor === 'w' ? 'White' : 'Black';
     const nextText = guidance
@@ -1449,7 +1524,11 @@ function executeMove(m, legalMoves) {
         : '';
 
     let narrationText;
-    if (gameOver) {
+    if (onlineApplying) {
+        narrationText = gameOver
+            ? getFallbackExplanation(prevState, m, san)
+            : `${onlineActorName || sideName} played ${san}.${san.includes('+') ? ' Check!' : ''} ${state.turn === (online ? online.myColor : '') ? 'Your move.' : ''}`.trim();
+    } else if (gameOver) {
         narrationText = getFallbackExplanation(prevState, m, san);
     } else if (prevGuidance && prevGuidance.kind === 'book' && uci === prevGuidance.uci) {
         if (activeStudy && prevGuidance.line === activeStudy) {
@@ -1498,6 +1577,7 @@ function executeMove(m, legalMoves) {
     narrate(narrationText);
 
     renderAll();
+    if (onlineApplying && typeof onlAfterMove === 'function') onlAfterMove(uci, san);
     maybeTriggerAI();
     maybeAutoStudyReply();
     // Hands-On: after the opponent replies (or with Auto-Reply OFF, right
@@ -1506,6 +1586,7 @@ function executeMove(m, legalMoves) {
 }
 
 function handleSquareClick(sqName, legalMoves) {
+    if (online && modeState === 'game') { onlHandleClick(sqName, legalMoves); return; }
     if (modeState === 'quiz') {
         narrate('Name that mate — pick the pattern from the choices in the Puzzles tab.');
         return;
@@ -1612,6 +1693,10 @@ function jumpToMove(idx) {
 function stepHistory(delta) { jumpToMove(viewIndex + delta); }
 
 function resetGame(fromLoadStudy = false) {
+    if (online && fromLoadStudy !== true) {
+        narrate('Online game — use Resign, Offer draw, Rematch, or Leave room instead of Reset.');
+        return;
+    }
     cancelAllPacedSteps();
     handsOnChoice = null;
     autoPlayPaused = false;
@@ -1657,6 +1742,7 @@ function startLessonIntro(study) {
 }
 
 function loadStudy(study) {
+    if (online) { narrate('Leave the online room first — lessons are separate from online games.'); return; }
     if (modeState !== 'game') exitStudyMode();
     activeStudy = study;
     learningMode = true;
@@ -1840,6 +1926,7 @@ function explainSuggestedMove(s, m) {
 // Current lesson guidance: book move if on (or transposed into) a line,
 // otherwise a suggested move. Null when the lesson is complete / game over.
 function getLearningGuidance() {
+    if (online && !online.bookHint) return null;
     if (!learningMode || modeState !== 'game') return null;
     if (!activeStudy && viewIndex === 0) return null;
     const cacheKey = positionKey(state) + '|' + (activeStudy ? activeStudy.id || activeStudy.name : '') +
@@ -1872,6 +1959,7 @@ function getLearningGuidance() {
     return value;
 }
 function getRecommendedBookArrow() {
+    if (online && state.turn !== online.myColor) return null;
     const guidance = getLearningGuidance();
     return guidance ? guidance.uci : null;
 }
@@ -1883,6 +1971,7 @@ function isStudyComplete() {
 // itself — the book reply on-book, or a strong suggested reply off-book —
 // paced so the narrator's explanation of your move can land first.
 function maybeAutoStudyReply() {
+    if (online) return;
     cancelStudyAutoReply();
     if (handsOnChoice) return; // wait for retry / keep-exploring choice
     if (!activeStudy || !learningMode || autoPlayTimer || autoPlayStepInProgress || !studyAutoReply) return;
@@ -1951,7 +2040,10 @@ function renderStatus() {
     const inCheck = isInCheck(state.board, state.turn);
     const side = state.turn === 'w' ? 'White' : 'Black';
     let label, stateClass;
-    if (legal.length === 0) {
+    if (online && online.result) {
+        label = online.result.text;
+        stateClass = 'bg-cyan-900/80 border-cyan-500 text-cyan-100';
+    } else if (legal.length === 0) {
         label = inCheck ? `Checkmate! ${state.turn === 'w' ? 'Black' : 'White'} wins` : 'Stalemate — Draw';
         stateClass = 'bg-rose-900/80 border-rose-500 text-rose-200';
     } else if (isDrawPosition()) {
@@ -1960,6 +2052,9 @@ function renderStatus() {
     } else if (inCheck) {
         label = `${side} is in CHECK!`;
         stateClass = 'bg-amber-900/80 border-amber-500 text-amber-200';
+    } else if (online) {
+        label = state.turn === online.myColor ? 'Your move' : `${online.oppName || 'Friend'} to move`;
+        stateClass = 'bg-slate-800 border-slate-600 text-emerald-300';
     } else {
         label = `${side} to move`;
         stateClass = 'bg-slate-800 border-slate-600 text-emerald-300';
@@ -2070,6 +2165,7 @@ function renderStudyCoach() {
     if (legend) { legend.classList.add('hidden'); legend.classList.remove('flex'); }
     if (autoBtn) autoBtn.classList.remove('hidden');
     undoBtn.textContent = '↺ Undo & Retry';
+    if (online && !online.bookHint) { banner.classList.add('hidden'); return; }
     if (!learningMode || modeState !== 'game') {
         banner.classList.add('hidden');
         return;
@@ -2125,7 +2221,8 @@ function renderBoard() {
     if (!grid) return;
     grid.innerHTML = '';
 
-    const legalMoves = getLegalMoves(state);
+    const legalMoves = (online && (online.result || state.turn !== online.myColor || viewIndex !== moveHistoryUCI.length))
+        ? [] : getLegalMoves(state);
     const inCheck = isInCheck(state.board, state.turn);
     const kingPos = inCheck ? findKing(state.board, state.turn) : null;
     let bookUCI = getRecommendedBookArrow();
@@ -2308,6 +2405,7 @@ function drawPieceLines(legalMoves) {
 }
 
 function maybeTriggerAI() {
+    if (online) return;
     if (handsOnChoice) return; // wait for retry / keep-exploring choice
     if (modeState !== 'game' || autoPlayTimer || autoPlayStepInProgress) return;
     if (activeStudy && learningMode && studySide === 'b') return; // you are Black in this study
@@ -2377,7 +2475,7 @@ function handleVoiceCommand(text) {
     if (text.includes('undo') || text.includes('back')) return stepHistory(-1);
     if (text.includes('next') || text.includes('forward')) return stepHistory(1);
     if (text.includes('reset')) return resetGame();
-    if (text.includes('flip')) { flipped = !flipped; return renderBoard(); }
+    if (text.includes('flip')) { flipped = !flipped; return renderAll(); }
     const squares = text.replace(/\s+to\s+/g, ' ').match(/[a-h][1-8]/g);
     if (squares && squares.length >= 2) {
         selectedSq = null;
@@ -3428,6 +3526,7 @@ function openDailyPuzzle() {
 
 // ---- Puzzle play ----
 function startPuzzle(puzzle, isDaily = false) {
+    if (online) { narrate('Leave the online room first — puzzles are separate from online games.'); return; }
     enterBoardPosition(puzzle.fen);
     modeState = 'puzzle';
     currentPattern = null;
@@ -3573,6 +3672,7 @@ function patternExamples() {
     return [...byPattern.values()].sort((a, b) => a.pattern.localeCompare(b.pattern));
 }
 function startPattern(puzzle) {
+    if (online) { narrate('Leave the online room first — puzzles are separate from online games.'); return; }
     enterBoardPosition(puzzle.fen);
     modeState = 'pattern';
     currentPuzzle = null;
@@ -3669,6 +3769,7 @@ function quizPool() {
     return wanted.map(name => PUZZLES.find(p => p.pattern === name)).filter(Boolean);
 }
 function startQuiz() {
+    if (online) { narrate('Leave the online room first — puzzles are separate from online games.'); return; }
     const pool = quizPool();
     if (!pool.length) return;
     const progress = loadPuzzleProgress();
@@ -3901,7 +4002,7 @@ function renderCaptured() {
         const glyphs = by[color].map(t => CAPTURE_GLYPHS[t]).join(' ');
         const ahead = color === 'w' ? material : -material;
         const score = ahead > 0 ? ` <span class="text-xs font-bold text-emerald-300">+${ahead % 1 ? ahead.toFixed(1) : ahead}</span>` : '';
-        const label = color === 'w' ? 'White' : 'Black';
+        const label = online ? `${onlPlayerName(color)} (${color === 'w' ? 'White' : 'Black'})` : (color === 'w' ? 'White' : 'Black');
         return `<span class="text-xs font-bold ${color === 'w' ? 'text-slate-200' : 'text-slate-400'}">${label}</span>` +
             `<span class="${color === 'w' ? 'text-slate-100' : 'text-slate-400'}">${glyphs || ''}${score}</span>`;
     };
@@ -3997,7 +4098,7 @@ const RESUME_KEY = 'luminachess_resume';
 let resumeOfferPending = false;
 let savedResume = null;
 function persistResumeState() {
-    if (resumeOfferPending || modeState !== 'game') return;
+    if (online || resumeOfferPending || modeState !== 'game') return;
     if (!moveHistoryUCI.length && !activeStudy) return;
     try {
         localStorage.setItem(RESUME_KEY, JSON.stringify({
@@ -4095,6 +4196,7 @@ function populateEndgameList() {
     });
 }
 function startEndgame(eg) {
+    if (online) { narrate('Leave the online room first — puzzles are separate from online games.'); return; }
     enterBoardPosition(eg.fen);
     modeState = 'endgame';
     currentPuzzle = null; currentPattern = null; currentQuiz = null;
@@ -4287,6 +4389,1087 @@ function populateStudyLists() {
 }
 
 
+
+// ==================== ONLINE ROOMS (MQTT relay) ====================
+// Host-authoritative rooms over public MQTT relays — the pattern proven
+// in Cribbage / Crib Clash. Both phones connect to ALL relays at once;
+// duplicates are deduped by action id / state sequence. Guest sends move
+// intents (queued offline, resent until ack); host validates + broadcasts
+// authoritative state (moves + FEN). Chess is perfect-information, so no
+// hidden-card sanitizing is needed.
+const APP_VERSION = 'v1.4.6';
+const ONLINE_MQTT_CDNS = [
+    'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
+    'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js'
+];
+const ONLINE_BROKERS = [
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker-cn.emqx.io:8084/mqtt',
+    'wss://test.mosquitto.org:8081/mqtt'
+];
+const ONLINE_GAMES_KEY = 'luminachess_online_games_v1';
+const ONLINE_NAME_KEY = 'luminachess_online_name';
+const ONLINE_HINT_KEY = 'luminachess_online_book_hint';
+const ONLINE_INVITE_KEY = 'luminachess_online_pending_invite';
+const ONLINE_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+let onlineMqttLibPromise = null;
+let onlinePendingInvite = null;
+let onlineNameSheetMode = 'invite'; // 'invite' | 'rename'
+let onlineUpdateCheckAt = 0;
+
+function onlEl(id) { return document.getElementById(id); }
+function onlEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function onlSanitizeName(name) {
+    return String(name || '').replace(/[\u0000-\u001f\u007f]/g, ' ')
+        .replace(/\s+/g, ' ').trim().slice(0, 20);
+}
+function onlRandom(chars, len) {
+    let out = '';
+    const buf = new Uint32Array(len);
+    try { crypto.getRandomValues(buf); } catch (_) { for (let i = 0; i < len; i++) buf[i] = Math.floor(Math.random() * 4294967296); }
+    for (let i = 0; i < len; i++) out += chars[buf[i] % chars.length];
+    return out;
+}
+function onlId(prefix) { return prefix + '-' + Date.now().toString(36) + '-' + onlRandom('abcdefghijklmnopqrstuvwxyz0123456789', 8); }
+function onlVersionParts(v) { return String(v || '').replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0); }
+function onlVersionNewer(a, b) {
+    const x = onlVersionParts(a), y = onlVersionParts(b);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+    return false;
+}
+function onlSavedName() {
+    try { return onlSanitizeName(localStorage.getItem(ONLINE_NAME_KEY) || ''); } catch (_) { return ''; }
+}
+function onlStoreName(name) {
+    try { localStorage.setItem(ONLINE_NAME_KEY, name); } catch (_) {}
+    const input = onlEl('onlineName'); if (input && input.value !== name) input.value = name;
+}
+function onlBookHintPref() {
+    try { return localStorage.getItem(ONLINE_HINT_KEY) === 'true'; } catch (_) { return false; }
+}
+
+// ---------- saved online games (resume list, 7-day reopen) ----------
+function onlLoadGames() {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(ONLINE_GAMES_KEY) || '[]'); } catch (_) {}
+    if (!Array.isArray(list)) list = [];
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    return list.filter(g => g && g.code && g.token && g.sid &&
+        (g.role === 'host' || g.role === 'guest') && (g.updatedAt || 0) > cutoff)
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 5);
+}
+function onlSaveGames(list) {
+    try { localStorage.setItem(ONLINE_GAMES_KEY, JSON.stringify(list.slice(0, 5))); } catch (_) {}
+}
+function onlRecord() {
+    if (!online) return null;
+    return {
+        id: online.sid, role: online.role, code: online.code, token: online.token, sid: online.sid,
+        myName: online.myName, oppName: online.oppName, myColor: online.myColor, hostColor: online.hostColor,
+        moves: moveHistoryUCI.slice(), result: online.result, drawOfferBy: online.drawOfferBy,
+        rematchOfferBy: online.rematchOfferBy, gameId: online.gameId, seq: online.seq, lastSeq: online.lastSeq,
+        everConnected: online.everConnected, bookHint: online.bookHint,
+        pendingActions: [...online.pending.values()],
+        seenActions: [...online.seenActions].slice(-300),
+        updatedAt: Date.now()
+    };
+}
+function onlPersist() {
+    if (!online) return;
+    const rec = onlRecord();
+    const list = onlLoadGames().filter(g => g.sid !== rec.sid);
+    list.unshift(rec);
+    onlSaveGames(list);
+    onlRenderSaved();
+}
+function onlRenderSaved() {
+    const wrap = onlEl('onlineSavedWrap'), list = onlEl('onlineSavedList');
+    if (!wrap || !list) return;
+    const games = onlLoadGames().filter(g => !online || g.sid !== online.sid);
+    wrap.classList.toggle('hidden', !games.length);
+    list.innerHTML = '';
+    games.forEach(g => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2';
+        const label = document.createElement('button');
+        label.className = 'flex-1 min-w-0 text-left text-xs font-semibold text-slate-100';
+        const when = g.updatedAt ? new Date(g.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+        label.innerHTML = `▶ Resume <span class="font-mono text-cyan-200">${onlEsc(g.code)}</span> — You vs ${onlEsc(g.oppName || 'friend')} ` +
+            `<span class="text-slate-400">(${g.myColor === 'w' ? 'White' : 'Black'}, ${g.moves ? g.moves.length : 0} moves${g.result ? ', finished' : ''}${when ? ' · ' + onlEsc(when) : ''})</span>`;
+        label.addEventListener('click', () => onlResume(g));
+        const del = document.createElement('button');
+        del.className = 'px-2 py-1 rounded-lg text-xs bg-slate-700 hover:bg-rose-700 text-slate-100 font-bold';
+        del.textContent = '🗑';
+        del.title = 'Close this room for good';
+        del.addEventListener('click', () => onlCloseSaved(g));
+        row.appendChild(label); row.appendChild(del);
+        list.appendChild(row);
+    });
+}
+
+// ---------- FEN ----------
+function onlStateToFEN(s, ply) {
+    const rows = [];
+    for (let r = 0; r < 8; r++) {
+        let row = '', empty = 0;
+        for (let c = 0; c < 8; c++) {
+            const p = s.board[r][c];
+            if (!p) { empty++; continue; }
+            if (empty) { row += empty; empty = 0; }
+            row += p[0] === 'w' ? p[1] : p[1].toLowerCase();
+        }
+        if (empty) row += empty;
+        rows.push(row);
+    }
+    const cast = (s.castling.wK ? 'K' : '') + (s.castling.wQ ? 'Q' : '') +
+        (s.castling.bK ? 'k' : '') + (s.castling.bQ ? 'q' : '');
+    return rows.join('/') + ' ' + s.turn + ' ' + (cast || '-') + ' ' +
+        (s.enPassant ? coordsToSq(s.enPassant.r, s.enPassant.c) : '-') +
+        ' 0 ' + (Math.floor((ply || 0) / 2) + 1);
+}
+
+// ---------- board rebuild from authoritative moves ----------
+function onlRebuild(moves) {
+    cancelAllPacedSteps();
+    handsOnChoice = null; autoPlayPaused = false; clearHandsOnPrompt();
+    activeStudy = null; modeState = 'game'; savedGame = null;
+    state = initialState();
+    stateSnapshots = [cloneState(state)];
+    moveHistoryUCI = []; moveHistorySAN = [];
+    for (const uci of (moves || [])) {
+        const m = findLegalMove(state, uci);
+        if (!m) break;
+        moveHistorySAN.push(moveToSAN(state, m));
+        state = applyMoveRaw(state, m);
+        moveHistoryUCI.push(moveUCI(m));
+        stateSnapshots.push(cloneState(state));
+    }
+    viewIndex = moveHistoryUCI.length;
+    selectedSq = null;
+    if (online && online.myColor) flipped = online.myColor === 'b';
+    renderAll();
+}
+function onlComputeResult() {
+    const legal = getLegalMoves(state);
+    if (!legal.length) {
+        if (isInCheck(state.board, state.turn)) {
+            const winner = state.turn === 'w' ? 'b' : 'w';
+            return { type: 'checkmate', winner, text: `Checkmate — ${winner === 'w' ? 'White' : 'Black'} wins` };
+        }
+        return { type: 'stalemate', winner: null, text: 'Stalemate — draw' };
+    }
+    if (isDrawPosition()) return { type: 'draw', winner: null, text: 'Draw' };
+    return null;
+}
+function onlPlayerName(color) {
+    if (!online) return color === 'w' ? 'White' : 'Black';
+    return color === online.myColor ? (online.myName || 'You') : (online.oppName || 'Friend');
+}
+
+// ---------- transport ----------
+function onlTopics() {
+    if (!online) return null;
+    const base = 'lumina-v1/online/' + online.code + '-' + (online.token || '');
+    return {
+        discover: 'lumina-v1/online/discover/' + online.code,
+        host: base + '/host-to-guest', guest: base + '/guest-to-host',
+        hostPresence: base + '/presence/host', guestPresence: base + '/presence/guest'
+    };
+}
+function onlMqttReady() { return typeof mqtt !== 'undefined' && mqtt && typeof mqtt.connect === 'function'; }
+function onlLoadMqttLib() {
+    if (onlMqttReady()) return Promise.resolve(true);
+    if (onlineMqttLibPromise) return onlineMqttLibPromise;
+    onlineMqttLibPromise = (async () => {
+        for (const url of ONLINE_MQTT_CDNS) {
+            const ok = await new Promise(resolve => {
+                const script = document.createElement('script');
+                const timer = setTimeout(() => resolve(false), 8000);
+                script.src = url; script.async = true;
+                script.onload = () => { clearTimeout(timer); resolve(onlMqttReady()); };
+                script.onerror = () => { clearTimeout(timer); resolve(false); };
+                document.head.appendChild(script);
+            });
+            if (ok) return true;
+        }
+        return false;
+    })();
+    return onlineMqttLibPromise.then(ok => { if (!ok) onlineMqttLibPromise = null; return ok; });
+}
+function onlPayload(obj) {
+    return Object.assign({ sid: online ? online.sid : '', ver: APP_VERSION,
+        from: online ? online.role : '', name: online ? online.myName : '', ts: Date.now() }, obj);
+}
+function onlPublish(topic, obj, retain) {
+    if (!online || !topic) return false;
+    let sent = false;
+    const body = JSON.stringify(onlPayload(obj));
+    online.clients.forEach(e => {
+        if (e.connected && e.client) {
+            try { e.client.publish(topic, body, { qos: 1, retain: !!retain }); sent = true; } catch (_) {}
+        }
+    });
+    return sent;
+}
+function onlPublishPresence(onlineFlag, closed) {
+    if (!online || !online.token) return;
+    const t = onlTopics();
+    onlPublish(online.role === 'host' ? t.hostPresence : t.guestPresence,
+        { type: 'presence', online: !!onlineFlag, closed: !!closed }, true);
+}
+function onlPublishDiscovery() {
+    if (!online || online.role !== 'host' || !online.token) return;
+    onlPublish(onlTopics().discover, {
+        type: 'discover', code: online.code, token: online.token, hostName: online.myName,
+        hostColor: online.hostColor, gameId: online.gameId
+    }, true);
+}
+function onlSubscribeEntry(entry) {
+    if (!online || !entry.client) return;
+    const t = onlTopics();
+    const subs = [];
+    if (online.role === 'guest' && !online.token) subs.push(t.discover);
+    if (online.token) {
+        if (online.role === 'host') subs.push(t.guest, t.guestPresence);
+        else subs.push(t.host, t.hostPresence);
+    }
+    subs.forEach(topic => { try { entry.client.subscribe(topic, { qos: 1 }); } catch (_) {} });
+}
+function onlConnectedCount() { return online ? online.clients.filter(e => e.connected).length : 0; }
+async function onlConnect() {
+    if (!online) return;
+    const gen = ++online.netGen;
+    onlRenderPanel();
+    const ok = await onlLoadMqttLib();
+    if (!online || gen !== online.netGen) return;
+    if (!ok) { online.statusNote = 'Could not load the relay library — check your connection and tap Resume to retry.'; onlRenderPanel(); return; }
+    online.clients.forEach(e => { try { e.client.end(true); } catch (_) {} });
+    online.clients = ONLINE_BROKERS.map((url, idx) => ({ url, idx, client: null, connected: false }));
+    online.clients.forEach(entry => {
+        let client;
+        try {
+            client = mqtt.connect(entry.url, {
+                clientId: 'lumina-' + onlRandom('abcdefghijklmnopqrstuvwxyz0123456789', 12),
+                clean: true, keepalive: 60, reconnectPeriod: 3000, connectTimeout: 10000,
+                will: online.token ? {
+                    topic: online.role === 'host' ? onlTopics().hostPresence : onlTopics().guestPresence,
+                    payload: JSON.stringify(onlPayload({ type: 'presence', online: false })),
+                    qos: 1, retain: true
+                } : undefined
+            });
+        } catch (_) { return; }
+        entry.client = client;
+        client.on('connect', () => {
+            if (!online || gen !== online.netGen) return;
+            entry.connected = true;
+            onlSubscribeEntry(entry);
+            onlPublishPresence(true);
+            if (online.role === 'host') { onlPublishDiscovery(); onlPublishState('connect'); }
+            else if (online.token) onlSendHello();
+            onlFlushPending();
+            onlRenderPanel();
+        });
+        client.on('message', (topic, payload) => {
+            if (!online || gen !== online.netGen) return;
+            let msg = null;
+            try { msg = JSON.parse(payload.toString()); } catch (_) { return; }
+            onlOnMessage(topic, msg);
+        });
+        const down = () => {
+            if (!online || gen !== online.netGen) return;
+            entry.connected = false;
+            onlRenderPanel();
+        };
+        client.on('close', down);
+        client.on('offline', down);
+        client.on('error', () => {});
+    });
+    onlStartTimers();
+}
+function onlDisconnect(clearRetained) {
+    if (!online) return;
+    const t = online.token ? onlTopics() : null;
+    if (t) {
+        onlPublishPresence(false, !!clearRetained);
+        if (clearRetained) {
+            [t.host, t.guest, t.hostPresence, t.guestPresence, t.discover].forEach(topic => {
+                online.clients.forEach(e => {
+                    if (e.connected && e.client) {
+                        try { e.client.publish(topic, '', { qos: 1, retain: true }); } catch (_) {}
+                    }
+                });
+            });
+        }
+    }
+    online.netGen++;
+    online.clients.forEach(e => { try { e.client.end(true); } catch (_) {} });
+    online.clients = [];
+    if (online.heartbeat) { clearInterval(online.heartbeat); online.heartbeat = null; }
+}
+function onlStartTimers() {
+    if (!online || online.heartbeat) return;
+    online.heartbeat = setInterval(() => {
+        if (!online) return;
+        onlPublishPresence(true);
+        if (online.role === 'host') onlPublishDiscovery();
+        if (online.role === 'guest' && online.token && !(online.ackReceived && online.stateReceived)) onlSendHello();
+        onlFlushPending();
+        // Relay health: nudge dead relays (mqtt.js also auto-reconnects).
+        online.clients.forEach(e => {
+            if (!e.connected && e.client && e.client.disconnected && !e.client.reconnecting) {
+                try { e.client.reconnect(); } catch (_) {}
+            }
+        });
+        onlRenderPanel();
+    }, 5000);
+}
+function onlWakeReconnect() {
+    if (!online) return;
+    if (!online.clients.length) { onlConnect(); return; }
+    online.clients.forEach(e => {
+        if (e.connected) onlSubscribeEntry(e);
+        else if (e.client) { try { e.client.reconnect(); } catch (_) {} }
+    });
+    onlPublishPresence(true);
+    if (online.role === 'host') { onlPublishDiscovery(); onlPublishState('wake'); }
+    else if (online.token) onlSendHello();
+    onlFlushPending();
+    onlRenderPanel();
+}
+
+// ---------- state sync / actions ----------
+function onlPublishState(reason) {
+    if (!online || online.role !== 'host' || !online.token) return;
+    online.seq = Math.max(Date.now(), (online.seq || 0) + 1);
+    onlPublish(onlTopics().host, {
+        type: 'state', reason: reason || '', seq: online.seq, gameId: online.gameId,
+        moves: moveHistoryUCI.slice(), sans: moveHistorySAN.slice(),
+        fen: onlStateToFEN(state, moveHistoryUCI.length),
+        hostName: online.myName, guestName: online.oppName, hostColor: online.hostColor,
+        result: online.result, drawOfferBy: online.drawOfferBy, rematchOfferBy: online.rematchOfferBy
+    }, true);
+    onlPersist();
+}
+function onlSendAck(id, ok, reason) {
+    if (!online || online.role !== 'host') return;
+    onlPublish(onlTopics().host, { type: 'ack', id, ok: !!ok, reason: reason || '', seq: online.seq });
+}
+function onlSendHello() {
+    if (!online || online.role !== 'guest' || !online.token) return;
+    if (!online.helloId) online.helloId = onlId('hello');
+    onlPublish(onlTopics().guest, { type: 'hello', id: online.helloId });
+}
+function onlFlushPending() {
+    if (!online || online.role !== 'guest' || !online.token) return;
+    online.pending.forEach(action => {
+        onlPublish(onlTopics().guest, Object.assign({ type: 'action' }, action));
+    });
+}
+function onlSendAction(kind, data) {
+    if (!online || online.role !== 'guest') return null;
+    const action = Object.assign({ id: onlId(kind), kind, gameId: online.gameId }, data || {});
+    online.pending.set(action.id, action);
+    onlPersist();
+    onlFlushPending();
+    onlRenderPanel();
+    return action;
+}
+function onlApplyAuthoritativeMove(uci, actorName) {
+    const m = findLegalMove(state, uci);
+    if (!m) return false;
+    onlineApplying = true;
+    onlineActorName = actorName || '';
+    try { executeMove(m, getLegalMoves(state)); }
+    finally { onlineApplying = false; onlineActorName = ''; }
+    return true;
+}
+// Called from executeMove after an online move lands.
+function onlAfterMove(uci, san) {
+    if (!online) return;
+    if (san && san.includes('=Q') && uci.length === 4) {
+        uci = uci + 'q';
+        if (moveHistoryUCI.length) moveHistoryUCI[moveHistoryUCI.length - 1] = uci;
+    }
+    if (online.role === 'host') {
+        if (!online.result) online.result = onlComputeResult();
+        onlPublishState('move');
+    }
+    onlPersist();
+    onlRenderPanel();
+    renderStatus();
+}
+function onlSubmitMove(uci) {
+    if (!online) return;
+    if (online.role === 'host') {
+        if (!onlApplyAuthoritativeMove(uci, online.myName)) narrate('That move is not legal here.');
+        return;
+    }
+    // Guest: queue the intent (offline-safe), apply optimistically;
+    // host state is the truth and rolls us back if it rejects.
+    onlSendAction('move', { uci, ply: moveHistoryUCI.length });
+    onlApplyAuthoritativeMove(uci, online.myName);
+    if (!onlConnectedCount()) narrate('Offline — move saved, will send when reconnected.');
+}
+function onlHandleClick(sqName, legalMoves) {
+    if (!online) return;
+    if (viewIndex !== moveHistoryUCI.length) {
+        narrate('You are reviewing earlier moves — tap Next to return to the live game.');
+        return;
+    }
+    if (online.result) { narrate(online.result.text + '. Tap Rematch to play again.'); return; }
+    if (!online.everConnected && !moveHistoryUCI.length) {
+        narrate(online.role === 'host'
+            ? 'Waiting for your friend to join — share the invite link or room code.'
+            : 'Joining the room — one moment.');
+        return;
+    }
+    if (state.turn !== online.myColor) {
+        narrate(`Waiting for ${online.oppName || 'your friend'} to move.`);
+        return;
+    }
+    const { r, c } = sqToCoords(sqName);
+    const piece = state.board[r][c];
+    if (selectedSq) {
+        const match = legalMoves.find(m => coordsToSq(m.fr, m.fc) === selectedSq && coordsToSq(m.tr, m.tc) === sqName);
+        if (match) { selectedSq = null; onlSubmitMove(moveUCI(match)); return; }
+    }
+    if (piece && piece[0] === online.myColor) {
+        selectedSq = (selectedSq === sqName) ? null : sqName;
+    } else selectedSq = null;
+    renderBoard();
+}
+function onlSetResult(result) {
+    if (!online) return;
+    online.result = result;
+    online.drawOfferBy = null;
+    if (online.role === 'host') onlPublishState('result');
+    onlPersist(); onlRenderPanel(); renderStatus();
+    if (result) narrate(result.text + '.');
+}
+function onlHostAction(kind, data) {
+    // Host applies its own resign/draw/rematch decisions authoritatively.
+    if (!online || online.role !== 'host') return;
+    const guestColor = online.hostColor === 'w' ? 'b' : 'w';
+    if (kind === 'resign') {
+        onlSetResult({ type: 'resign', winner: guestColor,
+            text: `${online.myName} resigned — ${online.oppName || 'friend'} wins` });
+    } else if (kind === 'draw-offer') {
+        online.drawOfferBy = online.myColor; onlPublishState('draw-offer'); onlRenderPanel();
+        narrate('Draw offer sent.');
+    } else if (kind === 'draw-accept') {
+        onlSetResult({ type: 'draw-agreed', winner: null, text: 'Draw agreed' });
+    } else if (kind === 'draw-decline') {
+        online.drawOfferBy = null; onlPublishState('draw-decline'); onlRenderPanel();
+    } else if (kind === 'rematch-offer') {
+        online.rematchOfferBy = online.myColor; onlPublishState('rematch-offer'); onlRenderPanel();
+        narrate('Rematch offer sent — colors swap.');
+    } else if (kind === 'rematch-accept') {
+        onlStartRematch();
+    } else if (kind === 'rematch-decline') {
+        online.rematchOfferBy = null; onlPublishState('rematch-decline'); onlRenderPanel();
+    }
+}
+function onlStartRematch() {
+    if (!online || online.role !== 'host') return;
+    online.hostColor = online.hostColor === 'w' ? 'b' : 'w';
+    online.myColor = online.hostColor;
+    online.gameId = (online.gameId || 1) + 1;
+    online.result = null; online.drawOfferBy = null; online.rematchOfferBy = null;
+    online.seenActions.clear();
+    onlRebuild([]);
+    onlPublishState('rematch');
+    onlPersist(); onlRenderPanel();
+    narrate(`Rematch! Colors swap — you are ${online.myColor === 'w' ? 'White' : 'Black'}.`);
+}
+function onlGuestAction(kind, data) {
+    if (!online) return;
+    if (online.role === 'host') { onlHostAction(kind, data); return; }
+    onlSendAction(kind, data || {});
+    if (kind === 'draw-offer') { online.drawOfferBy = online.myColor; narrate('Draw offer sent.'); }
+    if (kind === 'rematch-offer') { online.rematchOfferBy = online.myColor; narrate('Rematch offer sent — colors swap.'); }
+    onlRenderPanel();
+}
+function onlOnGuestAction(msg) {
+    // Host side: validate + apply a guest intent. Ack always; dedupe by id.
+    const guestColor = online.hostColor === 'w' ? 'b' : 'w';
+    if (msg.id && online.seenActions.has(msg.id)) { onlSendAck(msg.id, true, 'duplicate'); return; }
+    const reject = reason => { onlSendAck(msg.id, false, reason); onlPublishState('reject'); };
+    if (msg.gameId && online.gameId && msg.gameId !== online.gameId && msg.kind === 'move') {
+        reject('stale-game'); return;
+    }
+    if (msg.kind === 'move') {
+        if (online.result) { reject('game-over'); return; }
+        if (typeof msg.ply === 'number' && msg.ply < moveHistoryUCI.length) {
+            if (moveHistoryUCI[msg.ply] === msg.uci) {
+                if (msg.id) online.seenActions.add(msg.id);
+                onlSendAck(msg.id, true, 'already-applied'); return;
+            }
+            reject('out-of-sync'); return;
+        }
+        if (state.turn !== guestColor) { reject('not-your-turn'); return; }
+        const m = findLegalMove(state, msg.uci || '');
+        if (!m) { reject('illegal-move'); return; }
+        if (msg.id) online.seenActions.add(msg.id);
+        onlSendAck(msg.id, true);
+        onlApplyAuthoritativeMove(moveUCI(m), online.oppName || 'Friend');
+        onlPersist();
+        return;
+    }
+    if (msg.id) online.seenActions.add(msg.id);
+    onlSendAck(msg.id, true);
+    if (msg.kind === 'rename') {
+        online.oppName = onlSanitizeName(msg.name) || online.oppName;
+        onlPublishState('rename');
+    } else if (msg.kind === 'resign') {
+        if (!online.result) onlSetResult({ type: 'resign', winner: online.hostColor,
+            text: `${online.oppName || 'Friend'} resigned — ${online.myName} wins` });
+    } else if (msg.kind === 'draw-offer') {
+        if (!online.result) { online.drawOfferBy = guestColor; onlPublishState('draw-offer'); narrate(`${online.oppName || 'Friend'} offers a draw.`); }
+    } else if (msg.kind === 'draw-accept') {
+        if (online.drawOfferBy === online.hostColor && !online.result)
+            onlSetResult({ type: 'draw-agreed', winner: null, text: 'Draw agreed' });
+    } else if (msg.kind === 'draw-decline') {
+        online.drawOfferBy = null; onlPublishState('draw-decline');
+    } else if (msg.kind === 'rematch-offer') {
+        online.rematchOfferBy = guestColor; onlPublishState('rematch-offer');
+        narrate(`${online.oppName || 'Friend'} wants a rematch — colors swap.`);
+    } else if (msg.kind === 'rematch-accept') {
+        if (online.rematchOfferBy === online.hostColor) onlStartRematch();
+    } else if (msg.kind === 'rematch-decline') {
+        online.rematchOfferBy = null; onlPublishState('rematch-decline');
+    }
+    onlPersist(); onlRenderPanel();
+}
+function onlOnState(msg) {
+    if (!online || online.role !== 'guest') return;
+    if (typeof msg.seq === 'number' && msg.seq <= (online.lastSeq || 0) && online.stateReceived) return;
+    const prevMoves = moveHistoryUCI.slice();
+    const prevResult = online.result;
+    online.lastSeq = msg.seq || online.lastSeq;
+    online.stateReceived = true;
+    online.gameId = msg.gameId || online.gameId;
+    online.hostColor = msg.hostColor || online.hostColor;
+    online.myColor = online.hostColor === 'w' ? 'b' : 'w';
+    if (msg.hostName) online.oppName = onlSanitizeName(msg.hostName);
+    online.result = msg.result || null;
+    online.drawOfferBy = msg.drawOfferBy || null;
+    online.rematchOfferBy = msg.rematchOfferBy || null;
+    const moves = Array.isArray(msg.moves) ? msg.moves : [];
+    const sameMoves = moves.length === prevMoves.length && moves.every((m, i) => m === prevMoves[i]);
+    if (!sameMoves) onlRebuild(moves);
+    else { flipped = online.myColor === 'b'; renderAll(); }
+    if (moves.length > prevMoves.length) {
+        const lastMover = (moves.length - 1) % 2 === 0 ? 'w' : 'b';
+        const san = (msg.sans && msg.sans[moves.length - 1]) || moveHistorySAN[moveHistorySAN.length - 1] || moves[moves.length - 1];
+        if (lastMover !== online.myColor)
+            narrate(`${online.oppName || 'Friend'} played ${san}.`);
+    }
+    if (online.result && (!prevResult || prevResult.text !== online.result.text))
+        narrate(online.result.text + '.');
+    if (online.drawOfferBy && online.drawOfferBy !== online.myColor)
+        narrate(`${online.oppName || 'Friend'} offers a draw.`);
+    if (online.rematchOfferBy && online.rematchOfferBy !== online.myColor)
+        narrate(`${online.oppName || 'Friend'} wants a rematch — colors swap.`);
+    onlPersist(); onlRenderPanel(); renderStatus();
+}
+function onlOnMessage(topic, msg) {
+    if (!online || !msg) return;
+    const t = onlTopics();
+    if (msg.ver && msg.ver !== APP_VERSION && onlVersionNewer(APP_VERSION, msg.ver))
+        online.versionNote = `Your friend is on ${msg.ver} — ask them to refresh to ${APP_VERSION}.`;
+    if (topic === t.discover) {
+        if (online.role !== 'guest' || online.token || msg.type !== 'discover') return;
+        if (!msg.token || !msg.sid) return;
+        const cand = { token: msg.token, sid: msg.sid, hostName: msg.hostName,
+            hostColor: msg.hostColor, ts: msg.ts || 0 };
+        if (!online.discoverBest || cand.ts >= online.discoverBest.ts) online.discoverBest = cand;
+        if (!online.discoverTimer) {
+            online.discoverTimer = setTimeout(() => {
+                online.discoverTimer = null;
+                if (!online || online.token || !online.discoverBest) return;
+                const best = online.discoverBest;
+                online.token = best.token; online.sid = best.sid;
+                online.oppName = onlSanitizeName(best.hostName) || online.oppName;
+                online.hostColor = best.hostColor || online.hostColor;
+                online.myColor = online.hostColor === 'w' ? 'b' : 'w';
+                flipped = online.myColor === 'b';
+                online.clients.forEach(e => { if (e.connected) onlSubscribeEntry(e); });
+                onlPublishPresence(true);
+                onlSendHello();
+                onlPersist(); onlRenderPanel(); renderAll();
+            }, 1000);
+        }
+        return;
+    }
+    if (msg.sid && online.sid && msg.sid !== online.sid) return; // stale/other room
+    const isPresence = topic === t.hostPresence || topic === t.guestPresence;
+    if (isPresence) {
+        if (msg.type !== 'presence') return;
+        const fresh = Date.now() - (msg.ts || 0) < 30000;
+        if (msg.online && fresh) {
+            online.oppLastSeen = Date.now();
+            if (msg.name) online.oppName = onlSanitizeName(msg.name) || online.oppName;
+            if (online.role === 'host' && !online.everConnected) {
+                // Guest presence alone doesn't prove the handshake; hello does.
+            }
+        } else if (!msg.online) {
+            online.oppAwaySince = online.oppAwaySince || Date.now();
+        }
+        onlRenderPanel();
+        return;
+    }
+    if (online.role === 'host' && topic === t.guest) {
+        online.oppLastSeen = Date.now();
+        online.oppAwaySince = null;
+        if (msg.name) online.oppName = onlSanitizeName(msg.name) || online.oppName;
+        if (msg.type === 'hello') {
+            const first = !online.everConnected;
+            online.everConnected = true;
+            onlSendAck(msg.id, true);
+            onlPublishState('hello');
+            if (first) narrate(`${online.oppName || 'Your friend'} joined the room. ${state.turn === online.myColor ? 'Your move.' : 'Their move.'}`);
+            onlPersist(); onlRenderPanel(); renderStatus();
+        } else if (msg.type === 'action') {
+            online.everConnected = true;
+            onlOnGuestAction(msg);
+        }
+        return;
+    }
+    if (online.role === 'guest' && topic === t.host) {
+        online.oppLastSeen = Date.now();
+        online.oppAwaySince = null;
+        if (msg.type === 'ack') {
+            online.ackReceived = true;
+            if (msg.id && online.pending.has(msg.id)) {
+                const action = online.pending.get(msg.id);
+                online.pending.delete(msg.id);
+                if (!msg.ok) {
+                    narrate(`That ${action.kind} was not accepted (${msg.reason || 'out of sync'}) — resyncing with the host.`);
+                    online.helloId = null; onlSendHello();
+                }
+            }
+            if (online.stateReceived) online.everConnected = true;
+            onlPersist(); onlRenderPanel();
+        } else if (msg.type === 'state') {
+            onlOnState(msg);
+            if (online.ackReceived) online.everConnected = true;
+            onlRenderPanel();
+        }
+    }
+}
+
+// ---------- room lifecycle ----------
+function onlNewOnline(fields) {
+    return Object.assign({
+        role: 'host', code: '', token: '', sid: '', myName: '', oppName: '',
+        myColor: 'w', hostColor: 'w', gameId: 1, result: null,
+        drawOfferBy: null, rematchOfferBy: null, seq: 0, lastSeq: 0,
+        clients: [], netGen: 0, heartbeat: null, pending: new Map(), seenActions: new Set(),
+        ackReceived: false, stateReceived: false, everConnected: false,
+        oppLastSeen: 0, oppAwaySince: null, helloId: null, discoverBest: null, discoverTimer: null,
+        bookHint: onlBookHintPref(), statusNote: '', versionNote: ''
+    }, fields || {});
+}
+function onlEnterRoom() {
+    activeStudy = null; modeState = 'game'; savedGame = null;
+    gameMode = 'online';
+    const sel = onlEl('gameModeSelect'); if (sel) sel.value = 'human';
+    learningMode = !!(online && online.bookHint);
+    updateToggleButtons();
+    const banner = onlEl('resumeBanner'); if (banner) banner.classList.add('hidden');
+    resumeOfferPending = false;
+    flipped = online.myColor === 'b';
+    onlPersist(); onlRenderPanel(); renderAll();
+}
+function onlCreateRoom() {
+    const name = onlSanitizeName((onlEl('onlineName') || {}).value || onlSavedName());
+    if (!name) { narrate('Pick your name first, then create the room.'); const i = onlEl('onlineName'); if (i) i.focus(); return; }
+    onlStoreName(name);
+    if (online) onlLeaveRoom(true);
+    const choice = (onlEl('onlineColor') || {}).value || 'random';
+    const hostColor = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice;
+    online = onlNewOnline({
+        role: 'host', code: onlRandom(ONLINE_CODE_ALPHABET, 6),
+        token: onlRandom('abcdefghijklmnopqrstuvwxyz0123456789', 10),
+        sid: onlRandom('abcdefghijklmnopqrstuvwxyz0123456789', 10),
+        myName: name, myColor: hostColor, hostColor
+    });
+    onlRebuild([]);
+    onlEnterRoom();
+    onlConnect();
+    narrate(`Room ${online.code} created. You are ${hostColor === 'w' ? 'White' : 'Black'}. Share the invite link or code.`);
+}
+function onlJoinRoom(code, name, invite) {
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    name = onlSanitizeName(name);
+    if (!name) { narrate('Pick your name first, then join.'); return false; }
+    if (code.length !== 6) { narrate('Enter the 6-character room code.'); return false; }
+    onlStoreName(name);
+    const saved = onlLoadGames().find(g => g.code === code && (!invite || !invite.sid || g.sid === invite.sid));
+    if (saved && !invite) { onlResume(saved); return true; }
+    if (online) onlLeaveRoom(true);
+    online = onlNewOnline({
+        role: 'guest', code, myName: name,
+        token: invite ? invite.token : '', sid: invite ? invite.sid : '',
+        oppName: invite ? (invite.hostName || '') : ''
+    });
+    onlRebuild([]);
+    onlEnterRoom();
+    onlConnect();
+    narrate(invite ? `Joining room ${code}…` : `Looking for room ${code}…`);
+    return true;
+}
+function onlResume(rec) {
+    if (!rec) return;
+    if (online && online.sid === rec.sid) { onlWakeReconnect(); return; }
+    if (online) onlLeaveRoom(true);
+    online = onlNewOnline({
+        role: rec.role, code: rec.code, token: rec.token, sid: rec.sid,
+        myName: onlSanitizeName(rec.myName) || onlSavedName() || 'Player',
+        oppName: rec.oppName || '', myColor: rec.myColor || 'w', hostColor: rec.hostColor || 'w',
+        gameId: rec.gameId || 1, result: rec.result || null,
+        drawOfferBy: rec.drawOfferBy || null, rematchOfferBy: rec.rematchOfferBy || null,
+        seq: rec.seq || 0, lastSeq: rec.lastSeq || 0, everConnected: !!rec.everConnected,
+        bookHint: typeof rec.bookHint === 'boolean' ? rec.bookHint : onlBookHintPref(),
+        pending: new Map((rec.pendingActions || []).map(a => [a.id, a])),
+        seenActions: new Set(rec.seenActions || [])
+    });
+    onlRebuild(rec.moves || []);
+    onlEnterRoom();
+    onlConnect();
+    narrate(`Reopening room ${online.code} — reconnecting.`);
+}
+function onlLeaveRoom(silent) {
+    if (!online) return;
+    onlPersist();
+    onlDisconnect(false);
+    online = null;
+    gameMode = 'human';
+    const sel = onlEl('gameModeSelect'); if (sel) sel.value = 'human';
+    onlRenderPanel(); onlRenderSaved(); renderStatus();
+    if (!silent) narrate('Left the room. The game is saved — resume it any time within 7 days.');
+}
+function onlCloseSaved(rec) {
+    if (online && online.sid === rec.sid) {
+        onlDisconnect(true);
+        online = null; gameMode = 'human';
+    } else {
+        // Best-effort retained clear via a temporary connection is skipped;
+        // the record is gone locally and the room expires on the relays.
+    }
+    onlSaveGames(onlLoadGames().filter(g => g.sid !== rec.sid));
+    onlRenderPanel(); onlRenderSaved(); renderStatus();
+    narrate(`Room ${rec.code} closed.`);
+}
+function onlInviteLink() {
+    if (!online) return location.href;
+    const base = location.origin + location.pathname;
+    const q = `room=${online.code}&t=${online.token}&s=${online.sid}`;
+    return `${base}?${q}#${q}`;
+}
+async function onlCopyText(text, okMsg) {
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+        else throw new Error('no clipboard');
+        showShareToast(okMsg);
+        return true;
+    } catch (_) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text; ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            ta.setSelectionRange(0, ta.value.length);
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            showShareToast(ok ? okMsg : 'Copy this invite: ' + text);
+            return !!ok;
+        } catch (_) { showShareToast('Copy this invite: ' + text); return false; }
+    }
+}
+async function onlShareInvite() {
+    if (!online) return;
+    const url = onlInviteLink();
+    const text = `${online.myName} invites you to a LuminaChess game — room ${online.code}. Join here:`;
+    if (navigator.share) {
+        try { await navigator.share({ title: 'LuminaChess room ' + online.code, text, url }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    onlCopyText(url, 'Invite link copied — paste it anywhere to share');
+}
+
+// ---------- panel rendering ----------
+function onlStatusText() {
+    if (!online) return 'Create a room or join with a code.';
+    const relays = onlConnectedCount() + '/' + ONLINE_BROKERS.length + ' relays';
+    if (online.statusNote) return online.statusNote;
+    if (online.role === 'guest' && !online.token)
+        return `Looking for room ${online.code}… (${relays})`;
+    if (!onlConnectedCount()) return `Reconnecting to room ${online.code}…`;
+    if (online.result) return `${online.result.text} · Room ${online.code} (${relays})`;
+    if (!online.everConnected) {
+        return online.role === 'host'
+            ? `Room ready ✓ ${online.code} — share the invite, waiting for friend (${relays})`
+            : `Joining room ${online.code} — relay connected, waiting for host (${relays})`;
+    }
+    const turn = state.turn === online.myColor ? 'Your move' : `${online.oppName || 'Friend'} to move`;
+    const queued = online.pending.size ? ` · ${online.pending.size} move(s) queued` : '';
+    return `Connected ✓ vs ${online.oppName || 'friend'} — you are ${online.myColor === 'w' ? 'White' : 'Black'} · ${turn} (${relays})${queued}`;
+}
+function onlRenderPanel() {
+    const status = onlEl('onlineStatus');
+    if (!status) return;
+    const ver = onlEl('onlineVersion'); if (ver) ver.textContent = APP_VERSION;
+    status.textContent = onlStatusText() + (online && online.versionNote ? ' ' + online.versionNote : '');
+    const setup = onlEl('onlineSetup'), roomBox = onlEl('onlineRoomBox');
+    if (setup) setup.classList.toggle('hidden', !!online);
+    if (setup) setup.classList.toggle('flex', !online);
+    if (roomBox) roomBox.classList.toggle('hidden', !online);
+    if (online) {
+        const code = onlEl('onlineRoomCode'); if (code) code.textContent = online.code;
+        const players = onlEl('onlinePlayers');
+        if (players) players.textContent =
+            `${onlPlayerName('w')} (White) vs ${onlPlayerName('b')} (Black)`;
+        const hint = onlEl('btnOnlineBookHint');
+        if (hint) hint.textContent = 'Book hint: ' + (online.bookHint ? 'ON' : 'OFF');
+        const rematch = onlEl('btnOnlineRematch');
+        if (rematch) rematch.classList.toggle('hidden', !online.result);
+        const resign = onlEl('btnOnlineResign'), draw = onlEl('btnOnlineDraw');
+        if (resign) resign.disabled = !!online.result;
+        if (draw) draw.disabled = !!online.result || online.drawOfferBy === online.myColor;
+        // Offer box: draw / rematch offers from the opponent (or cancel mine).
+        const offerBox = onlEl('onlineOfferBox'), offerText = onlEl('onlineOfferText');
+        let offer = null;
+        if (online.drawOfferBy && !online.result)
+            offer = { kind: 'draw', mine: online.drawOfferBy === online.myColor,
+                text: online.drawOfferBy === online.myColor ? 'Draw offer sent — waiting…' : `${online.oppName || 'Friend'} offers a draw.` };
+        else if (online.rematchOfferBy)
+            offer = { kind: 'rematch', mine: online.rematchOfferBy === online.myColor,
+                text: online.rematchOfferBy === online.myColor ? 'Rematch offer sent — waiting…' : `${online.oppName || 'Friend'} wants a rematch (colors swap).` };
+        if (offerBox) {
+            offerBox.classList.toggle('hidden', !offer);
+            offerBox.classList.toggle('flex', !!offer);
+            if (offer && offerText) offerText.textContent = offer.text;
+            const accept = onlEl('btnOnlineOfferAccept'), decline = onlEl('btnOnlineOfferDecline');
+            if (accept) { accept.classList.toggle('hidden', !offer || offer.mine); accept.dataset.kind = offer ? offer.kind : ''; }
+            if (decline) { decline.textContent = offer && offer.mine ? 'Cancel offer' : 'Decline'; decline.dataset.kind = offer ? offer.kind : ''; }
+        }
+    }
+    const away = onlEl('onlineAwayBanner');
+    if (away) {
+        let text = '';
+        if (online && online.everConnected && !online.result) {
+            const silentFor = online.oppLastSeen ? Date.now() - online.oppLastSeen : 0;
+            if (online.oppAwaySince || silentFor > 20000) {
+                const since = online.oppAwaySince || (online.oppLastSeen + 20000);
+                const mins = Math.max(0, Math.floor((Date.now() - since) / 60000));
+                text = `${online.role === 'host' ? 'Guest' : 'Host'} away — game saved, waiting for them to return` +
+                    (mins ? ` (${mins} min)` : '') + '. You can leave and resume later.';
+            }
+        }
+        away.textContent = text;
+        away.classList.toggle('hidden', !text);
+    }
+    onlRenderSaved();
+}
+
+// ---------- invite landing / name sheet ----------
+function onlParseInvite() {
+    const params = new URLSearchParams(location.search);
+    const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+    const room = (params.get('room') || hash.get('room') || '').toUpperCase();
+    const token = params.get('t') || hash.get('t') || '';
+    const sid = params.get('s') || hash.get('s') || '';
+    if (!room) return null;
+    return { code: room.replace(/[^A-Z0-9]/g, ''), token, sid };
+}
+function onlShowNameSheet(mode) {
+    onlineNameSheetMode = mode;
+    const modal = onlEl('onlineNameModal'), input = onlEl('onlineNameInput');
+    const title = onlEl('onlineNameTitle'), sub = onlEl('onlineNameSub');
+    const submit = onlEl('btnOnlineNameSubmit'), err = onlEl('onlineNameError');
+    if (err) err.classList.add('hidden');
+    if (mode === 'invite' && onlinePendingInvite) {
+        if (title) title.textContent = "🎟️ You're invited!";
+        if (sub) sub.textContent = `Room ${onlinePendingInvite.code} — pick your name, then join.`;
+        if (submit) submit.textContent = 'Join game';
+    } else {
+        if (title) title.textContent = '✏️ Your name';
+        if (sub) sub.textContent = 'This is the name your opponent sees.';
+        if (submit) submit.textContent = 'Save name';
+    }
+    if (input) input.value = online ? online.myName : onlSavedName();
+    if (modal) modal.classList.remove('hidden');
+}
+function onlHideNameSheet() {
+    const modal = onlEl('onlineNameModal');
+    if (modal) modal.classList.add('hidden');
+}
+function onlSubmitNameSheet() {
+    const input = onlEl('onlineNameInput'), err = onlEl('onlineNameError');
+    const name = onlSanitizeName(input ? input.value : '');
+    if (!name) {
+        if (err) { err.textContent = 'Please enter a name.'; err.classList.remove('hidden'); }
+        if (input) input.focus();
+        return;
+    }
+    onlStoreName(name);
+    onlHideNameSheet();
+    if (onlineNameSheetMode === 'invite' && onlinePendingInvite) {
+        const invite = onlinePendingInvite;
+        onlinePendingInvite = null;
+        try { localStorage.removeItem(ONLINE_INVITE_KEY); } catch (_) {}
+        onlJoinRoom(invite.code, name, invite);
+    } else if (online) {
+        online.myName = name;
+        onlPublishPresence(true);
+        if (online.role === 'host') onlPublishState('rename');
+        else onlSendAction('rename', { name });
+        onlPersist(); onlRenderPanel(); renderStatus();
+        narrate(`Name updated to ${name}.`);
+    }
+}
+
+// ---------- update banner ----------
+function onlCheckForUpdate() {
+    const now = Date.now();
+    if (now - onlineUpdateCheckAt < 60000) return;
+    onlineUpdateCheckAt = now;
+    const page = location.pathname.endsWith('chess-pilot-v2.html') ? 'chess-pilot-v2.html' : 'index.html';
+    fetch(page + '?update-check=' + now, { cache: 'no-store' })
+        .then(r => r.ok ? r.text() : '')
+        .then(html => {
+            const m = html && html.match(/APP_VERSION = '(v[0-9.]+)'/);
+            if (!m || !onlVersionNewer(m[1], APP_VERSION)) return;
+            const banner = onlEl('onlineUpdateBanner');
+            if (!banner) return;
+            banner.textContent = `✨ New version ${m[1]} is ready — tap to refresh (your saved games stay put)`;
+            banner.classList.remove('hidden');
+        })
+        .catch(() => {});
+}
+async function onlApplyUpdate() {
+    try {
+        if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.filter(k => k !== 'luminachess-notify-v1').map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.unregister()));
+        }
+    } catch (_) {}
+    location.replace(location.pathname + '?updated=' + Date.now());
+}
+
+// ---------- init ----------
+function initOnline() {
+    const nameInput = onlEl('onlineName');
+    if (nameInput && !nameInput.value) nameInput.value = onlSavedName();
+    const create = onlEl('btnOnlineCreate');
+    if (create) create.addEventListener('click', onlCreateRoom);
+    const join = onlEl('btnOnlineJoin');
+    const doJoin = () => {
+        const code = (onlEl('onlineJoinCode') || {}).value || '';
+        const name = (onlEl('onlineName') || {}).value || onlSavedName();
+        if (!onlSanitizeName(name)) { narrate('Pick your name first, then join.'); if (nameInput) nameInput.focus(); return; }
+        onlJoinRoom(code, name, null);
+    };
+    if (join) join.addEventListener('click', doJoin);
+    const codeInput = onlEl('onlineJoinCode');
+    if (codeInput) codeInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doJoin(); } });
+    if (nameInput) nameInput.addEventListener('change', () => {
+        const n = onlSanitizeName(nameInput.value);
+        if (n) onlStoreName(n);
+    });
+    const copyBtn = onlEl('btnOnlineCopyInvite');
+    if (copyBtn) copyBtn.addEventListener('click', () => { if (online) onlCopyText(onlInviteLink(), 'Invite link copied — paste it anywhere to share'); });
+    const shareBtn = onlEl('btnOnlineShareInvite');
+    if (shareBtn) shareBtn.addEventListener('click', onlShareInvite);
+    const editName = onlEl('btnOnlineEditName');
+    if (editName) editName.addEventListener('click', () => {
+        onlShowNameSheet('rename');
+        const input = onlEl('onlineNameInput');
+        if (input) input.focus(); // synchronous in tap handler: iOS keyboard
+    });
+    const hintBtn = onlEl('btnOnlineBookHint');
+    if (hintBtn) hintBtn.addEventListener('click', () => {
+        if (!online) return;
+        online.bookHint = !online.bookHint;
+        try { localStorage.setItem(ONLINE_HINT_KEY, String(online.bookHint)); } catch (_) {}
+        learningMode = online.bookHint;
+        updateToggleButtons();
+        onlPersist(); onlRenderPanel(); renderAll();
+        narrate('Book hint ' + (online.bookHint ? 'ON — gold arrow shows the book move on your turn.' : 'OFF.'));
+    });
+    const resign = onlEl('btnOnlineResign');
+    if (resign) resign.addEventListener('click', () => { if (online && !online.result) onlGuestAction('resign'); });
+    const draw = onlEl('btnOnlineDraw');
+    if (draw) draw.addEventListener('click', () => { if (online && !online.result) onlGuestAction('draw-offer'); });
+    const rematch = onlEl('btnOnlineRematch');
+    if (rematch) rematch.addEventListener('click', () => { if (online && online.result) onlGuestAction('rematch-offer'); });
+    const leave = onlEl('btnOnlineLeave');
+    if (leave) leave.addEventListener('click', () => onlLeaveRoom(false));
+    const accept = onlEl('btnOnlineOfferAccept');
+    if (accept) accept.addEventListener('click', () => {
+        if (accept.dataset.kind) onlGuestAction(accept.dataset.kind + '-accept');
+    });
+    const decline = onlEl('btnOnlineOfferDecline');
+    if (decline) decline.addEventListener('click', () => {
+        if (decline.dataset.kind) onlGuestAction(decline.dataset.kind + '-decline');
+    });
+    const form = onlEl('onlineNameForm');
+    if (form) form.addEventListener('submit', e => { e.preventDefault(); onlSubmitNameSheet(); });
+    const cancel = onlEl('btnOnlineNameCancel');
+    if (cancel) cancel.addEventListener('click', () => {
+        onlHideNameSheet();
+        if (onlineNameSheetMode === 'invite') {
+            onlinePendingInvite = null;
+            try { localStorage.removeItem(ONLINE_INVITE_KEY); } catch (_) {}
+        }
+    });
+    const banner = onlEl('onlineUpdateBanner');
+    if (banner) {
+        banner.addEventListener('click', onlApplyUpdate);
+        banner.addEventListener('keydown', e => { if (e.key === 'Enter') onlApplyUpdate(); });
+    }
+    // Wake reconnect: screen unlock, tab visible, network back.
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') { onlWakeReconnect(); onlCheckForUpdate(); }
+    });
+    window.addEventListener('online', onlWakeReconnect);
+    window.addEventListener('pageshow', onlWakeReconnect);
+    window.addEventListener('focus', onlWakeReconnect);
+    // Invite link landing.
+    let invite = onlParseInvite();
+    if (!invite) {
+        try {
+            const stored = JSON.parse(localStorage.getItem(ONLINE_INVITE_KEY) || 'null');
+            if (stored && stored.code && Date.now() - (stored.at || 0) < 60 * 60 * 1000) invite = stored;
+        } catch (_) {}
+    }
+    if (invite && invite.code) {
+        try { history.replaceState(null, '', location.pathname); } catch (_) {}
+        const mine = onlLoadGames().find(g => g.code === invite.code && (!invite.sid || g.sid === invite.sid));
+        if (mine) {
+            narrate(`That's your room ${invite.code} — tap Resume below to reopen it.`);
+        } else {
+            onlinePendingInvite = invite;
+            try { localStorage.setItem(ONLINE_INVITE_KEY, JSON.stringify(Object.assign({ at: Date.now() }, invite))); } catch (_) {}
+            onlShowNameSheet('invite');
+        }
+    }
+    onlRenderPanel();
+    onlRenderSaved();
+    onlCheckForUpdate();
+    // Preload relay library so Create/Join feel instant.
+    setTimeout(() => { onlLoadMqttLib(); }, 1500);
+}
+
 // ==================== SHARE ====================
 const SHARE_DATA = {
     title: 'LuminaChess',
@@ -4442,6 +5625,7 @@ function init() {
     if (voiceSelect) voiceSelect.addEventListener('change', e => setNarratorVoicePreference(e.target.value));
     refreshNarratorVoices();
     document.getElementById('gameModeSelect').addEventListener('change', e => {
+        if (online) { e.target.value = 'human'; narrate('Online game in progress — leave the room to change modes.'); return; }
         gameMode = e.target.value;
         clearHandsOnPrompt();
         maybeTriggerAI();
@@ -4452,6 +5636,7 @@ function init() {
     const flipBoard = () => {
         cancelLessonIntro(); // flipping sides skips the intro
         flipped = !flipped;
+        if (online) { renderAll(); return; } // view flip only; your color is fixed
         if (activeStudy) studySide = flipped ? 'b' : 'w'; // switch sides mid-lesson
         cancelHandsOnTimer();
         clearHandsOnPrompt();
@@ -4619,8 +5804,8 @@ function init() {
     updateLessonModeButton();
     renderAll();
     renderPuzzleTab();
-    offerResume();
-    maybeShowOnboarding();
+    initOnline();
+    if (!onlinePendingInvite) { offerResume(); maybeShowOnboarding(); }
 }
 
 if (document.readyState === 'loading') {
@@ -4637,14 +5822,15 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (swReloaded) return;
     try {
-      if (sessionStorage.getItem('luminachess_sw_reloaded')) return;
-      sessionStorage.setItem('luminachess_sw_reloaded', '1');
+      var last = parseInt(sessionStorage.getItem('luminachess_sw_reloaded_at') || '0', 10);
+      if (Date.now() - last < 30000) return;
+      sessionStorage.setItem('luminachess_sw_reloaded_at', String(Date.now()));
     } catch (e) {}
     swReloaded = true;
     window.location.reload();
   });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').then(function (registration) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (registration) {
       var checkForUpdate = function () { registration.update().catch(function () {}); };
       checkForUpdate();
       document.addEventListener('visibilitychange', function () {
