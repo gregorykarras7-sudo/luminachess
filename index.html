@@ -215,6 +215,16 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <script>
+        // Capture the install prompt early so the Install button can use it
+        // even if the browser fires it before the main script runs.
+        window.__luminaInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            window.__luminaInstallPrompt = e;
+            if (typeof refreshInstallUI === 'function') refreshInstallUI();
+        });
+    </script>
 </head>
 <body class="p-3 sm:p-5">
     <div class="max-w-[1440px] mx-auto space-y-4">
@@ -226,12 +236,15 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.10 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.11 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
                 <button id="btnShareApp" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg transition" title="Share this app">
                     ↗ Share
+                </button>
+                <button id="btnInstallApp" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg transition" title="Install this app to your home screen">
+                    📲 Install
                 </button>
                 <button id="btnOpenPaywall" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 hover:from-amber-300 hover:to-yellow-400 shadow-lg transition">
                     ★ Upgrade to Pro
@@ -241,6 +254,21 @@
                 </button>
             </div>
         </header>
+
+        <!-- Install sheet (iOS steps / webview guidance) -->
+        <div id="installSheet" class="hidden fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="installSheetTitle">
+            <div class="relative w-full max-w-md bg-gradient-to-b from-slate-900 to-slate-950 border border-emerald-500/40 rounded-3xl p-6 shadow-2xl space-y-4 mt-10 sm:mt-0">
+                <button id="btnCloseInstall" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" aria-label="Close install instructions">✕</button>
+                <div class="flex items-center gap-3">
+                    <img src="icon-192.png" alt="" class="w-12 h-12 rounded-xl shadow-lg" />
+                    <div>
+                        <h2 id="installSheetTitle" class="text-lg font-extrabold text-white">Install to Home Screen</h2>
+                        <p class="text-xs text-slate-400">Home-screen icon, full-screen play, works offline.</p>
+                    </div>
+                </div>
+                <div id="installBody" class="text-sm text-slate-200 space-y-3"></div>
+            </div>
+        </div>
 
         <!-- Share toast -->
         <div id="shareToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-50 px-4 py-2.5 rounded-full text-sm font-bold bg-emerald-600 text-white shadow-2xl border border-emerald-300/60"></div>
@@ -333,7 +361,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.10 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.11 · Dec 23</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
@@ -4605,7 +4633,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.10';
+const APP_VERSION = 'v1.4.11';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5781,6 +5809,104 @@ async function shareApp() {
     const copied = await copyShareLink();
     showShareToast(copied ? 'Link copied — paste it anywhere to share' : 'Copy this link to share: ' + SHARE_DATA.url);
 }
+
+
+// ==================== INSTALL TO HOME SCREEN ====================
+// Each page installs separately (index.html = LuminaChess,
+// chess-pilot-v2.html = Chess Pilot v2, separate manifests), so the
+// button always installs whichever page the user is on.
+function isStandaloneApp() {
+    return !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        navigator.standalone);
+}
+function isIOSDevice() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent || '') ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function isInAppWebview() {
+    const ua = navigator.userAgent || '';
+    return /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger|Snapchat|TikTok/i.test(ua) ||
+        (isIOSDevice() && !/Safari/i.test(ua));
+}
+const INSTALL_DONE_KEY = 'lumina_installed:' + location.pathname;
+function installAlreadyDone() {
+    try { return localStorage.getItem(INSTALL_DONE_KEY) === '1'; } catch (e) { return false; }
+}
+function markInstallDone() {
+    try { localStorage.setItem(INSTALL_DONE_KEY, '1'); } catch (e) {}
+}
+function refreshInstallUI() {
+    const btn = document.getElementById('btnInstallApp');
+    if (!btn) return;
+    btn.classList.toggle('hidden', isStandaloneApp() || installAlreadyDone());
+    btn.title = 'Install ' + SHARE_DATA.title + ' to your home screen';
+}
+function closeInstallSheet() {
+    const sheet = document.getElementById('installSheet');
+    if (sheet) sheet.classList.add('hidden');
+}
+function openInstallSheet() {
+    const sheet = document.getElementById('installSheet');
+    const body = document.getElementById('installBody');
+    const title = document.getElementById('installSheetTitle');
+    if (!sheet || !body) return;
+    if (title) title.textContent = 'Install ' + SHARE_DATA.title;
+    if (isInAppWebview()) {
+        body.innerHTML = '<p>Installing works from your browser, not inside this app.</p>' +
+            '<p>Copy the link, open it in <b>Safari</b> (iPhone) or <b>Chrome</b> (Android), then tap <b>📲 Install</b> there.</p>' +
+            '<button id="installCopyBtn" class="w-full py-2.5 rounded-2xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 text-white transition">📋 Copy link</button>';
+        const b = document.getElementById('installCopyBtn');
+        if (b) b.addEventListener('click', async () => {
+            const copied = await copyShareLink();
+            showShareToast(copied ? 'Link copied — open it in your browser to install' : 'Copy this link: ' + SHARE_DATA.url);
+        });
+    } else if (isIOSDevice()) {
+        body.innerHTML = '<p>Add <b>' + SHARE_DATA.title + '</b> to your home screen:</p>' +
+            '<ol class="list-decimal pl-6 space-y-2" style="font-size:16px">' +
+            '<li>Tap <b>Share ⬆️</b> at the bottom of Safari</li>' +
+            '<li>Tap <b>Add to Home Screen</b></li>' +
+            '<li>Tap <b>Add</b> — done!</li></ol>';
+    } else {
+        body.innerHTML = '<p>Open your browser menu (<b>⋮</b>) and tap <b>Install app</b> or <b>Add to Home screen</b>.</p>' +
+            '<button id="installCopyBtn" class="w-full py-2.5 rounded-2xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 text-white transition">📋 Copy link</button>';
+        const b = document.getElementById('installCopyBtn');
+        if (b) b.addEventListener('click', async () => {
+            const copied = await copyShareLink();
+            showShareToast(copied ? 'Link copied' : 'Copy this link: ' + SHARE_DATA.url);
+        });
+    }
+    sheet.classList.remove('hidden');
+}
+async function installApp() {
+    const promptEvent = window.__luminaInstallPrompt;
+    if (promptEvent) {
+        window.__luminaInstallPrompt = null;
+        try {
+            promptEvent.prompt();
+            const choice = await promptEvent.userChoice;
+            if (choice && choice.outcome === 'accepted') { markInstallDone(); showShareToast(SHARE_DATA.title + ' installing ✓'); }
+        } catch (e) { /* prompt unavailable — fall through to instructions */ openInstallSheet(); }
+        refreshInstallUI();
+        return;
+    }
+    openInstallSheet();
+}
+window.addEventListener('appinstalled', () => {
+    window.__luminaInstallPrompt = null;
+    markInstallDone();
+    closeInstallSheet();
+    refreshInstallUI();
+    showShareToast(SHARE_DATA.title + ' installed ✓');
+});
+(function wireInstallButton() {
+    const btn = document.getElementById('btnInstallApp');
+    if (btn) btn.addEventListener('click', installApp);
+    const close = document.getElementById('btnCloseInstall');
+    if (close) close.addEventListener('click', closeInstallSheet);
+    const sheet = document.getElementById('installSheet');
+    if (sheet) sheet.addEventListener('click', e => { if (e.target === sheet) closeInstallSheet(); });
+    refreshInstallUI();
+})();
 
 function init() {
     populateStudyLists();
