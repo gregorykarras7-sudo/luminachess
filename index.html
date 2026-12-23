@@ -60,6 +60,10 @@
         .sq-check     { background-color: rgba(239, 68, 68, 0.72) !important; box-shadow: inset 0 0 24px #7f1d1d; }
         .sq-study-origin { box-shadow: inset 0 0 0 4px #fbbf24, inset 0 0 24px rgba(251, 191, 36, 0.55); }
         .sq-study-dest   { box-shadow: inset 0 0 0 4px #f59e0b, inset 0 0 26px rgba(245, 158, 11, 0.65); }
+        .sq-mated-king    { box-shadow: inset 0 0 0 4px #ef4444, inset 0 0 26px rgba(239, 68, 68, 0.75); }
+        .sq-escape-square { box-shadow: inset 0 0 0 4px #a855f7, inset 0 0 20px rgba(168, 85, 247, 0.55); }
+        .sq-supporter     { box-shadow: inset 0 0 0 4px #06b6d4, inset 0 0 20px rgba(6, 182, 212, 0.55); }
+        .sq-mating-piece  { box-shadow: inset 0 0 0 4px #facc15, inset 0 0 26px rgba(250, 204, 21, 0.7); }
 
         .study-target-ring {
             position: absolute;
@@ -204,7 +208,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator</p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v3 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -312,19 +316,29 @@
                         <span id="studyStepBadge" class="text-xs font-mono bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full">Step 1</span>
                     </div>
                     <p id="studyCoachDesc" class="text-xs text-amber-100 leading-relaxed"></p>
+                    <div id="patternLegend" class="hidden flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-amber-100">
+                        <span><span class="inline-block w-2.5 h-2.5 rounded-sm align-middle" style="background:#f59e0b"></span> Mating move</span>
+                        <span><span class="inline-block w-2.5 h-2.5 rounded-sm align-middle" style="background:#ef4444"></span> Mated king</span>
+                        <span><span class="inline-block w-2.5 h-2.5 rounded-sm align-middle" style="background:#a855f7"></span> Blocked escapes</span>
+                        <span><span class="inline-block w-2.5 h-2.5 rounded-sm align-middle" style="background:#06b6d4"></span> Covering pieces</span>
+                    </div>
                     <div class="flex flex-wrap gap-2">
                         <button id="btnPlayStudyStep" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">▶ Play Step</button>
                         <button id="btnAutoPlayStudy" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Play Study</button>
                         <button id="btnUndoRetry" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">↺ Undo &amp; Retry</button>
                         <button id="btnStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button>
+                        <button id="btnStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button>
+                        <button id="btnTryPattern" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Try it</button>
+                        <button id="btnExitStudyMode" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Back to game</button>
                     </div>
                 </div>
 
                 <!-- Tabs Card -->
                 <div class="bg-slate-900/85 border border-slate-700/60 rounded-2xl overflow-hidden shadow-lg">
-                    <div class="grid grid-cols-3 border-b border-slate-700/60 bg-slate-950/60">
+                    <div class="grid grid-cols-4 border-b border-slate-700/60 bg-slate-950/60">
                         <button data-tab="openings" class="tab-btn py-2.5 text-xs font-bold bg-slate-800 text-amber-300">Openings</button>
                         <button data-tab="mates" class="tab-btn py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200">Mates</button>
+                        <button data-tab="puzzles" class="tab-btn py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200">Puzzles</button>
                         <button data-tab="history" class="tab-btn py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200">History</button>
                     </div>
 
@@ -332,7 +346,30 @@
                     <div id="tab-openings" class="p-3 space-y-2 max-h-[380px] overflow-y-auto"></div>
 
                     <!-- Mates Tab -->
-                    <div id="tab-mates" class="hidden p-3 space-y-2 max-h-[380px] overflow-y-auto"></div>
+                    <div id="tab-mates" class="hidden p-3 space-y-2 max-h-[380px] overflow-y-auto">
+                        <div id="patternGallery" class="space-y-2"></div>
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 pt-2">Mate Lines — step through the traps</div>
+                    </div>
+
+                    <!-- Puzzles Tab -->
+                    <div id="tab-puzzles" class="hidden p-3 space-y-2 max-h-[380px] overflow-y-auto">
+                        <div id="puzzleProgress" class="text-xs font-bold text-amber-200"></div>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="btnDailyPuzzle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">Daily Puzzle</button>
+                            <button id="btnNameThatMate" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Name That Mate</button>
+                            <button id="btnResetPuzzleProgress" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Reset Progress</button>
+                        </div>
+                        <div id="puzzlePanel" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-2xl p-3 space-y-2">
+                            <p id="puzzleStatus" class="text-xs text-amber-100 leading-relaxed"></p>
+                            <div id="quizChoices" class="space-y-1.5"></div>
+                            <div class="flex flex-wrap gap-2">
+                                <button id="btnPuzzleHint" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Hint</button>
+                                <button id="btnPuzzleReveal" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Reveal Solution</button>
+                                <button id="btnPuzzleBack" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Back to game</button>
+                            </div>
+                        </div>
+                        <div id="puzzleList" class="space-y-2"></div>
+                    </div>
 
                     <!-- History Tab -->
                     <div id="tab-history" class="hidden p-3 max-h-[380px] overflow-y-auto">
@@ -409,91 +446,10 @@ const PIECE_SVGS = {
 };
 
 // Curated Opening Book
-const OPENINGS = [
-    {
-        id: 'italian', name: 'Italian Game',
-        moves: ['e2e4','e7e5','g1f3','b8c6','f1c4','f8c5'],
-        desc: 'Classic opening targeting the weak f7 square with rapid development and center control.',
-        notes: [
-            'Claims the center immediately and opens lines for the Queen and Bishop.',
-            'Black mirrors the center fight, contesting d4 and f4.',
-            'Develops the Knight to its best square, attacking e5.',
-            'Defends the e5 pawn and develops a minor piece.',
-            'Aims straight at f7 — the weakest square around Black’s King.',
-            'Black develops actively, eyeing f2 and preparing to castle.'
-        ]
-    },
-    {
-        id: 'sicilian', name: 'Sicilian Defense',
-        moves: ['e2e4','c7c5','g1f3','d7d6','d2d4','c5d4','f3d4'],
-        desc: 'Asymmetrical, fighting defense where Black battles for the d4 square immediately.',
-        notes: [
-            'White takes central space with the King pawn.',
-            'Black fights for d4 from the flank, creating dynamic imbalances.',
-            'Prepares the central break d2-d4.',
-            'Controls e5 and keeps Black’s structure flexible.',
-            'Challenges the center before Black finishes developing.',
-            'Trades a flank pawn for a central pawn.',
-            'Recaptures centrally with an active Knight.'
-        ]
-    },
-    {
-        id: 'queens-gambit', name: "Queen's Gambit",
-        moves: ['d2d4','d7d5','c2c4','e7e6','b1c3','g8f6'],
-        desc: 'White offers the c-pawn to deflect Black’s d-pawn and seize central dominance.',
-        notes: [
-            'Stakes a solid claim in the center, protected by the Queen.',
-            'Establishes an equal foothold in the center.',
-            'Offers the c4 pawn to lure Black’s d5 pawn away.',
-            'Solidly reinforces d5 (Queen’s Gambit Declined).',
-            'Develops and increases pressure on d5.',
-            'Develops the Knight and defends d5.'
-        ]
-    },
-    {
-        id: 'london', name: 'London System',
-        moves: ['d2d4','d7d5','c1f4','g8f6','e2e3','c7c5','c2c3'],
-        desc: 'Reliable, solid pyramid structure that works against almost any Black setup.',
-        notes: [
-            'Controls e5 and opens the Queen’s Bishop diagonal.',
-            'Claims equal central space.',
-            'Develops the dark-squared Bishop outside the pawn chain early.',
-            'Controls e4 and develops naturally.',
-            'Builds the sturdy London pawn triangle.',
-            'Black challenges the d4 center.',
-            'Completes the rock-solid d4-e3-c3 pyramid.'
-        ]
-    }
-];
+const OPENINGS = [{"id":"italian","name":"Italian Game","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","c2c3","g8f6","d2d3"],"desc":"Classic development targeting f7, building a big center with c3 and d4.","notes":["Claim the center and open lines for queen and bishop.","Black mirrors, contesting d4 and f4.","Develop with tempo, attacking e5.","Defend e5 and develop.","Aim at f7, the weakest square by Black's king.","Develop actively, eyeing f2.","Prepare d4 — the Italian center break.","Develop and pressure e4.","Support e4 and keep the center flexible."]},{"id":"ruy-lopez","name":"Ruy Lopez","moves":["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6","b5a4","g8f6","e1g1","f8e7"],"desc":"The Spanish torture: pressure on e5 through the knight on c6.","notes":["Take central space.","Mirror in the center.","Attack e5.","Defend e5.","Pin pressure: the knight guards e5, so attack the knight.","Ask the bishop its intentions.","Keep the pressure, eyeing c6.","Counterattack e4.","Castle — king safe, rook to the e-file soon.","Break the pin and prepare to castle."]},{"id":"sicilian-najdorf","name":"Sicilian Najdorf","moves":["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4","g8f6","b1c3","a7a6"],"desc":"Black's sharpest weapon: fight for d4, then expand with ...a6 and ...e5 or ...b5.","notes":["Central claim.","Fight for d4 from the flank.","Prepare the d4 break.","Keep options open, control e5.","Open the center.","Trade flank pawn for center pawn.","Recapture with an active knight.","Attack e4.","Defend e4 and develop.","Najdorf! Prepare ...b5 and stop Nb5/Bb5 ideas."]},{"id":"sicilian-dragon","name":"Sicilian Dragon","moves":["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4","g8f6","b1c3","g7g6"],"desc":"Fianchetto the bishop on the long diagonal — opposite-side castling races follow.","notes":["Central claim.","Fight for d4.","Prepare d4.","Flexible center control.","Open the center.","Trade flank for center.","Central knight.","Attack e4.","Defend and develop.","Dragon! The bishop will breathe fire down the diagonal."]},{"id":"french","name":"French Defense","moves":["e2e4","e7e6","d2d4","d7d5","b1c3","g8f6","e4e5","f6d7"],"desc":"Solid pawn chain; Black undermines the center with ...c5 and ...f6.","notes":["Take the center.","Prepare ...d5 behind the chain.","Build the big center.","Challenge e4 at once.","Defend e4, develop.","Attack e4 again.","Gain space, kick the knight.","Retreat — ...c5 and ...f6 breaks are coming."]},{"id":"caro-kann","name":"Caro-Kann","moves":["e2e4","c7c6","d2d4","d7d5","b1c3","d5e4","c3e4","c8f5"],"desc":"Rock-solid: challenge the center while keeping the light-squared bishop free.","notes":["Central claim.","Prepare ...d5.","Big center.","Challenge e4.","Defend e4.","Trade in the center.","Recapture centrally.","Develop the bishop outside the chain — the Caro-Kann point."]},{"id":"scotch","name":"Scotch Game","moves":["e2e4","e7e5","g1f3","b8c6","d2d4","e5d4","f3d4","g8f6"],"desc":"Blast the center open on move three for free piece play.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Scotch! Open the center immediately.","Accept the trade.","Central knight, open lines.","Attack e4 and develop."]},{"id":"vienna","name":"Vienna Game","moves":["e2e4","e7e5","b1c3","g8f6","f2f4","d7d5"],"desc":"Develop first, then f4 — a King's Gambit with extra support.","notes":["Center claim.","Mirror.","Develop, guard e4.","Attack e4.","Vienna gambit thrust at e5.","Strike back in the center — Black's best reply."]},{"id":"kings-gambit","name":"King's Gambit","moves":["e2e4","e7e5","f2f4","e5f4","g1f3","g7g5"],"desc":"Romantic chess: sacrifice a pawn to rip open the f-file and the center.","notes":["Center claim.","Mirror.","Offer the f-pawn to deflect Black's center.","Accept the gambit pawn.","Prevent ...Qh4+ and develop.","Defend the extra pawn and gain space."]},{"id":"petrov","name":"Petrov's Defense","moves":["e2e4","e7e5","g1f3","g8f6","f3e5","d7d6","e5f3","f6e4"],"desc":"Counterattack instead of defending — symmetrical and solid.","notes":["Center claim.","Mirror.","Attack e5.","Counterattack e4 instead of defending.","Take the pawn.","Kick the knight before recapturing.","Retreat safely.","Restore material balance."]},{"id":"philidor","name":"Philidor Defense","moves":["e2e4","e7e5","g1f3","d7d6","d2d4","e5d4","f3d4","g8f6"],"desc":"Defend e5 with a pawn and build a sturdy, cramped fortress.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5 with the d-pawn.","Challenge the center.","Trade pawns.","Central knight.","Develop and hit e4."]},{"id":"scandinavian","name":"Scandinavian Defense","moves":["e2e4","d7d5","e4d5","d8d5","b1c3","d5a5","d2d4","g8f6"],"desc":"Challenge e4 on move one; the queen dances but Black develops fast.","notes":["Center claim.","Scandinavian! Hit e4 immediately.","Accept.","Recapture with the queen.","Gain a tempo on the queen.","Queen sidesteps, keeping pressure.","Claim the center with tempo in hand.","Develop and pressure d5 squares."]},{"id":"alekhine","name":"Alekhine's Defense","moves":["e2e4","g8f6","e4e5","f6d5","d2d4","d7d6","g1f3"],"desc":"Provoke White's pawns forward, then attack the overextended center.","notes":["Center claim.","Alekhine! Invite the pawn chase.","Chase the knight, gain space.","Knight lands centrally.","Build the big center.","Undermine the pawn chain.","Develop, support the center."]},{"id":"pirc","name":"Pirc Defense","moves":["e2e4","d7d6","d2d4","g8f6","b1c3","g7g6","f2f4","f8g7"],"desc":"Let White build a center, then counterpunch with ...c5 and ...e5.","notes":["Center claim.","Prepare the fianchetto setup.","Big center.","Attack e4.","Defend and develop.","Fianchetto coming.","Austrian Attack — maximum space.","Bishop on the long diagonal, ready to counter."]},{"id":"modern","name":"Modern Defense","moves":["e2e4","g7g6","d2d4","f8g7","b1c3","d7d6","f2f4"],"desc":"Hypermodern: concede the center, then blow it up later.","notes":["Center claim.","Modern Defense — fianchetto first.","Big center.","Bishop eyes the center from afar.","Develop and support e4.","Prepare ...e5 or ...c5 counterplay.","Grab even more space."]},{"id":"qgd","name":"Queen's Gambit Declined","moves":["d2d4","d7d5","c2c4","e7e6","b1c3","g8f6","c1g5","f8e7"],"desc":"The classical main line: solid center, develop behind it.","notes":["Solid central claim.","Equal foothold.","Offer the c-pawn to deflect d5.","Decline — reinforce d5.","Pressure d5.","Defend d5, develop.","Pin the knight that guards d5.","Unpin and prepare to castle."]},{"id":"qga","name":"Queen's Gambit Accepted","moves":["d2d4","d7d5","c2c4","d5c4","g1f3","g8f6","e2e3","e7e6"],"desc":"Take the pawn, give it back, and develop with a free center fight.","notes":["Central claim.","Equal foothold.","Gambit offer.","Accept — but holding c4 is hard.","Develop, stop ...b5 holding the pawn.","Develop naturally.","Open the bishop to recover c4.","Free the bishop, fight for e5/c5 breaks."]},{"id":"slav","name":"Slav Defense","moves":["d2d4","d7d5","c2c4","c7c6","g1f3","g8f6","b1c3","d5c4"],"desc":"Defend d5 with the c-pawn so the light bishop stays free.","notes":["Central claim.","Equal foothold.","Gambit offer.","Slav — defend d5 without blocking the bishop.","Develop, pressure c4 squares.","Develop and defend d5.","Add pressure on d5.","Grab the pawn now that ...b5 can hold it."]},{"id":"london","name":"London System","moves":["d2d4","d7d5","c1f4","g8f6","e2e3","c7c5","c2c3"],"desc":"A reliable pyramid setup that works against almost anything.","notes":["Control e5, open the bishop.","Claim equal space.","Bishop outside the pawn chain early.","Develop, control e4.","Build the London triangle.","Challenge d4.","Complete the rock-solid pyramid."]},{"id":"kings-indian","name":"King's Indian Defense","moves":["d2d4","g8f6","c2c4","g7g6","b1c3","f8g7","e2e4","d7d6"],"desc":"Give White the center, castle, then storm it with ...e5 or ...c5.","notes":["Central claim.","Develop, invite the center.","Grab queenside space.","Fianchetto setup.","Develop, support e4.","Bishop on the long diagonal.","The full pawn center.","Prepare the ...e5 counterpunch."]},{"id":"nimzo-indian","name":"Nimzo-Indian Defense","moves":["d2d4","g8f6","c2c4","e7e6","b1c3","f8b4","e2e3","e8g8"],"desc":"Pin the knight, fight for e4, and saddle White with doubled pawns.","notes":["Central claim.","Develop flexibly.","Space grab.","Prepare the pin.","Develop toward e4.","Nimzo pin! The knight can't move freely.","Solid development, open the bishop.","Castle — king safe, ready for ...d5 or ...c5."]},{"id":"queens-indian","name":"Queen's Indian Defense","moves":["d2d4","g8f6","c2c4","e7e6","g1f3","b7b6","g2g3","c8a6"],"desc":"Fianchetto to control e4 from a distance; the bishop bites on c4.","notes":["Central claim.","Develop flexibly.","Space grab.","Prepare the fianchetto.","Avoid the Nimzo pin.","Open the long diagonal.","Fianchetto to contest e4.","Attack c4 and the f1 bishop's diagonal."]},{"id":"grunfeld","name":"Grünfeld Defense","moves":["d2d4","g8f6","c2c4","g7g6","b1c3","d7d5","c4d5","f6d5","e2e4","d5c3"],"desc":"Let White build a huge center, then attack it with every piece.","notes":["Central claim.","Invite the center.","Space grab.","Fianchetto coming.","Grünfeld strike at c4/d4.","Accept the trade.","Knight recaptures centrally.","Build the giant center.","Trade to expose the pawn center to attack.","Black will hammer the center with ...c5 and piece pressure."]},{"id":"dutch","name":"Dutch Defense","moves":["d2d4","f7f5","g2g3","g8f6","f1g2","e7e6","c2c4","d7d5"],"desc":"Grab kingside space and fight for e4 — Stonewall structure.","notes":["Central claim.","Dutch! Fight for e4 from move one.","Fianchetto setup.","Develop, control e4.","Bishop on the long diagonal.","Solidify the Stonewall.","Challenge the center from the flank.","Complete the stone wall: d5-e6-f5."]},{"id":"english","name":"English Opening","moves":["c2c4","e7e5","b1c3","g8f6","g2g3","d7d5","c4d5","f6d5"],"desc":"A reversed Sicilian: fight for d5 from the flank with an extra tempo.","notes":["English — flank control of d5.","Grab the center.","Develop, pressure d5.","Develop, prepare ...d5.","Fianchetto setup.","Break in the center.","Trade flank pawn for center pawn.","Central knight — a Sicilian with colors reversed."]},{"id":"reti","name":"Réti Opening","moves":["g1f3","d7d5","c2c4","e7e6","g2g3","g8f6","f1g2","f8e7"],"desc":"Hypermodern flank play: pressure d5 with pieces, not pawns.","notes":["Develop, control e5/d4.","Claim the center.","Undermine d5 from the flank.","Reinforce d5.","Fianchetto setup.","Develop naturally.","Bishop rakes the long diagonal.","Unpin, prepare to castle."]},{"id":"catalan","name":"Catalan Opening","moves":["d2d4","g8f6","c2c4","e7e6","g2g3","d7d5","f1g2","f8e7"],"desc":"Queen's Gambit plus a fianchetto — long-term diagonal pressure.","notes":["Central claim.","Develop flexibly.","Space grab.","Solid center prep.","Fianchetto — the Catalan signature.","Challenge c4/d4.","Bishop pressures b7 and the center.","Develop, ready to castle."]},{"id":"trompowsky","name":"Trompowsky Attack","moves":["d2d4","g8f6","c1g5","f6e4","g5f4","c7c5"],"desc":"Pin the knight on move two and sidestep mountains of theory.","notes":["Central claim.","Develop.","Trompowsky pin!","Attack the bishop, grab e4.","Retreat, keeping the bishop pair fight alive.","Counterattack the center."]},{"id":"benoni","name":"Modern Benoni","moves":["d2d4","g8f6","c2c4","c7c5","d4d5","e7e6","b1c3","e6d5","c4d5","d7d6"],"desc":"Sharp imbalance: Black gets queenside play against White's space.","notes":["Central claim.","Develop, invite the center.","Space grab.","Benoni counterpunch at d4.","Gain space, cramp Black.","Undermine the d5 pawn.","Develop, support e4 breaks.","Trade to open the e-file for counterplay.","Recapture, keeping the space advantage.","Solidify — ...g6 and ...Bg7 next."]},{"id":"budapest","name":"Budapest Gambit","moves":["d2d4","g8f6","c2c4","e7e5","d4e5","f6g4","c1f4","b8c6"],"desc":"Sacrifice a pawn for rapid development and tricks on f2.","notes":["Central claim.","Develop, set the gambit.","Space grab.","Budapest! Offer the e-pawn.","Accept.","Knight attacks e5 and f2 ideas.","Develop, defend e5.","Pressure e5 — recovering the pawn with activity."]},{"id":"kings-indian-attack","name":"King's Indian Attack","moves":["g1f3","d7d5","g2g3","g8f6","f1g2","e7e6","e1g1","f8e7","d2d3","e8g8"],"desc":"A flexible system: fianchetto, castle, then strike with e4.","notes":["Develop and control e5.","Claim central space.","Prepare the fianchetto.","Develop naturally.","Bishop eyes the long diagonal.","Solidify the center.","King safe, rook connected.","Prepare to castle.","Support the coming e4 break.","Black castles too."]},{"id":"birds-opening","name":"Bird's Opening","moves":["f2f4","d7d5","g1f3","g8f6","e2e3","e7e6","b2b3","f8e7","c1b2","e8g8"],"desc":"1.f4 controls e5 from the flank — a reversed Dutch for White.","notes":["Control e5 and stake kingside space.","Claim the center.","Develop and cover e5.","Develop toward the center.","Open the bishop's diagonal.","Solid pawn chain.","Prepare the queenside fianchetto.","Develop and prepare castling.","Bishop rakes the long diagonal.","Black castles."]},{"id":"larsens-opening","name":"Larsen's Opening","moves":["b2b3","e7e5","c1b2","b8c6","e2e3","g8f6","f1b5","f8d6"],"desc":"1.b3 fianchettoes immediately and pressures e5 from afar.","notes":["Prepare the fianchetto.","Take central space.","Bishop pressures e5.","Defend e5 and develop.","Open lines, stay flexible.","Develop the knight.","Pin and pressure c6/e5.","Defend e5 and develop."]},{"id":"englund-gambit","name":"Englund Gambit","moves":["d2d4","e7e5","d4e5","b8c6","g1f3","d8e7","c1f4","e7b4","f4d2","b4b2","b1c3","f8b4"],"desc":"Black sacrifices a pawn for traps against 1.d4 — know the Qb4+ trick.","notes":["White takes the center.","The gambit pawn offer.","White accepts.","Attack the e5 pawn.","Develop and defend e5.","Pressure e5 again.","Defend e5 with the bishop.","Check! The trap begins.","Block the check.","Queen grabs b2 — greedy and risky.","Develop with tempo on the queen.","Pin the knight; chaos follows."]},{"id":"stafford-gambit","name":"Stafford Gambit","moves":["e2e4","e7e5","g1f3","g8f6","f3e5","b8c6","e5c6","d7c6","d2d3","f8c5"],"desc":"A tricky Petrov gambit: Black gives a pawn for rapid development and traps.","notes":["Take the center.","Mirror in the center.","Attack e5.","Counterattack e4 — Petrov style.","Grab the pawn.","Offer the knight trade.","Trade pieces.","Recapture opens the bishop.","Solidify and open lines.","Bishop aims at f2 — trap territory."]},{"id":"danish-gambit","name":"Danish Gambit","moves":["e2e4","e7e5","d2d4","e5d4","c2c3","d4c3","f1c4","c3b2","c1b2","d7d5"],"desc":"White sacrifices two pawns for raking bishops and a lead in development.","notes":["Take the center.","Contest the center.","Strike at the center.","Accept the pawn.","Offer a second pawn.","Accept again.","Bishop out with tempo.","Pawn grabs on b2.","Second bishop joins the attack.","Black returns a pawn to free the game."]},{"id":"evans-gambit","name":"Evans Gambit","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","b2b4","c5b4","c2c3","b4a5"],"desc":"The romantic Evans: a pawn for tempo, center, and attack on f7.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7 — Italian style.","Mirror development.","The gambit: deflect the bishop.","Accept the pawn.","Gain tempo and prepare d4.","Bishop retreats; White builds the center."]},{"id":"two-knights","name":"Two Knights Defense","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","d2d3","f8c5","c2c3","e8g8"],"desc":"Black counterattacks e4 instead of defending passively.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7.","Counterattack e4 — the Two Knights idea.","Defend e4 quietly.","Develop actively.","Prepare d4.","Castle to safety."]},{"id":"fried-liver","name":"Fried Liver Attack","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","f3g5","d7d5","e4d5","f6d5","g5f7","e8f7","d1f3","f7e6"],"desc":"The famous knight sacrifice on f7 drags the king into the open.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7.","Counterattack e4.","Knight lunges at f7.","Block with the pawn push.","Capture in the center.","Recapture with the knight — risky.","Sacrifice on f7!","King must capture.","Queen check, chasing the king.","King walks into the open — White attacks."]},{"id":"owens-defense","name":"Owen's Defense","moves":["e2e4","b7b6","d2d4","c8b7","b1c3","e7e6","g1f3","f8b4","f1d3","g8f6"],"desc":"1...b6 fianchettoes and pressures e4 from the flank.","notes":["Take the center.","Prepare the fianchetto.","Build the pawn center.","Bishop pressures e4.","Defend e4 and develop.","Open the bishop's path.","Develop the knight.","Pin the knight.","Develop and defend e4.","Develop toward the center."]},{"id":"caro-kann-advance","name":"Caro-Kann Advance","moves":["e2e4","c7c6","d2d4","d7d5","e4e5","c8f5","g1f3","e7e6","f1e2","g8e7"],"desc":"White grabs space with e5; Black develops the bishop outside the chain first.","notes":["Take the center.","Prepare ...d5.","Build the center.","Challenge e4.","Advance and gain space.","Bishop escapes before ...e6 locks it in.","Develop and prepare castling.","Solidify the chain.","Develop quietly.","Knight heads to f5 or g6."]},{"id":"french-winawer","name":"French Winawer","moves":["e2e4","e7e6","d2d4","d7d5","b1c3","f8b4","e4e5","c7c5","a2a3","b4c3","b2c3","g8e7"],"desc":"Black pins the knight and trades bishop for knight to shatter White's pawns.","notes":["Take the center.","Prepare ...d5.","Build the center.","Challenge e4.","Develop and defend e4.","Pin the knight — Winawer style.","Advance and gain space.","Undermine the pawn chain.","Question the bishop.","Trade bishop for knight.","Recapture, accepting doubled pawns.","Develop toward f5."]},{"id":"sicilian-alapin","name":"Sicilian Alapin","moves":["e2e4","c7c5","c2c3","g8f6","e4e5","f6d5","d2d4","c5d4","g1f3","b8c6"],"desc":"2.c3 prepares a big pawn center and sidesteps main-line Sicilian theory.","notes":["Take the center.","The Sicilian challenge.","Prepare d4 with support.","Attack e4.","Kick the knight with tempo.","Knight centralizes.","Strike in the center.","Trade pawns.","Develop and recapture next.","Develop and pressure the center."]},{"id":"smith-morra","name":"Smith-Morra Gambit","moves":["e2e4","c7c5","d2d4","c5d4","c2c3","d4c3","b1c3","b8c6","g1f3","d7d6"],"desc":"A pawn for rapid development and open lines against the Sicilian.","notes":["Take the center.","The Sicilian challenge.","Strike immediately.","Accept the pawn.","Offer the gambit pawn.","Accept the sacrifice.","Recapture with development.","Develop and defend.","Develop with pressure.","Solidify the center."]},{"id":"ruy-lopez-berlin","name":"Ruy Lopez Berlin","moves":["e2e4","e7e5","g1f3","b8c6","f1b5","g8f6","e1g1","f6e4","d2d4","e4d6"],"desc":"The Berlin Wall: Black grabs e4 and heads for a solid endgame.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Pressure the defender — Ruy Lopez.","Counterattack e4 — Berlin style.","Castle, offering the pawn.","Grab e4.","Strike back in the center.","Knight retreats, keeping things solid."]},{"id":"giuoco-pianissimo","name":"Giuoco Pianissimo","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","c2c3","g8f6","d2d3","a7a6"],"desc":"The quiet Italian: slow maneuvering, c3 and d3, then strike later.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Aim at f7.","Mirror development.","Prepare d4 slowly.","Develop the knight.","Support the center quietly.","Prevent Bb5 pins and prepare ...Ba7."]},{"id":"scotch-gambit","name":"Scotch Gambit","moves":["e2e4","e7e5","g1f3","b8c6","d2d4","e5d4","f1c4","f8c5","c2c3","g8f6"],"desc":"Develop with tempo instead of recapturing — Italian-style pressure.","notes":["Take the center.","Contest the center.","Attack e5.","Defend e5.","Open the center — Scotch style.","Accept the pawn.","Develop with pressure on f7.","Develop actively.","Challenge the d4 pawn.","Develop and defend."]},{"id":"vienna-gambit","name":"Vienna Gambit","moves":["e2e4","e7e5","b1c3","g8f6","f2f4","d7d5","f4e5","f6e4","g1f3","b8c6"],"desc":"A King's Gambit cousin: f4 with the knight already on c3.","notes":["Take the center.","Contest the center.","Develop and guard e4.","Attack e4.","The gambit push.","Counterstrike in the center.","Capture and open lines.","Knight grabs e4.","Develop and pressure.","Develop and defend."]},{"id":"kings-gambit-accepted","name":"King's Gambit Accepted","moves":["e2e4","e7e5","f2f4","e5f4","g1f3","g7g5","h2h4","g5g4","f3e5","g8f6"],"desc":"The romantic King's Gambit: a pawn for open lines and a kingside attack.","notes":["Take the center.","Contest the center.","Offer the gambit pawn.","Accept the sacrifice.","Develop and prevent ...Qh4+.","Hold the extra pawn.","Challenge the pawn chain.","Push the knight away.","Knight centralizes with threats.","Develop and defend."]},{"id":"semi-slav","name":"Semi-Slav Defense","moves":["d2d4","d7d5","c2c4","c7c6","g1f3","g8f6","b1c3","e7e6","e2e3","b8d7"],"desc":"Slav solidity plus French-style ...e6 — a fortress with counterplay.","notes":["Take central space.","Claim the center.","Challenge d5.","Support d5 — Slav style.","Develop the knight.","Develop and defend d5.","Pressure d5.","Solidify — Semi-Slav structure.","Develop quietly.","Prepare ...dxc4 or ...e5 breaks."]},{"id":"benko-gambit","name":"Benko Gambit","moves":["d2d4","g8f6","c2c4","c7c5","d4d5","b7b5","c4b5","a7a6","b5a6","c8a6"],"desc":"Black sacrifices a pawn for open a/b files and lasting queenside pressure.","notes":["Take central space.","Develop and control e4.","Expand on the queenside.","Challenge the center.","Advance and gain space.","The Benko pawn offer.","Accept the pawn.","Offer the second pawn.","Accept again.","Bishop recaptures with pressure down the diagonal."]},{"id":"dutch-stonewall","name":"Dutch Stonewall","moves":["d2d4","f7f5","c2c4","g8f6","g2g3","e7e6","f1g2","d7d5","g1f3","c7c6"],"desc":"Black builds a stone wall: pawns on f5, e6, d5, c6 control e4 forever.","notes":["Take central space.","Claim e4 from the flank.","Expand on the queenside.","Develop the knight.","Prepare the fianchetto.","Support the wall.","Bishop eyes the long diagonal.","Complete the stone wall.","Develop the knight.","Reinforce d5 — the wall stands."]},{"id":"catalan-open","name":"Catalan Open","moves":["d2d4","g8f6","c2c4","e7e6","g2g3","d7d5","f1g2","d5c4","g1f3","b8d7"],"desc":"Fianchetto pressure on the long diagonal; Black grabs c4 and must hold it.","notes":["Take central space.","Develop and control e4.","Expand on the queenside.","Prepare ...d5.","Prepare the fianchetto.","Claim the center.","Bishop rakes the diagonal.","Grab the c4 pawn — Open Catalan.","Develop and prepare to regain c4.","Defend c4 and develop."]},{"id":"torre-attack","name":"Torre Attack","moves":["d2d4","g8f6","g1f3","e7e6","c1g5","c7c5","e2e3","d8b6","b1d2","b6b2"],"desc":"Bg5 pins the knight; watch the ...Qxb2 pawn grab and the Rb1 trap.","notes":["Take central space.","Develop and control e4.","Develop the knight.","Open the bishop's path.","Pin the knight — Torre style.","Challenge the center.","Solidify and open the bishop.","Queen pressures b2.","Develop and defend b2 indirectly.","Queen grabs b2 — Rb1 now traps ideas."]},{"id":"colle-system","name":"Colle System","moves":["d2d4","d7d5","g1f3","g8f6","e2e3","e7e6","f1d3","c7c5","c2c3","b8c6"],"desc":"A reliable system: Bd3, c3, Nbd2, then the e4 break.","notes":["Take central space.","Claim the center.","Develop the knight.","Develop and defend d5.","Open the bishop's diagonal.","Solidify the center.","Bishop aims at h7.","Challenge the center.","Support d4.","Develop and pressure d4."]}];
 
 // Curated Mate Patterns
-const MATES = [
-    {
-        id: 'scholars', name: "Scholar's Mate (4 Moves)",
-        moves: ['e2e4','e7e5','f1c4','b8c6','d1h5','g8f6','h5f7'],
-        desc: 'Quick attack against the vulnerable f7 square — great to recognize and defend against.',
-        notes: [
-            'Opens the diagonal for both Queen and Bishop.',
-            'Black responds classically.',
-            'Eyes the unprotected f7 pawn.',
-            'Develops, unaware of the Queen sortie threat.',
-            'Double attacks e5 and f7.',
-            'A fatal blunder — attacks the Queen instead of blocking f7.',
-            'Checkmate! The Queen is protected by the Bishop on c4.'
-        ]
-    },
-    {
-        id: 'fools', name: "Fool's Mate (2 Moves)",
-        moves: ['f2f3','e7e5','g2g4','d8h4'],
-        desc: 'The fastest possible checkmate in chess, exploiting a weakened King diagonal.',
-        notes: [
-            'Weakens the e1-h4 diagonal unnecessarily.',
-            'Opens the Black Queen’s diagonal.',
-            'Opens the fatal diagonal completely.',
-            'Checkmate! White has no escape square or blocker.'
-        ]
-    }
-];
+const MATES = [{"id":"fools","name":"Fool's Mate (2 Moves)","moves":["f2f3","e7e5","g2g4","d8h4"],"desc":"The fastest possible checkmate — a weakened king diagonal is fatal.","notes":["Weakens the e1-h4 diagonal for nothing.","Opens the queen's diagonal.","Opens the fatal diagonal completely.","Checkmate! No escape, no block."]},{"id":"fools-white","name":"Fool's Mate for White","moves":["e2e4","f7f6","d2d4","g7g5","d1h5"],"desc":"The same trap with colors reversed: ...f6 and ...g5 walk into Qh5#.","notes":["Claim the center.","Weakens the e8-h5 diagonal.","Build the center, open the queen.","Opens the fatal diagonal.","Checkmate! The king has no flight square."]},{"id":"scholars","name":"Scholar's Mate (4 Moves)","moves":["e2e4","e7e5","f1c4","b8c6","d1h5","g8f6","h5f7"],"desc":"The classic beginner's mate against f7 — learn it to defend against it.","notes":["Open queen and bishop diagonals.","Classical reply.","Eye the unprotected f7 pawn.","Develop, missing the threat.","Double attack on e5 and f7.","Blunder — attacks the queen instead of defending f7.","Checkmate! The bishop on c4 protects the queen."]},{"id":"legal","name":"Légal's Mate","moves":["e2e4","e7e5","f1c4","d7d6","g1f3","c8g4","b1c3","g7g6","f3e5","g4d1","c4f7","e8e7","c3d5"],"desc":"Sacrifice the queen to a pin — then mate with three minor pieces.","notes":["Open the diagonals.","Mirror in the center.","Aim at f7.","Solid defense of e5.","Develop, attack e5.","Pin the knight to the queen.","Develop, setting the trap.","Careless — the pin looks safe to exploit.","The trap! Knight takes e5, ignoring the pin.","Black grabs the queen...","Bishop takes f7 with check — the king must step out.","King forced to e7.","Checkmate! Knight, bishop and pawn net the king."]},{"id":"legal-variant","name":"Légal's Mate, Italian Version","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","d7d6","b1c3","c8g4","h2h3","g4h5","f3e5","h5d1","c4f7","e8e7","c3d5"],"desc":"Same smothered minor-piece mate, reached through the Italian Game.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Aim at f7.","Defend e5 solidly.","Develop, set the trap.","Pin the knight.","Ask the bishop its intentions.","Bishop stays on the pin diagonal.","Knight takes e5 — the pin is an illusion.","Queen captured!","Bishop takes f7 check.","King forced out.","Checkmate — the Légal net."]},{"id":"blackburne-shilling","name":"Blackburne Shilling Trap","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","c6d4","f3e5","d8g5","e5f7","g5g2","h1f1","g2e4","c4e2","d4f3"],"desc":"Greed for the rook on h8 loses to a knight mate on f3.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Aim at f7.","The trap knight jumps to d4.","Greedy — takes e5.","Queen attacks g2 and e5 ideas.","Even greedier — forks queen and rook.","Queen eats g2, threatening mate.","Defend the mate square.","Check! Queen takes e4.","Block with the bishop.","Checkmate! Knight lands on f3, covered by the queen."]},{"id":"englund","name":"Englund Gambit Trap","moves":["d2d4","e7e5","d4e5","b8c6","g1f3","d8e7","c1f4","e7b4","f4d2","b4b2","d2c3","f8b4","d1d2","b4c3","d2c3","b2c1"],"desc":"The Englund trap: queen raids b2 and mates on c1 while White grabs pawns.","notes":["Central claim.","Englund Gambit — offer the e-pawn.","Accept.","Develop, pressure e5.","Develop, guard e5.","Queen pressures e5 and b2 ideas.","Defend e5 with the bishop.","Check! Queen swings to b4.","Block the check.","Queen grabs b2 — the trap is set.","Bishop to c3, attacking the queen.","Bishop check pins the defender.","Queen blocks.","Bishop takes c3.","Queen recaptures.","Checkmate! Queen on c1, king smothered by its own pieces."]},{"id":"stafford","name":"Stafford Gambit Trap","moves":["e2e4","e7e5","g1f3","g8f6","f3e5","b8c6","e5c6","d7c6","d2d3","f8c5","c1g5","f6e4","g5d8","c5f2","e1e2","c8g4"],"desc":"Grabbing the queen walks into a bishop mate — the Stafford punishment.","notes":["Center claim.","Mirror.","Attack e5.","Petrov counterattack.","Take the pawn.","Stafford! Offer the knight.","Accept the piece.","Open the queen and bishop lines.","Solid, but slow.","Bishop aims at f2.","Pin the knight.","Knight takes e4 — the trap springs.","Queen captured! It looks winning...","Bishop takes f2 check — king must move.","King steps to e2.","Checkmate! The other bishop covers the escape."]},{"id":"kieninger","name":"Kieninger Trap (Budapest)","moves":["d2d4","g8f6","c2c4","e7e5","d4e5","f6g4","c1f4","b8c6","g1f3","f8b4","b1d2","d8e7","a2a3","g4e5","a3b4","e5d3"],"desc":"A knight mate on d3 punishes grabbing the bishop.","notes":["Central claim.","Set the Budapest.","Space grab.","Gambit offer.","Accept.","Knight eyes e5 and f2.","Develop, defend e5.","Pressure e5.","Develop, guard e5.","Check — pin the knight.","Block the check.","Queen pressures e5.","Kick the bishop.","Knight recaptures e5.","Grab the bishop — fatal greed.","Checkmate! Knight on d3, smothered by White's own pieces."]},{"id":"siberian","name":"Siberian Trap (Smith-Morra)","moves":["e2e4","c7c5","d2d4","c5d4","c2c3","d4c3","b1c3","b8c6","g1f3","e7e6","f1c4","d8c7","e1g1","g8f6","d1e2","f6g4","h2h3","c6d4","f3d4","c7h2"],"desc":"One careless pawn push, h3, allows ...Nd4 and Qh2 mate.","notes":["Center claim.","Sicilian flank fight.","Open the center.","Trade pawns.","Smith-Morra gambit offer.","Accept the pawn.","Develop with tempo.","Develop, pressure d4.","Develop, attack e5 squares.","Solid center.","Bishop aims at f7.","Queen eyes h2 down the diagonal.","Castle into the trap.","Develop, eyeing g4.","Queen supports e4.","Knight jumps to g4 — h2 is the target.","The blunder: kick the knight.","Knight sacrifice on d4 deflects the defender.","Recapture opens the h-file diagonal.","Checkmate! Queen on h2, covered by the knight."]},{"id":"caro-trap","name":"Caro-Kann Knight Mate","moves":["e2e4","c7c6","d2d4","d7d5","b1c3","d5e4","c3e4","b8d7","d1e2","g8f6","e4d6"],"desc":"Nd6 is mate: the e7 pawn is pinned by the queen against the king.","notes":["Center claim.","Prepare ...d5.","Big center.","Challenge e4.","Defend e4.","Trade in the center.","Recapture centrally.","Develop — but this blocks the queen's defense.","Queen lines up on the e-file, pinning e7.","Develops into the trap.","Checkmate! The pinned e-pawn cannot capture."]},{"id":"owen","name":"Owen's Defense Trap","moves":["e2e4","b7b6","d2d4","c8b7","f1d3","f7f5","e4f5","b7g2","d1h5","g7g6","f5g6","g8f6","g6h7","f6h5","d3g6"],"desc":"Grabbing the rook on h1 loses to a bishop mate on g6.","notes":["Center claim.","Owen's Defense — fianchetto setup.","Big center.","Bishop on the long diagonal.","Aim at h7.","Counterattack the center.","Accept, opening lines.","Greedy bishop grabs g2, eyeing h1.","Check! Queen to h5.","Block the check with the pawn.","Pawn takes g6, ripping the king open.","Attack the queen.","Pawn takes h7 with check — discovered attack.","Knight captures the queen.","Checkmate! Bishop on g6, covered by the h7 pawn."]},{"id":"opera","name":"Opera Mate (Morphy)","moves":["e2e4","e7e5","g1f3","d7d6","d2d4","c8g4","d4e5","g4f3","d1f3","d6e5","f1c4","g8f6","f3b3","d8e7","b1c3","c7c6","c1g5","b7b5","c3b5","c6b5","c4b5","b8d7","e1c1","a8d8","d1d7","d8d7","h1d1","e7e6","b5d7","f6d7","b3b8","d7b8","d1d8"],"desc":"Morphy's famous finish: queen sacrifice, rook mate on the back rank.","notes":["Center claim.","Mirror.","Attack e5.","Philidor defense.","Challenge the center.","Pin the knight.","Open the center.","Trade bishop for knight.","Queen recaptures.","Pawn recaptures.","Aim at f7.","Develop, defend e5 squares.","Attack b7 and f7 together.","Defend both threats.","Develop with pressure.","Defend b7.","Pin the knight that guards e7.","Counterattack the bishop.","Knight sacrifice to open lines.","Pawn recaptures.","Bishop recaptures with check.","Block the check.","Castle long — rook to the open file.","Rook defends d7.","Exchange on d7.","Rook recaptures.","Second rook joins the file.","Queen defends the mate square.","Bishop takes d7 check.","Knight recaptures.","Queen sacrifice on b8!","Knight forced to capture.","Checkmate! Rook delivers the Opera mate."]},{"id":"boden","name":"Boden's Mate","moves":["e2e4","e7e5","g1f3","d7d6","c2c3","f7f5","f1c4","g8f6","d2d4","f5e4","d4e5","e4f3","e5f6","d8f6","g2f3","b8c6","f3f4","c8d7","c1e3","e8c8","b1d2","d8e8","d1f3","d7f5","e1c1","d6d5","c4d5","f6c3","b2c3","f8a3"],"desc":"Two bishops criss-cross: queen sacrifice opens the diagonal for Ba3#.","notes":["Center claim.","Mirror.","Attack e5.","Philidor defense.","Prepare d4.","Counterattack the center.","Aim at f7.","Develop, hit e4.","Open the center.","Pawn takes e4, opening lines.","Pawn takes e5, attacking f6.","Pawn takes f3, wrecking the kingside.","Pawn takes f6.","Queen recaptures.","Pawn recaptures.","Develop, pressure d4.","Pawn pushes, opening the bishop.","Develop the bishop.","Bishop develops.","Castle long — king to the queenside.","Develop toward e4.","Rook to the e-file.","Queen centralizes.","Bishop to f5, eyeing c2.","Castle long into the crossfire.","Break in the center.","Bishop takes d5.","Queen sacrifice on c3!","Pawn forced to capture.","Checkmate! Boden's mate — bishops criss-cross."]},{"id":"immortal","name":"Immortal Game Mate (Anderssen)","moves":["e2e4","e7e5","f2f4","e5f4","f1c4","d8h4","e1f1","b7b5","c4b5","g8f6","g1f3","h4h6","d2d3","f6h5","f3h4","h6g5","h4f5","c7c6","g2g4","h5f6","h1g1","c6b5","h2h4","g5g6","h4h5","g6g5","d1f3","f6g8","c1f4","g5f6","b1c3","f8c5","c3d5","f6b2","f4d6","c5g1","e4e5","b2a1","f1e2","b8a6","f5g7","e8d8","f3f6","g8f6","d6e7"],"desc":"Anderssen sacrifices both rooks and the queen — mate with three minor pieces.","notes":["Center claim.","Mirror.","King's Gambit offer.","Accept.","Aim at f7.","Check — drive the king out.","King steps to f1, gambit style.","Counter-sacrifice to deflect the bishop.","Take the pawn.","Develop, hit e4.","Develop with tempo on the queen.","Queen retreats.","Support e4, open the bishop.","Knight to the rim, eyeing f4.","Knight attacks the queen again.","Queen sidesteps.","Knight lands on f5 — a monster.","Kick the bishop.","Pawn pushes, trapping the knight's retreat.","Knight retreats.","Rook to the g-file — mate threats brew.","Pawn takes bishop.","Pawn pushes at the queen.","Queen retreats.","Pawn pushes again.","Queen holds g5.","Queen joins the attack on f7.","Knight retreats home.","Bishop takes f4, developing with tempo.","Queen retreats to f6.","Develop the last knight.","Bishop aims at f2.","Knight to d5 — threatening Nc7 and Nxf6 ideas.","Queen grabs b2, eating pawns.","Bishop to d6 — mate threats on e7.","Bishop takes the rook.","Pawn pushes e5, opening lines.","Queen takes the other rook — both rooks gone!","King walks to e2, calm as you like.","Knight develops, too late.","Knight takes g7 check.","King to d8.","Queen sacrifice on f6!","Knight forced to capture.","Checkmate! The Immortal Game — three minor pieces mate."]},{"id":"evergreen","name":"Evergreen Game Mate (Anderssen)","moves":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","b2b4","c5b4","c2c3","b4a5","d2d4","e5d4","e1g1","d4d3","d1b3","d8f6","e4e5","f6g6","f1e1","g8e7","c1a3","b7b5","b3b5","a8b8","b5a4","a5b6","b1d2","c8b7","d2e4","g6f5","c4d3","f5h5","e4f6","g7f6","e5f6","h8g8","a1d1","h5f3","e1e7","c6e7","a4d7","e8d7","d3f5","d7e8","f5d7","e8f8","a3e7"],"desc":"The Evergreen: queen sacrifice on d7, bishop mate next move.","notes":["Center claim.","Mirror.","Attack e5.","Defend e5.","Italian bishop.","Bishop mirrors.","Evans Gambit! Offer the b-pawn.","Accept.","Gain tempo and build the center.","Bishop retreats.","Open the center.","Trade pawns.","Castle — development lead.","Pawn pushes deep, cramping White.","Attack b7 and f7.","Defend f7.","Gain space, kick the queen.","Queen retreats.","Rook to the e-file.","Develop, guard e5 squares.","Bishop to a3, eyeing f8.","Counterattack the queen.","Queen takes b5.","Rook attacks the queen.","Queen sidesteps.","Bishop retreats to b6.","Develop toward e4.","Bishop on the long diagonal.","Knight to e4 — central monster.","Queen attacks f2 ideas.","Bishop takes d3, clearing lines.","Queen to h5, eyeing mate.","Knight sacrifice on f6!","Pawn forced to capture.","Pawn recaptures f6, opening the e-file.","Rook to g8, desperate defense.","Rook joins the attack.","Queen takes f3 — mate threatened.","Rook takes e7 check!","Knight recaptures.","Queen sacrifice on d7 check!","King forced to capture.","Bishop check on f5.","King retreats to e8.","Bishop to d7 check.","King to f8.","Checkmate! The Evergreen mate."]}];
 
 // ==================== CHESS ENGINE ====================
 function initialState() {
@@ -741,6 +697,22 @@ let studyAutoTimer = null;
 let studySide = 'w'; // side you play in a study; Flip switches it (White <-> Black)
 let studyAutoReply = true; // opponent's book replies play themselves; OFF = move both colors manually
 let lastSpokenText = '';
+let currentUtterance = null;
+let paceMode = 'Normal';
+try { paceMode = localStorage.getItem('luminachess_pace') || 'Normal'; } catch (_) {}
+if (!['Slow', 'Normal', 'Fast'].includes(paceMode)) paceMode = 'Normal';
+let aiTimer = null;
+let puzzleTimer = null;
+let autoPlayStepInProgress = false;
+let guidanceCache = null;
+let libraryPositionMap = null;
+let modeState = 'game'; // 'game' | 'puzzle' | 'pattern' | 'quiz'
+let savedGame = null;
+let currentPuzzle = null;
+let currentPattern = null;
+let currentQuiz = null;
+let puzzleHintLevel = 0;
+let puzzleHintUCI = null;
 let isPro = localStorage.getItem('luminachess_pro') === 'true';
 
 // ==================== NARRATOR & TTS ====================
@@ -758,8 +730,107 @@ function narrate(text, forceSpeak = false) {
         utt.onstart = () => bars && bars.classList.remove('hidden');
         utt.onend = () => bars && bars.classList.add('hidden');
         utt.onerror = () => bars && bars.classList.add('hidden');
+        currentUtterance = utt;
         window.speechSynthesis.speak(utt);
     } catch (_) {}
+}
+
+
+// ==================== LESSON PACING ====================
+// Auto-play / auto-reply wait long enough to read (or hear) the narrator's
+// explanation of the move just played: ~320ms per word, 3s-9s, scaled by Pace.
+const PACE_MULTIPLIERS = { Slow: 1.5, Normal: 1, Fast: 0.55 };
+function narrationDelayMs(text, initial = false) {
+    const mult = PACE_MULTIPLIERS[paceMode] || 1;
+    if (initial) return Math.max(400, Math.round(900 * mult));
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
+    const base = Math.min(9000, Math.max(3000, words * 320));
+    return Math.max(1500, Math.round(base * mult));
+}
+function isSpeaking() {
+    return ttsOn && narratorOn && 'speechSynthesis' in window &&
+        (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+}
+// Schedule fn after the narration has had time to land. If Read Aloud is
+// speaking, also wait for the utterance to end (+600ms), capped at ~15s.
+function scheduleAfterNarration(text, fn, initial = false) {
+    const token = { cancelled: false, timer: null, text, fn, initial, onReschedule: null };
+    const delay = narrationDelayMs(text, initial);
+    let waited = 0, speechSeen = false, afterSpeech = 0;
+    const tick = () => {
+        if (token.cancelled) return;
+        if (isSpeaking()) {
+            speechSeen = true; afterSpeech = 0;
+            if (waited >= 15000) { token.timer = null; fn(); return; }
+            waited += 200;
+            token.timer = setTimeout(tick, 200);
+            return;
+        }
+        if (waited < delay) {
+            const step = Math.min(200, delay - waited);
+            waited += step;
+            token.timer = setTimeout(tick, step);
+            return;
+        }
+        if (speechSeen && afterSpeech < 600) {
+            const step = Math.min(200, 600 - afterSpeech);
+            afterSpeech += step; waited += step;
+            token.timer = setTimeout(tick, step);
+            return;
+        }
+        token.timer = null;
+        fn();
+    };
+    tick();
+    return token;
+}
+function cancelPacedToken(token) {
+    if (!token) return;
+    token.cancelled = true;
+    if (token.timer) clearTimeout(token.timer);
+    token.timer = null;
+}
+function stopAutoPlay() {
+    cancelPacedToken(autoPlayTimer);
+    autoPlayTimer = null;
+    const apBtn = document.getElementById('btnAutoPlayStudy');
+    if (apBtn) apBtn.textContent = 'Auto-Play Study';
+}
+function cancelStudyAutoReply() {
+    cancelPacedToken(studyAutoTimer);
+    studyAutoTimer = null;
+}
+function cancelAITimer() {
+    cancelPacedToken(aiTimer);
+    aiTimer = null;
+}
+function cancelPuzzleTimer() {
+    cancelPacedToken(puzzleTimer);
+    puzzleTimer = null;
+}
+function cancelAllPacedSteps() {
+    stopAutoPlay();
+    cancelStudyAutoReply();
+    cancelAITimer();
+    cancelPuzzleTimer();
+}
+function updatePaceButton() {
+    const btn = document.getElementById('btnStudyPace');
+    if (btn) btn.textContent = `Pace: ${paceMode}`;
+}
+function cyclePace() {
+    paceMode = paceMode === 'Normal' ? 'Slow' : paceMode === 'Slow' ? 'Fast' : 'Normal';
+    try { localStorage.setItem('luminachess_pace', paceMode); } catch (_) {}
+    updatePaceButton();
+    // Re-time any pending paced step at the new pace.
+    [autoPlayTimer, studyAutoTimer, aiTimer, puzzleTimer].forEach(token => {
+        if (token && !token.cancelled && token.onReschedule) {
+            const { text, fn, initial, onReschedule } = token;
+            cancelPacedToken(token);
+            onReschedule(scheduleAfterNarration(text, fn, initial));
+        }
+    });
+    narrate(`Lesson pace: ${paceMode}.`);
 }
 
 function getFallbackExplanation(prevS, m, san) {
@@ -773,13 +844,19 @@ function getFallbackExplanation(prevS, m, san) {
 
 // ==================== CORE GAME ACTIONS ====================
 function executeMove(m, legalMoves) {
+    // A manual move takes over from any pending paced step.
+    cancelStudyAutoReply();
+    cancelAITimer();
+    if (autoPlayTimer && !autoPlayStepInProgress) stopAutoPlay();
     if (viewIndex < moveHistoryUCI.length) {
         moveHistoryUCI = moveHistoryUCI.slice(0, viewIndex);
         moveHistorySAN = moveHistorySAN.slice(0, viewIndex);
         stateSnapshots = stateSnapshots.slice(0, viewIndex + 1);
         state = cloneState(stateSnapshots[viewIndex]);
     }
+    const prevGuidance = getLearningGuidance();
     const prevState = cloneState(state);
+    const moverColor = state.turn;
     const uci = coordsToSq(m.fr, m.fc) + coordsToSq(m.tr, m.tc);
     const san = moveToSAN(state, m);
     state = applyMoveRaw(state, m);
@@ -789,14 +866,60 @@ function executeMove(m, legalMoves) {
     viewIndex = moveHistoryUCI.length;
     selectedSq = null;
 
-    if (activeStudy && activeStudy.moves[viewIndex - 1] === uci) {
-        narrate(activeStudy.notes[viewIndex - 1] || getFallbackExplanation(prevState, m, san));
-    } else if (!activeStudy && learningMode && detectBookLine()) {
-        const line = detectBookLine();
-        const next = line.moves[viewIndex];
-        narrate(`${san} — book move (${line.name} line). Next book move: ${next.slice(0,2)} to ${next.slice(2,4)}.`);
-    } else {
+    if (modeState !== 'game') {
+        // Puzzle / pattern / quiz moves are narrated by their own logic.
+        renderAll();
+        return;
+    }
+
+    const guidance = getLearningGuidance();
+    const gameOver = getLegalMoves(state).length === 0;
+    const sideName = moverColor === 'w' ? 'White' : 'Black';
+    const nextText = guidance
+        ? (guidance.kind === 'book'
+            ? `Next book move: ${guidance.uci.slice(0,2)} to ${guidance.uci.slice(2,4)}.`
+            : `Suggested next: ${guidance.note}`)
+        : '';
+
+    if (gameOver) {
         narrate(getFallbackExplanation(prevState, m, san));
+    } else if (prevGuidance && prevGuidance.kind === 'book' && uci === prevGuidance.uci) {
+        if (activeStudy && prevGuidance.line === activeStudy) {
+            narrate(prevGuidance.note || getFallbackExplanation(prevState, m, san));
+        } else if (activeStudy) {
+            narrate(`${san} — back on book in the ${prevGuidance.line.name} line. ${prevGuidance.note || ''} ${nextText}`.trim());
+        } else {
+            narrate(`${san} — book move (${prevGuidance.line.name} line). ${nextText}`.trim());
+        }
+    } else if (prevGuidance && prevGuidance.kind === 'book' && uci !== prevGuidance.uci) {
+        // Deviation: explain it, flag hanging material, keep guiding.
+        let hangText = '';
+        if (guidance && guidance.kind === 'guided') {
+            const reply = getLegalMoves(state).find(mv =>
+                coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === guidance.uci);
+            const target = reply && state.board[reply.tr][reply.tc];
+            if (target && PIECE_VALUES[target[1]] >= 300) {
+                let defended = false;
+                for (let r = 0; r < 8 && !defended; r++)
+                    for (let c = 0; c < 8; c++)
+                        if (state.board[r][c] && state.board[r][c][0] === moverColor &&
+                            pieceAttacksSquare(state.board, r, c, reply.tr, reply.tc)) defended = true;
+                if (!defended)
+                    hangText = `That hangs the ${PIECE_NAMES[target[1]]} on ${coordsToSq(reply.tr, reply.tc)}. `;
+            }
+        }
+        const rejoinText = guidance && guidance.kind === 'book'
+            ? `That transposes into the ${guidance.line.name} line. ${nextText}`
+            : `Here's a strong reply: ${guidance ? guidance.note : ''}`;
+        narrate(`${sideName} went off-book — the book move was ${prevGuidance.uci.slice(0,2)} to ${prevGuidance.uci.slice(2,4)}. ${hangText}${rejoinText}`.trim());
+    } else if (prevGuidance && prevGuidance.kind === 'guided') {
+        if (uci === prevGuidance.uci) {
+            narrate(`Good — ${san} was the suggested move. ${nextText}`.trim());
+        } else {
+            narrate(`${getFallbackExplanation(prevState, m, san)} ${nextText}`.trim());
+        }
+    } else {
+        narrate(`${getFallbackExplanation(prevState, m, san)} ${learningMode ? nextText : ''}`.trim());
     }
 
     renderAll();
@@ -805,11 +928,22 @@ function executeMove(m, legalMoves) {
 }
 
 function handleSquareClick(sqName, legalMoves) {
+    if (modeState === 'quiz') {
+        narrate('Name that mate — pick the pattern from the choices in the Puzzles tab.');
+        return;
+    }
     const { r, c } = sqToCoords(sqName);
     const piece = state.board[r][c];
     if (selectedSq) {
         const match = legalMoves.find(m => coordsToSq(m.fr, m.fc) === selectedSq && coordsToSq(m.tr, m.tc) === sqName);
-        if (match) { executeMove(match, legalMoves); return; }
+        if (match) {
+            if (modeState === 'puzzle') { handlePuzzleMove(match); return; }
+            if (modeState === 'pattern') {
+                narrate('Use Play Step or Auto-Play to walk the pattern, or Try it to find the mate yourself.');
+                return;
+            }
+            executeMove(match, legalMoves); return;
+        }
     }
     if (piece && piece[0] === state.turn) {
         selectedSq = (selectedSq === sqName) ? null : sqName;
@@ -820,12 +954,8 @@ function handleSquareClick(sqName, legalMoves) {
 }
 
 function jumpToMove(idx) {
-    if (studyAutoTimer) { clearTimeout(studyAutoTimer); studyAutoTimer = null; }
-    if (autoPlayTimer) {
-        clearInterval(autoPlayTimer); autoPlayTimer = null;
-        const apBtn = document.getElementById('btnAutoPlayStudy');
-        if (apBtn) apBtn.textContent = 'Auto-Play Study';
-    }
+    cancelAllPacedSteps();
+    if (modeState === 'pattern' && currentPattern) currentPattern.ply = Math.max(0, Math.min(currentPattern.puzzle.solution.length, idx));
     idx = Math.max(0, Math.min(moveHistoryUCI.length, idx));
     viewIndex = idx;
     state = cloneState(stateSnapshots[idx]);
@@ -843,10 +973,8 @@ function jumpToMove(idx) {
 function stepHistory(delta) { jumpToMove(viewIndex + delta); }
 
 function resetGame() {
-    if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; }
-    const apBtn = document.getElementById('btnAutoPlayStudy');
-    if (apBtn) apBtn.textContent = 'Auto-Play Study';
-    if (studyAutoTimer) { clearTimeout(studyAutoTimer); studyAutoTimer = null; }
+    cancelAllPacedSteps();
+    if (modeState !== 'game') exitStudyMode();
     state = initialState();
     stateSnapshots = [cloneState(state)];
     moveHistoryUCI = [];
@@ -858,6 +986,7 @@ function resetGame() {
 }
 
 function loadStudy(study) {
+    if (modeState !== 'game') exitStudyMode();
     activeStudy = study;
     learningMode = true;
     studySide = flipped ? 'b' : 'w';
@@ -866,44 +995,234 @@ function loadStudy(study) {
     maybeAutoStudyReply();
 }
 
-// With no study selected, match the moves played so far against the book
-// and suggest the next move of the first line that still fits.
+
+// ==================== RESILIENT LESSON GUIDANCE ====================
+// The lesson never dies when play leaves the book: guidance first tries to
+// rejoin a known line (by position, so transpositions count), otherwise it
+// suggests the best move from a short search and explains it in plain English.
+const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
+const PIECE_NAMES = { P: 'pawn', N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' };
+
+function positionKey(s) {
+    return s.board.flat().map(p => p || '..').join('') + s.turn;
+}
+function getLibraryPositionMap() {
+    if (libraryPositionMap) return libraryPositionMap;
+    libraryPositionMap = new Map();
+    OPENINGS.concat(MATES).forEach(line => {
+        let s = initialState();
+        for (let ply = 0; ply <= line.moves.length; ply++) {
+            const key = positionKey(s);
+            if (!libraryPositionMap.has(key)) libraryPositionMap.set(key, []);
+            libraryPositionMap.get(key).push({ line, ply });
+            if (ply === line.moves.length) break;
+            const uci = line.moves[ply];
+            const m = getLegalMoves(s).find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+            if (!m) break;
+            s = applyMoveRaw(s, m);
+        }
+    });
+    return libraryPositionMap;
+}
+// If the current position occurs in a library line, return that match
+// (preferring the active study), so transpositions rejoin the lesson.
+function matchBookPosition(s) {
+    const candidates = (getLibraryPositionMap().get(positionKey(s)) || [])
+        .filter(c => c.ply < c.line.moves.length);
+    if (!candidates.length) return null;
+    if (activeStudy) {
+        const mine = candidates.filter(c => c.line === activeStudy);
+        if (mine.length) return mine.reduce((a, b) => (b.ply > a.ply ? b : a));
+    }
+    return candidates[0];
+}
 function detectBookLine() {
     if (activeStudy || viewIndex === 0) return null;
-    const played = moveHistoryUCI.slice(0, viewIndex);
-    const candidates = OPENINGS.concat(MATES).filter(line =>
-        line.moves.length > viewIndex &&
-        played.every((m, i) => line.moves[i] === m));
-    return candidates.length ? candidates[0] : null;
+    const match = matchBookPosition(state);
+    return match ? match.line : null;
 }
 
-function getRecommendedBookArrow() {
-    if (!activeStudy) {
-        const line = detectBookLine();
-        return line ? line.moves[viewIndex] : null;
+function evaluatePosition(s) {
+    let score = 0;
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const p = s.board[r][c];
+            if (!p) continue;
+            let v = PIECE_VALUES[p[1]];
+            const centrality = 3.5 - Math.max(Math.abs(r - 3.5), Math.abs(c - 3.5));
+            if (p[1] === 'N' || p[1] === 'B') v += centrality * 6;
+            if (p[1] === 'P') v += (p[0] === 'w' ? 6 - r : r - 1) * 4 + centrality * 3;
+            if (p[1] === 'Q') v += centrality * 2;
+            score += p[0] === 'w' ? v : -v;
+        }
     }
-    const onBook = moveHistoryUCI.slice(0, viewIndex).every((m, i) => activeStudy.moves[i] === m);
-    if (!onBook || viewIndex >= activeStudy.moves.length) return null;
-    return activeStudy.moves[viewIndex];
+    return s.turn === 'w' ? score : -score;
 }
-
-// In a study, after your on-book move the opponent's book reply plays
-// itself, so the lesson flows instead of waiting on you to move both sides.
+function orderMovesForSearch(s, moves) {
+    // Precompute each move's score once (the check test is the expensive part).
+    return moves
+        .map(m => ({ m, v: moveSearchScore(s, m) }))
+        .sort((a, b) => b.v - a.v)
+        .map(x => x.m);
+}
+function moveSearchScore(s, m) {
+    let v = 0;
+    const target = s.board[m.tr][m.tc];
+    if (target) v += 10 * PIECE_VALUES[target[1]] - PIECE_VALUES[s.board[m.fr][m.fc][1]] / 10;
+    if (m.promo) v += 900;
+    return v;
+}
+function negamax(s, depth, alpha, beta) {
+    if (depth === 0) return evaluatePosition(s);
+    const legal = getLegalMoves(s);
+    if (legal.length === 0) return isInCheck(s.board, s.turn) ? -100000 - depth : 0;
+    let best = -Infinity;
+    for (const m of orderMovesForSearch(s, legal)) {
+        const score = -negamax(applyMoveRaw(s, m), depth - 1, -beta, -alpha);
+        if (score > best) best = score;
+        if (best > alpha) alpha = best;
+        if (alpha >= beta) break;
+    }
+    return best;
+}
+// Best move from the actual position; a move that transposes back into a
+// library line gets a bonus so the lesson rejoins the book when it can.
+function findSuggestedMove(s) {
+    const legal = getLegalMoves(s);
+    if (!legal.length) return null;
+    const depth = legal.length <= 24 ? 3 : 2;
+    let best = null, bestScore = -Infinity;
+    for (const m of orderMovesForSearch(s, legal)) {
+        const child = applyMoveRaw(s, m);
+        let score = -negamax(child, depth - 1, -Infinity, Infinity);
+        const rejoin = matchBookPosition(child);
+        if (rejoin) score += (activeStudy && rejoin.line === activeStudy) ? 220 : 130;
+        if (score > bestScore) { bestScore = score; best = m; }
+    }
+    return { move: best, score: bestScore };
+}
+function pieceAttacksSquare(board, fr, fc, tr, tc) {
+    const p = board[fr][fc];
+    if (!p || (fr === tr && fc === tc)) return false;
+    const dr = tr - fr, dc = tc - fc, t = p[1];
+    if (t === 'P') return dr === (p[0] === 'w' ? -1 : 1) && Math.abs(dc) === 1;
+    if (t === 'N') return (Math.abs(dr) === 2 && Math.abs(dc) === 1) || (Math.abs(dr) === 1 && Math.abs(dc) === 2);
+    if (t === 'K') return Math.max(Math.abs(dr), Math.abs(dc)) === 1;
+    const straight = dr === 0 || dc === 0, diagonal = Math.abs(dr) === Math.abs(dc);
+    if (t === 'B' && !diagonal) return false;
+    if (t === 'R' && !straight) return false;
+    if (t === 'Q' && !straight && !diagonal) return false;
+    const sr = Math.sign(dr), sc = Math.sign(dc);
+    let r = fr + sr, c = fc + sc;
+    while (r !== tr || c !== tc) {
+        if (board[r][c]) return false;
+        r += sr; c += sc;
+    }
+    return true;
+}
+function explainSuggestedMove(s, m) {
+    const piece = s.board[m.fr][m.fc];
+    const name = PIECE_NAMES[piece[1]];
+    const dest = coordsToSq(m.tr, m.tc);
+    const san = moveToSAN(s, m);
+    const child = applyMoveRaw(s, m);
+    const opp = piece[0] === 'w' ? 'b' : 'w';
+    if (san.includes('#')) return `${san} is checkmate — the king has no escape.`;
+    if (m.castle) return `${san} castles the king to safety and brings the rook into play.`;
+    if (m.promo) return `${san} promotes the pawn — a new queen usually decides the game.`;
+    const captured = s.board[m.tr][m.tc];
+    if (captured && PIECE_VALUES[captured[1]] >= 300)
+        return `${san} wins the ${PIECE_NAMES[captured[1]]} on ${dest} — free material.`;
+    if (san.includes('+')) return `${san} gives check and forces the king to react.`;
+    // Attacks a hanging enemy piece?
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const target = child.board[r][c];
+            if (!target || target[0] !== opp || target[1] === 'K') continue;
+            if (PIECE_VALUES[target[1]] < 300) continue;
+            if (!pieceAttacksSquare(child.board, m.tr, m.tc, r, c)) continue;
+            let defended = false;
+            for (let r2 = 0; r2 < 8 && !defended; r2++)
+                for (let c2 = 0; c2 < 8; c2++)
+                    if (child.board[r2][c2] && child.board[r2][c2][0] === opp &&
+                        pieceAttacksSquare(child.board, r2, c2, r, c)) defended = true;
+            if (!defended)
+                return `${san} attacks the loose ${PIECE_NAMES[target[1]]} on ${coordsToSq(r, c)} — it has no defender.`;
+        }
+    }
+    const backRank = piece[0] === 'w' ? 7 : 0;
+    if ((piece[1] === 'N' || piece[1] === 'B') && m.fr === backRank)
+        return `${san} develops the ${name} off the back rank toward the center.`;
+    if (piece[1] === 'P' && (dest === 'd4' || dest === 'e4' || dest === 'd5' || dest === 'e5'))
+        return `${san} stakes a claim in the center with the pawn.`;
+    if (captured) return `${san} captures on ${dest} and keeps the pressure on.`;
+    return `${san} improves the ${name} and keeps your pieces coordinated.`;
+}
+// Current lesson guidance: book move if on (or transposed into) a line,
+// otherwise a suggested move. Null when the lesson is complete / game over.
+function getLearningGuidance() {
+    if (!learningMode || modeState !== 'game') return null;
+    if (!activeStudy && viewIndex === 0) return null;
+    const cacheKey = positionKey(state) + '|' + (activeStudy ? activeStudy.id || activeStudy.name : '') +
+        '|' + viewIndex + '|' + moveHistoryUCI.slice(0, viewIndex).join(',');
+    if (guidanceCache && guidanceCache.key === cacheKey) return guidanceCache.value;
+    let value = null;
+    const legal = getLegalMoves(state);
+    if (legal.length) {
+        const match = matchBookPosition(state);
+        const studyComplete = activeStudy && viewIndex >= activeStudy.moves.length &&
+            moveHistoryUCI.slice(0, activeStudy.moves.length).every((m, i) => activeStudy.moves[i] === m) &&
+            viewIndex === activeStudy.moves.length;
+        if (match && !studyComplete) {
+            const uci = match.line.moves[match.ply];
+            if (legal.some(m => coordsToSq(m.fr, m.fc) + coordsToSq(m.tr, m.tc) === uci)) {
+                value = { uci, kind: 'book', line: match.line, ply: match.ply,
+                          note: match.line.notes[match.ply] || '' };
+            }
+        }
+        if (!value && !studyComplete) {
+            const found = findSuggestedMove(state);
+            if (found) {
+                const uci = coordsToSq(found.move.fr, found.move.fc) + coordsToSq(found.move.tr, found.move.tc);
+                value = { uci, kind: 'guided', line: activeStudy || null, ply: viewIndex,
+                          note: explainSuggestedMove(state, found.move), san: moveToSAN(state, found.move) };
+            }
+        }
+    }
+    guidanceCache = { key: cacheKey, value };
+    return value;
+}
+function getRecommendedBookArrow() {
+    const guidance = getLearningGuidance();
+    return guidance ? guidance.uci : null;
+}
+function isStudyComplete() {
+    return !!(activeStudy && viewIndex === activeStudy.moves.length &&
+        moveHistoryUCI.every((m, i) => activeStudy.moves[i] === m));
+}
+// In a study (pass-and-play), after your move the opponent's reply plays
+// itself — the book reply on-book, or a strong suggested reply off-book —
+// paced so the narrator's explanation of your move can land first.
 function maybeAutoStudyReply() {
-    if (studyAutoTimer) { clearTimeout(studyAutoTimer); studyAutoTimer = null; }
-    if (!activeStudy || !learningMode || autoPlayTimer || !studyAutoReply) return;
+    cancelStudyAutoReply();
+    if (!activeStudy || !learningMode || autoPlayTimer || autoPlayStepInProgress || !studyAutoReply) return;
+    if (modeState !== 'game') return;
+    if (gameMode !== 'human' && state.turn === 'b') return; // vs-AI: the AI moves Black
     if (viewIndex !== moveHistoryUCI.length) return; // reviewing history
     if (state.turn === studySide) return; // your move next
-    const nextUCI = getRecommendedBookArrow();
-    if (!nextUCI) return; // off-book or study complete
-    studyAutoTimer = setTimeout(() => {
+    const guidance = getLearningGuidance();
+    if (!guidance) return; // study complete or game over
+    const nextUCI = guidance.uci;
+    const initial = viewIndex === 0;
+    studyAutoTimer = scheduleAfterNarration(lastSpokenText, () => {
         studyAutoTimer = null;
-        if (!activeStudy || viewIndex !== moveHistoryUCI.length) return;
-        if (state.turn === studySide || getRecommendedBookArrow() !== nextUCI) return;
+        if (!activeStudy || modeState !== 'game' || viewIndex !== moveHistoryUCI.length) return;
+        if (state.turn === studySide) return;
         const legal = getLegalMoves(state);
         const reply = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === nextUCI);
         if (reply) executeMove(reply, legal);
-    }, 800);
+    }, initial);
+    studyAutoTimer.onReschedule = t => { studyAutoTimer = t; };
 }
 
 // ==================== RENDERING ====================
@@ -1018,40 +1337,78 @@ function renderStudyCoach() {
     const desc = document.getElementById('studyCoachDesc');
     const undoBtn = document.getElementById('btnUndoRetry');
     const autoBtn = document.getElementById('btnStudyAutoToggle');
+    const tryBtn = document.getElementById('btnTryPattern');
+    const exitBtn = document.getElementById('btnExitStudyMode');
+    const legend = document.getElementById('patternLegend');
     if (autoBtn) autoBtn.textContent = `Auto-Reply: ${studyAutoReply ? 'ON' : 'OFF'}`;
-    if (!banner || !learningMode) {
-        if (banner) banner.classList.add('hidden');
+    updatePaceButton();
+    if (!banner) return;
+    if (modeState === 'pattern' && currentPattern) {
+        const { puzzle, ply } = currentPattern;
+        banner.classList.remove('hidden');
+        title.textContent = puzzle.pattern;
+        badge.textContent = ply >= puzzle.solution.length ? 'Checkmate!' : `Step ${ply + 1} / ${puzzle.solution.length}`;
+        desc.textContent = ply >= puzzle.solution.length
+            ? patternSignature(puzzle.pattern)
+            : `Next: ${puzzle.solution[ply].slice(0,2)} → ${puzzle.solution[ply].slice(2,4)}. ${patternSignature(puzzle.pattern)}`;
+        undoBtn.classList.toggle('hidden', ply === 0);
+        undoBtn.textContent = '↺ Back a Step';
+        if (autoBtn) autoBtn.classList.add('hidden');
+        if (tryBtn) tryBtn.classList.remove('hidden');
+        if (exitBtn) exitBtn.classList.remove('hidden');
+        if (legend) { legend.classList.remove('hidden'); legend.classList.add('flex'); }
         return;
     }
+    if (tryBtn) tryBtn.classList.add('hidden');
+    if (exitBtn) exitBtn.classList.add('hidden');
+    if (legend) { legend.classList.add('hidden'); legend.classList.remove('flex'); }
+    if (autoBtn) autoBtn.classList.remove('hidden');
+    undoBtn.textContent = '↺ Undo & Retry';
+    if (!learningMode || modeState !== 'game') {
+        banner.classList.add('hidden');
+        return;
+    }
+    const guidance = getLearningGuidance();
     if (!activeStudy) {
-        const line = detectBookLine();
-        if (!line) { banner.classList.add('hidden'); return; }
+        if (!guidance) { banner.classList.add('hidden'); return; }
         banner.classList.remove('hidden');
-        title.textContent = 'Opening Book';
-        badge.textContent = 'Book';
-        const nextUCI = line.moves[viewIndex];
-        desc.textContent = `Next book move: ${nextUCI.slice(0,2)} → ${nextUCI.slice(2,4)} (${line.name} line). Pick it below to study step by step.`;
-        undoBtn.classList.add('hidden');
+        if (guidance.kind === 'book') {
+            title.textContent = 'Opening Book';
+            badge.textContent = 'Book';
+            desc.textContent = `Next book move: ${guidance.uci.slice(0,2)} → ${guidance.uci.slice(2,4)} (${guidance.line.name} line). Pick it below to study step by step.`;
+            undoBtn.classList.add('hidden');
+        } else {
+            title.textContent = 'Guided Mode';
+            badge.textContent = 'Off-book — guided';
+            desc.textContent = `Suggested: ${guidance.uci.slice(0,2)} → ${guidance.uci.slice(2,4)}. ${guidance.note}`;
+            undoBtn.classList.remove('hidden');
+        }
         return;
     }
     banner.classList.remove('hidden');
     title.textContent = activeStudy.name;
-    const onBook = moveHistoryUCI.slice(0, viewIndex).every((m, i) => activeStudy.moves[i] === m);
-    if (!onBook) {
-        badge.textContent = 'Off-Book';
-        desc.textContent = 'You stepped off the study line. Click Undo & Retry to return to the lesson.';
-        undoBtn.classList.remove('hidden');
-    } else if (viewIndex >= activeStudy.moves.length) {
+    if (isStudyComplete()) {
         badge.textContent = 'Complete!';
-        desc.textContent = `You finished ${activeStudy.name}! Pick another study below.`;
+        desc.textContent = `You finished ${activeStudy.name}! Pick another study below, or keep playing — guidance stays on.`;
         undoBtn.classList.add('hidden');
+    } else if (guidance && guidance.kind === 'book' && guidance.line === activeStudy) {
+        badge.textContent = `Step ${guidance.ply + 1} / ${activeStudy.moves.length}`;
+        desc.textContent = (state.turn !== studySide && studyAutoReply && gameMode === 'human')
+            ? `Opponent replies ${guidance.uci.slice(0,2)} → ${guidance.uci.slice(2,4)}… ${guidance.note || ''}`
+            : `Play ${guidance.uci.slice(0,2)} → ${guidance.uci.slice(2,4)}. ${guidance.note || ''}`;
+        undoBtn.classList.add('hidden');
+    } else if (guidance && guidance.kind === 'book') {
+        badge.textContent = 'Back on book';
+        desc.textContent = `This transposed into the ${guidance.line.name} line. Next book move: ${guidance.uci.slice(0,2)} → ${guidance.uci.slice(2,4)}. ${guidance.note || ''}`;
+        undoBtn.classList.remove('hidden');
+    } else if (guidance) {
+        badge.textContent = 'Off-book — guided';
+        desc.textContent = `Suggested: ${guidance.uci.slice(0,2)} → ${guidance.uci.slice(2,4)}. ${guidance.note} Undo & Retry is there if you want the book line back.`;
+        undoBtn.classList.remove('hidden');
     } else {
-        badge.textContent = `Step ${viewIndex + 1} / ${activeStudy.moves.length}`;
-        const nextUCI = activeStudy.moves[viewIndex];
-        desc.textContent = (state.turn !== studySide && studyAutoReply)
-            ? `Opponent replies ${nextUCI.slice(0,2)} → ${nextUCI.slice(2,4)}… ${activeStudy.notes[viewIndex] || ''}`
-            : `Play ${nextUCI.slice(0,2)} → ${nextUCI.slice(2,4)}. ${activeStudy.notes[viewIndex] || ''}`;
-        undoBtn.classList.add('hidden');
+        badge.textContent = 'Lesson over';
+        desc.textContent = 'The game has ended. Reset or pick another study below.';
+        undoBtn.classList.remove('hidden');
     }
 }
 
@@ -1063,9 +1420,14 @@ function renderBoard() {
     const legalMoves = getLegalMoves(state);
     const inCheck = isInCheck(state.board, state.turn);
     const kingPos = inCheck ? findKing(state.board, state.turn) : null;
-    const bookUCI = getRecommendedBookArrow();
-    const studyFrom = (learningMode && bookUCI) ? bookUCI.slice(0, 2) : null;
-    const studyTo = (learningMode && bookUCI) ? bookUCI.slice(2, 4) : null;
+    let bookUCI = getRecommendedBookArrow();
+    if (modeState === 'pattern' && currentPattern && currentPattern.ply < currentPattern.puzzle.solution.length)
+        bookUCI = currentPattern.puzzle.solution[currentPattern.ply];
+    if (modeState === 'puzzle' && puzzleHintUCI) bookUCI = puzzleHintUCI;
+    if (modeState === 'quiz') bookUCI = null;
+    const studyFrom = ((learningMode || modeState !== 'game') && bookUCI) ? bookUCI.slice(0, 2) : null;
+    const studyTo = ((learningMode || modeState !== 'game') && bookUCI) ? bookUCI.slice(2, 4) : null;
+    const patternHL = patternHighlightSquares();
 
     const legalByDest = {};
     legalMoves.forEach(m => {
@@ -1096,6 +1458,12 @@ function renderBoard() {
             if (state.lastMove && (state.lastMove.from === sqName || state.lastMove.to === sqName)) sqDiv.classList.add('sq-last-move');
             if (selectedSq === sqName) sqDiv.classList.add('sq-selected');
             if (kingPos && kingPos.r === r && kingPos.c === c) sqDiv.classList.add('sq-check');
+            if (patternHL) {
+                if (patternHL.escapes.has(sqName)) sqDiv.classList.add('sq-escape-square');
+                if (patternHL.supporters.has(sqName)) sqDiv.classList.add('sq-supporter');
+                if (patternHL.matingDest === sqName) sqDiv.classList.add('sq-mating-piece');
+                if (patternHL.king === sqName) sqDiv.classList.add('sq-mated-king');
+            }
             if (studyFrom === sqName) sqDiv.classList.add('sq-study-origin');
             if (studyTo === sqName) {
                 sqDiv.classList.add('sq-study-dest');
@@ -1173,7 +1541,7 @@ function drawArrows(bookUCI) {
     const svg = document.getElementById('arrowOverlay');
     if (!svg) return;
     svg.querySelectorAll('.book-arrow').forEach(el => el.remove());
-    if (!bookUCI || !learningMode) return;
+    if (!bookUCI || (!learningMode && modeState === 'game')) return;
     const f = sqToCoords(bookUCI.slice(0, 2));
     const t = sqToCoords(bookUCI.slice(2, 4));
     const fvr = flipped ? 7 - f.r : f.r, fvc = flipped ? 7 - f.c : f.c;
@@ -1228,17 +1596,20 @@ function drawPieceLines(legalMoves) {
 }
 
 function maybeTriggerAI() {
+    if (modeState !== 'game' || autoPlayTimer || autoPlayStepInProgress) return;
     if (activeStudy && learningMode && studySide === 'b') return; // you are Black in this study
     if (gameMode === 'human' || state.turn !== 'b' || viewIndex < moveHistoryUCI.length) return;
-    setTimeout(() => {
-        if (state.turn !== 'b' || gameMode === 'human') return;
+    cancelAITimer();
+    const paced = learningMode && (activeStudy || viewIndex > 0);
+    const fire = () => {
+        aiTimer = null;
+        if (modeState !== 'game' || state.turn !== 'b' || gameMode === 'human') return;
+        if (viewIndex !== moveHistoryUCI.length) return;
         const curLegal = getLegalMoves(state);
         if (!curLegal.length) return;
-        // In a study the AI plays the book move, so the lesson stays on track
-        // and the highlight advances to your next move.
-        const bookUCI = (activeStudy && learningMode) ? getRecommendedBookArrow() : null;
-        const bookMove = bookUCI && curLegal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === bookUCI);
-        if (bookMove) { executeMove(bookMove, curLegal); return; }
+        // The AI plays at its real strength — Easy may leave the book.
+        // Lesson guidance (highlight + narrator) keeps going from the
+        // actual position either way; it never blanks out.
         let chosen = curLegal[Math.floor(Math.random() * curLegal.length)];
         if (gameMode === 'ai-med') {
             const val = { P:1, N:3, B:3, R:5, Q:9, K:0 };
@@ -1251,7 +1622,14 @@ function maybeTriggerAI() {
             });
         }
         executeMove(chosen, curLegal);
-    }, 380);
+    };
+    if (paced) {
+        aiTimer = scheduleAfterNarration(lastSpokenText, fire);
+        aiTimer.onReschedule = t => { aiTimer = t; };
+    } else {
+        aiTimer = scheduleAfterNarration('', fire, true);
+        aiTimer.onReschedule = t => { aiTimer = t; };
+    }
 }
 
 // ==================== VOICE RECOGNITION ====================
@@ -1295,6 +1673,1260 @@ function handleVoiceCommand(text) {
     }
 }
 
+const PUZZLES = [
+ {
+  "id": "pz-1",
+  "title": "Anastasia's Mate",
+  "pattern": "Anastasia's",
+  "fen": "8/4N1pk/8/8/8/8/R7/6K1 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "a2h2"
+  ],
+  "finalFen": "8/4N1pk/8/8/8/8/7R/6K1 b - - 0 1"
+ },
+ {
+  "id": "pz-2",
+  "title": "Arabian Mate",
+  "pattern": "Arabian",
+  "fen": "7k/R7/5N2/8/8/8/8/K7 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "a7h7"
+  ],
+  "finalFen": "7k/7R/5N2/8/8/8/8/K7 b - - 0 1"
+ },
+ {
+  "id": "pz-3",
+  "title": "Back-Rank Mate",
+  "pattern": "Back-Rank",
+  "fen": "6k1/5ppp/8/8/8/8/8/R6K w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "a1a8"
+  ],
+  "finalFen": "R5k1/5ppp/8/8/8/8/8/7K b - - 0 1"
+ },
+ {
+  "id": "pz-4",
+  "title": "Black Back-Rank",
+  "pattern": "Back-Rank",
+  "fen": "r6k/8/8/8/8/8/5PPP/6K1 b - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "a8a1"
+  ],
+  "finalFen": "7k/8/8/8/8/8/5PPP/r5K1 w - - 0 1"
+ },
+ {
+  "id": "pz-5",
+  "title": "Black Smothered",
+  "pattern": "Smothered",
+  "fen": "7k/8/8/8/6n1/8/6PP/6RK b - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "g4f2"
+  ],
+  "finalFen": "7k/8/8/8/8/8/5nPP/6RK w - - 0 1"
+ },
+ {
+  "id": "pz-6",
+  "title": "Blackburne Shilling Trap",
+  "pattern": "Blackburne Shilling Trap",
+  "fen": "r1b1kbnr/pppp1Npp/8/8/3nq3/8/PPPPBP1P/RNBQKR2 b Qkq - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "d4f3"
+  ],
+  "finalFen": "r1b1kbnr/pppp1Npp/8/8/4q3/5n2/PPPPBP1P/RNBQKR2 w Qkq - 0 1"
+ },
+ {
+  "id": "pz-7",
+  "title": "Blind Swine Mate",
+  "pattern": "Blind Swine",
+  "fen": "7k/R5pp/8/8/8/8/8/1R5K w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "a7a8"
+  ],
+  "finalFen": "R6k/6pp/8/8/8/8/8/1R5K b - - 0 1"
+ },
+ {
+  "id": "pz-8",
+  "title": "Boden's Mate",
+  "pattern": "Boden's Mate",
+  "fen": "2k1rb1r/ppp3pp/2n5/3B1b2/5P2/2P1BQ2/P2N1P1P/2KR3R b - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "f8a3"
+  ],
+  "finalFen": "2k1r2r/ppp3pp/2n5/3B1b2/5P2/b1P1BQ2/P2N1P1P/2KR3R w - - 0 1"
+ },
+ {
+  "id": "pz-9",
+  "title": "Caro-Kann Knight Mate",
+  "pattern": "Caro-Kann Knight Mate",
+  "fen": "r1bqkb1r/pp1npppp/2p2n2/8/3PN3/8/PPP1QPPP/R1B1KBNR w KQkq - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "e4d6"
+  ],
+  "finalFen": "r1bqkb1r/pp1npppp/2pN1n2/8/3P4/8/PPP1QPPP/R1B1KBNR b KQkq - 0 1"
+ },
+ {
+  "id": "pz-10",
+  "title": "Corridor Mate",
+  "pattern": "Corridor",
+  "fen": "7k/6pp/8/8/8/8/8/R6K w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "a1a8"
+  ],
+  "finalFen": "R6k/6pp/8/8/8/8/8/7K b - - 0 1"
+ },
+ {
+  "id": "pz-11",
+  "title": "Damiano's Mate",
+  "pattern": "Damiano's",
+  "fen": "7k/6pp/6P1/8/8/8/8/K6Q w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "h1h7"
+  ],
+  "finalFen": "7k/6pQ/6P1/8/8/8/8/K7 b - - 0 1"
+ },
+ {
+  "id": "pz-12",
+  "title": "Dovetail Mate",
+  "pattern": "Dovetail",
+  "fen": "3bkb2/8/8/4N3/8/8/8/3QK3 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "d1d7"
+  ],
+  "finalFen": "3bkb2/3Q4/8/4N3/8/8/8/4K3 b - - 0 1"
+ },
+ {
+  "id": "pz-13",
+  "title": "Englund Gambit Trap",
+  "pattern": "Englund Gambit Trap",
+  "fen": "r1b1k1nr/pppp1ppp/2n5/4P3/8/2Q2N2/PqP1PPPP/RN2KB1R b KQkq - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "b2c1"
+  ],
+  "finalFen": "r1b1k1nr/pppp1ppp/2n5/4P3/8/2Q2N2/P1P1PPPP/RNq1KB1R w KQkq - 0 1"
+ },
+ {
+  "id": "pz-14",
+  "title": "Epaulette Mate",
+  "pattern": "Epaulette",
+  "fen": "3rkr2/Q7/8/2B5/8/8/8/4K3 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "a7e7"
+  ],
+  "finalFen": "3rkr2/4Q3/8/2B5/8/8/8/4K3 b - - 0 1"
+ },
+ {
+  "id": "pz-15",
+  "title": "Evergreen Game Mate (Anderssen)",
+  "pattern": "Evergreen Game Mate (Anderssen)",
+  "fen": "1r3kr1/pbpBnp1p/1b3P2/8/8/B1P2q2/P4PPP/3R2K1 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "a3e7"
+  ],
+  "finalFen": "1r3kr1/pbpBBp1p/1b3P2/8/8/2P2q2/P4PPP/3R2K1 b - - 0 1"
+ },
+ {
+  "id": "pz-16",
+  "title": "Fool's Mate (2 Moves)",
+  "pattern": "Fool's Mate (2 Moves)",
+  "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 1",
+  "mateIn": 1,
+  "solution": [
+   "d8h4"
+  ],
+  "finalFen": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 0 1"
+ },
+ {
+  "id": "pz-17",
+  "title": "Fool's Mate for White",
+  "pattern": "Fool's Mate for White",
+  "fen": "rnbqkbnr/ppppp2p/5p2/6p1/3PP3/8/PPP2PPP/RNBQKBNR w KQkq g6 0 1",
+  "mateIn": 1,
+  "solution": [
+   "d1h5"
+  ],
+  "finalFen": "rnbqkbnr/ppppp2p/5p2/6pQ/3PP3/8/PPP2PPP/RNB1KBNR b KQkq - 0 1"
+ },
+ {
+  "id": "pz-18",
+  "title": "Greco Mate",
+  "pattern": "Greco's",
+  "fen": "7k/6pp/6B1/7Q/8/8/8/K7 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "h5h7"
+  ],
+  "finalFen": "7k/6pQ/6B1/8/8/8/8/K7 b - - 0 1"
+ },
+ {
+  "id": "pz-19",
+  "title": "Hook Mate",
+  "pattern": "Hook",
+  "fen": "7k/1R4pp/5N2/8/8/8/8/K7 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "b7b8"
+  ],
+  "finalFen": "1R5k/6pp/5N2/8/8/8/8/K7 b - - 0 1"
+ },
+ {
+  "id": "pz-20",
+  "title": "Immortal Game Mate (Anderssen)",
+  "pattern": "Immortal Game Mate (Anderssen)",
+  "fen": "r1bk3r/p2p1pNp/n2B1n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "d6e7"
+  ],
+  "finalFen": "r1bk3r/p2pBpNp/n4n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1 b - - 0 1"
+ },
+ {
+  "id": "pz-21",
+  "title": "Kieninger Trap (Budapest)",
+  "pattern": "Kieninger Trap (Budapest)",
+  "fen": "r1b1k2r/ppppqppp/2n5/4n3/1PP2B2/5N2/1P1NPPPP/R2QKB1R b KQkq - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "e5d3"
+  ],
+  "finalFen": "r1b1k2r/ppppqppp/2n5/8/1PP2B2/3n1N2/1P1NPPPP/R2QKB1R w KQkq - 0 1"
+ },
+ {
+  "id": "pz-22",
+  "title": "Kill Box Mate",
+  "pattern": "Kill Box",
+  "fen": "6k1/5ppp/7Q/8/8/8/8/K5R1 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "h6g7"
+  ],
+  "finalFen": "6k1/5pQp/8/8/8/8/8/K5R1 b - - 0 1"
+ },
+ {
+  "id": "pz-23",
+  "title": "L\u00e9gal's Mate",
+  "pattern": "L\u00e9gal's Mate",
+  "fen": "rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R w KQ - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "c3d5"
+  ],
+  "finalFen": "rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R b KQ - 0 1"
+ },
+ {
+  "id": "pz-24",
+  "title": "L\u00e9gal's Mate, Italian Version",
+  "pattern": "L\u00e9gal's Mate, Italian Version",
+  "fen": "r2q1bnr/ppp1kBpp/2np4/4N3/4P3/2N4P/PPPP1PP1/R1BbK2R w KQ - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "c3d5"
+  ],
+  "finalFen": "r2q1bnr/ppp1kBpp/2np4/3NN3/4P3/7P/PPPP1PP1/R1BbK2R b KQ - 0 1"
+ },
+ {
+  "id": "pz-25",
+  "title": "Opera Mate (Morphy)",
+  "pattern": "Opera Mate (Morphy)",
+  "fen": "1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "d1d8"
+  ],
+  "finalFen": "1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 0 1"
+ },
+ {
+  "id": "pz-26",
+  "title": "Owen's Defense Trap",
+  "pattern": "Owen's Defense Trap",
+  "fen": "rn1qkb1r/p1ppp2P/1p6/7n/3P4/3B4/PPP2PbP/RNB1K1NR w KQkq - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "d3g6"
+  ],
+  "finalFen": "rn1qkb1r/p1ppp2P/1p4B1/7n/3P4/8/PPP2PbP/RNB1K1NR b KQkq - 0 1"
+ },
+ {
+  "id": "pz-27",
+  "title": "Pillsbury Mate",
+  "pattern": "Pillsbury's",
+  "fen": "6k1/5ppp/6N1/8/2B5/8/8/R6K w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "a1a8"
+  ],
+  "finalFen": "R5k1/5ppp/6N1/8/2B5/8/8/7K b - - 0 1"
+ },
+ {
+  "id": "pz-28",
+  "title": "Promotion Mate",
+  "pattern": "Promotion",
+  "fen": "7k/5P2/4K1B1/8/8/8/8/8 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "f7f8q"
+  ],
+  "finalFen": "5Q1k/8/4K1B1/8/8/8/8/8 b - - 0 1"
+ },
+ {
+  "id": "pz-29",
+  "title": "Queen and King Mate",
+  "pattern": "Queen Mate",
+  "fen": "k7/8/2K5/8/8/8/8/1Q6 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "b1b7"
+  ],
+  "finalFen": "k7/1Q6/2K5/8/8/8/8/8 b - - 0 1"
+ },
+ {
+  "id": "pz-30",
+  "title": "Queen Rook Mate",
+  "pattern": "Kill Box",
+  "fen": "7k/6pp/8/8/8/8/6Q1/K6R w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "g2a8"
+  ],
+  "finalFen": "Q6k/6pp/8/8/8/8/8/K6R b - - 0 1"
+ },
+ {
+  "id": "pz-31",
+  "title": "Rook and King Mate",
+  "pattern": "Rook Mate",
+  "fen": "7k/5K2/8/8/8/8/8/R7 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "a1h1"
+  ],
+  "finalFen": "7k/5K2/8/8/8/8/8/7R b - - 0 1"
+ },
+ {
+  "id": "pz-32",
+  "title": "Scholar's Mate (4 Moves)",
+  "pattern": "Scholar's Mate (4 Moves)",
+  "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "h5f7"
+  ],
+  "finalFen": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1"
+ },
+ {
+  "id": "pz-33",
+  "title": "Siberian Trap (Smith-Morra)",
+  "pattern": "Siberian Trap (Smith-Morra)",
+  "fen": "r1b1kb1r/ppqp1ppp/4p3/8/2BNP1n1/2N4P/PP2QPP1/R1B2RK1 b kq - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "c7h2"
+  ],
+  "finalFen": "r1b1kb1r/pp1p1ppp/4p3/8/2BNP1n1/2N4P/PP2QPPq/R1B2RK1 w kq - 0 1"
+ },
+ {
+  "id": "pz-34",
+  "title": "Smothered Mate",
+  "pattern": "Smothered",
+  "fen": "6rk/6pp/8/6N1/8/8/8/7K w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "g5f7"
+  ],
+  "finalFen": "6rk/5Npp/8/8/8/8/8/7K b - - 0 1"
+ },
+ {
+  "id": "pz-35",
+  "title": "Smothered Sacrifice",
+  "pattern": "Smothered",
+  "fen": "6rk/6pp/8/6N1/2Q5/8/B7/7K w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "c4g8"
+  ],
+  "finalFen": "6Qk/6pp/8/6N1/8/8/B7/7K b - - 0 1"
+ },
+ {
+  "id": "pz-36",
+  "title": "Stafford Gambit Trap",
+  "pattern": "Stafford Gambit Trap",
+  "fen": "r1bBk2r/ppp2ppp/2p5/8/4n3/3P4/PPP1KbPP/RN1Q1B1R b kq - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "c8g4"
+  ],
+  "finalFen": "r2Bk2r/ppp2ppp/2p5/8/4n1b1/3P4/PPP1KbPP/RN1Q1B1R w kq - 0 1"
+ },
+ {
+  "id": "pz-37",
+  "title": "Swallow Tail Mate",
+  "pattern": "Swallow's Tail",
+  "fen": "3bkb2/8/8/8/2B5/8/8/5QK1 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "f1f7"
+  ],
+  "finalFen": "3bkb2/5Q2/8/8/2B5/8/8/6K1 b - - 0 1"
+ },
+ {
+  "id": "pz-38",
+  "title": "Triangle Mate",
+  "pattern": "Triangle",
+  "fen": "6k1/5ppp/5Q2/8/8/8/8/K5R1 w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "f6g7"
+  ],
+  "finalFen": "6k1/5pQp/8/8/8/8/8/K5R1 b - - 0 1"
+ },
+ {
+  "id": "pz-39",
+  "title": "Vukovic Mate",
+  "pattern": "Vukovic",
+  "fen": "7k/6pp/5N2/8/8/8/8/K6R w - - 0 1",
+  "mateIn": 1,
+  "solution": [
+   "h1h7"
+  ],
+  "finalFen": "7k/6pR/5N2/8/8/8/8/K7 b - - 0 1"
+ },
+ {
+  "id": "pz-40",
+  "title": "Boden's Mate",
+  "pattern": "Boden's Mate",
+  "fen": "2k1rb1r/ppp3pp/2n2q2/3B1b2/5P2/2P1BQ2/PP1N1P1P/2KR3R b - - 0 1",
+  "mateIn": 2,
+  "solution": [
+   "f6c3",
+   "b2c3",
+   "f8a3"
+  ],
+  "finalFen": "2k1r2r/ppp3pp/2n5/3B1b2/5P2/b1P1BQ2/P2N1P1P/2KR3R w - - 0 1"
+ },
+ {
+  "id": "pz-41",
+  "title": "Evergreen Game Mate (Anderssen)",
+  "pattern": "Evergreen Game Mate (Anderssen)",
+  "fen": "1r2k1r1/pbp1np1p/1b3P2/5B2/8/B1P2q2/P4PPP/3R2K1 w - - 0 1",
+  "mateIn": 2,
+  "solution": [
+   "f5d7",
+   "e8d8",
+   "f6e7"
+  ],
+  "finalFen": "1r1k2r1/pbpBPp1p/1b6/8/8/B1P2q2/P4PPP/3R2K1 b - - 0 1"
+ },
+ {
+  "id": "pz-42",
+  "title": "Immortal Game Mate (Anderssen)",
+  "pattern": "Immortal Game Mate (Anderssen)",
+  "fen": "r1bk2nr/p2p1pNp/n2B4/1p1NP2P/6P1/3P1Q2/P1P1K3/q5b1 w - - 0 1",
+  "mateIn": 2,
+  "solution": [
+   "f3f6",
+   "g8e7",
+   "d6e7"
+  ],
+  "finalFen": "r1bk3r/p2pBpNp/n4Q2/1p1NP2P/6P1/3P4/P1P1K3/q5b1 b - - 0 1"
+ },
+ {
+  "id": "pz-43",
+  "title": "L\u00e9gal's Mate",
+  "pattern": "L\u00e9gal's Mate",
+  "fen": "rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R w KQkq - 0 1",
+  "mateIn": 2,
+  "solution": [
+   "c4f7",
+   "e8e7",
+   "c3d5"
+  ],
+  "finalFen": "rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R b KQ - 0 1"
+ },
+ {
+  "id": "pz-44",
+  "title": "L\u00e9gal's Mate, Italian Version",
+  "pattern": "L\u00e9gal's Mate, Italian Version",
+  "fen": "r2qkbnr/ppp2ppp/2np4/4N3/2B1P3/2N4P/PPPP1PP1/R1BbK2R w KQkq - 0 1",
+  "mateIn": 2,
+  "solution": [
+   "c4f7",
+   "e8e7",
+   "c3d5"
+  ],
+  "finalFen": "r2q1bnr/ppp1kBpp/2np4/3NN3/4P3/7P/PPPP1PP1/R1BbK2R b KQ - 0 1"
+ },
+ {
+  "id": "pz-45",
+  "title": "Morphy Mate",
+  "pattern": "Morphy's",
+  "fen": "7k/6pp/5N2/4B3/8/8/8/K5Q1 w - - 0 1",
+  "mateIn": 2,
+  "solution": [
+   "f6h7",
+   "h8g8",
+   "g1g7"
+  ],
+  "finalFen": "6k1/6QN/8/4B3/8/8/8/K7 b - - 0 1"
+ },
+ {
+  "id": "pz-46",
+  "title": "Opera Mate (Morphy)",
+  "pattern": "Opera Mate (Morphy)",
+  "fen": "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1",
+  "mateIn": 2,
+  "solution": [
+   "b3b8",
+   "d7b8",
+   "d1d8"
+  ],
+  "finalFen": "1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 0 1"
+ },
+ {
+  "id": "pz-47",
+  "title": "Owen's Defense Trap",
+  "pattern": "Owen's Defense Trap",
+  "fen": "rn1qkb1r/p1ppp2p/1p3nP1/7Q/3P4/3B4/PPP2PbP/RNB1K1NR w KQkq - 0 1",
+  "mateIn": 2,
+  "solution": [
+   "g6h7",
+   "f6h5",
+   "d3g6"
+  ],
+  "finalFen": "rn1qkb1r/p1ppp2P/1p4B1/7n/3P4/8/PPP2PbP/RNB1K1NR b KQkq - 0 1"
+ },
+ {
+  "id": "pz-48",
+  "title": "Stafford Gambit Trap",
+  "pattern": "Stafford Gambit Trap",
+  "fen": "r1bBk2r/ppp2ppp/2p5/2b5/4n3/3P4/PPP2PPP/RN1QKB1R b KQkq - 0 1",
+  "mateIn": 2,
+  "solution": [
+   "c5f2",
+   "e1e2",
+   "c8g4"
+  ],
+  "finalFen": "r2Bk2r/ppp2ppp/2p5/8/4n1b1/3P4/PPP1KbPP/RN1Q1B1R w kq - 0 1"
+ },
+ {
+  "id": "pz-49",
+  "title": "Two Rooks Ladder",
+  "pattern": "Ladder Mate",
+  "fen": "7k/8/8/8/8/8/R7/1R5K w - - 0 1",
+  "mateIn": 2,
+  "solution": [
+   "a2a7",
+   "h8g8",
+   "b1b8"
+  ],
+  "finalFen": "1R4k1/R7/8/8/8/8/8/7K b - - 0 1"
+ },
+ {
+  "id": "pz-50",
+  "title": "Queen Corner Mate",
+  "pattern": "Queen Mate",
+  "fen": "8/8/8/8/8/1k6/8/QK6 w - - 0 1",
+  "mateIn": 3,
+  "solution": [
+   "a1d4",
+   "b3a3",
+   "b1c2",
+   "a3a2",
+   "d4a4"
+  ],
+  "finalFen": "8/8/8/8/Q7/8/k1K5/8 b - - 0 1"
+ },
+ {
+  "id": "pz-51",
+  "title": "Queen Mate Net",
+  "pattern": "Queen Mate",
+  "fen": "8/8/6Q1/6K1/8/8/7k/8 w - - 0 1",
+  "mateIn": 3,
+  "solution": [
+   "g5f4",
+   "h2h1",
+   "f4f3",
+   "h1h2",
+   "g6g2"
+  ],
+  "finalFen": "8/8/8/8/8/5K2/6Qk/8 b - - 0 1"
+ },
+ {
+  "id": "pz-52",
+  "title": "Queen Mate Net",
+  "pattern": "Queen Mate",
+  "fen": "8/8/8/K7/8/8/6Q1/3k4 w - - 0 1",
+  "mateIn": 3,
+  "solution": [
+   "a5b4",
+   "d1c1",
+   "b4c3",
+   "c1b1",
+   "g2b2"
+  ],
+  "finalFen": "8/8/8/8/8/2K5/1Q6/1k6 b - - 0 1"
+ },
+ {
+  "id": "pz-53",
+  "title": "Queen Mate Net",
+  "pattern": "Queen Mate",
+  "fen": "8/6k1/8/6K1/8/8/2Q5/8 w - - 0 1",
+  "mateIn": 3,
+  "solution": [
+   "c2c7",
+   "g7f8",
+   "g5f6",
+   "f8e8",
+   "c7c8"
+  ],
+  "finalFen": "2Q1k3/8/5K2/8/8/8/8/8 b - - 0 1"
+ },
+ {
+  "id": "pz-54",
+  "title": "Queen Mate Net",
+  "pattern": "Queen Mate",
+  "fen": "2K5/8/8/k7/8/8/8/1Q6 w - - 0 1",
+  "mateIn": 3,
+  "solution": [
+   "b1b3",
+   "a5a6",
+   "b3b4",
+   "a6a7",
+   "b4b7"
+  ],
+  "finalFen": "2K5/kQ6/8/8/8/8/8/8 b - - 0 1"
+ },
+ {
+  "id": "pz-55",
+  "title": "Queen Mate Net",
+  "pattern": "Queen Mate",
+  "fen": "8/8/8/6QK/8/8/7k/8 w - - 0 1",
+  "mateIn": 3,
+  "solution": [
+   "h5h4",
+   "h2h1",
+   "h4g3",
+   "h1g1",
+   "g5c1"
+  ],
+  "finalFen": "8/8/8/8/8/6K1/8/2Q3k1 b - - 0 1"
+ },
+ {
+  "id": "pz-56",
+  "title": "Queen Mate Net",
+  "pattern": "Queen Mate",
+  "fen": "8/8/8/8/3Q4/8/2K1k3/8 w - - 0 1",
+  "mateIn": 3,
+  "solution": [
+   "d4f4",
+   "e2e1",
+   "c2d3",
+   "e1d1",
+   "f4f1"
+  ],
+  "finalFen": "8/8/8/8/8/3K4/8/3k1Q2 b - - 0 1"
+ },
+ {
+  "id": "pz-57",
+  "title": "Rook Mate Net",
+  "pattern": "Rook Mate",
+  "fen": "8/8/8/4R3/4K3/8/8/7k w - - 0 1",
+  "mateIn": 3,
+  "solution": [
+   "e4f3",
+   "h1h2",
+   "e5e1",
+   "h2h3",
+   "e1h1"
+  ],
+  "finalFen": "8/8/8/8/8/5K1k/8/7R b - - 0 1"
+ },
+ {
+  "id": "pz-58",
+  "title": "Rook Mate Net",
+  "pattern": "Rook Mate",
+  "fen": "5k2/8/8/5K2/8/8/8/3R4 w - - 0 1",
+  "mateIn": 3,
+  "solution": [
+   "f5f6",
+   "f8e8",
+   "d1d2",
+   "e8f8",
+   "d2d8"
+  ],
+  "finalFen": "3R1k2/8/5K2/8/8/8/8/8 b - - 0 1"
+ }
+];
+
+
+// ==================== PUZZLES, PATTERN GALLERY & QUIZ ====================
+function parseFENState(fen) {
+    const parts = fen.split(' ');
+    const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+    parts[0].split('/').forEach((row, r) => {
+        let c = 0;
+        for (const ch of row) {
+            if (/\d/.test(ch)) c += parseInt(ch, 10);
+            else board[r][c++] = (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase();
+        }
+    });
+    const cast = parts[2] || '-';
+    return {
+        board, turn: parts[1] || 'w',
+        castling: { wK: cast.includes('K'), wQ: cast.includes('Q'), bK: cast.includes('k'), bQ: cast.includes('q') },
+        enPassant: parts[3] && parts[3] !== '-' ? sqToCoords(parts[3]) : null,
+        lastMove: null
+    };
+}
+function moveUCI(m) {
+    return coordsToSq(m.fr, m.fc) + coordsToSq(m.tr, m.tc) + (m.promo ? m.promo.toLowerCase() : '');
+}
+function findLegalMove(s, uci) {
+    return getLegalMoves(s).find(m => moveUCI(m) === uci || moveUCI(m).slice(0, 4) === uci);
+}
+// Forced-mate solver (memoized): can `attacker` force mate within `plies`?
+const mateMemo = new Map();
+function forcedMate(s, attacker, plies) {
+    const key = positionKey(s) + '|' + attacker + '|' + plies + '|' +
+        (s.castling.wK ? 'K' : '') + (s.castling.wQ ? 'Q' : '') +
+        (s.castling.bK ? 'k' : '') + (s.castling.bQ ? 'q' : '') +
+        (s.enPassant ? coordsToSq(s.enPassant.r, s.enPassant.c) : '');
+    if (mateMemo.has(key)) return mateMemo.get(key);
+    const legal = getLegalMoves(s);
+    let result;
+    if (legal.length === 0) result = s.turn !== attacker && isInCheck(s.board, s.turn);
+    else if (plies <= 0) result = false;
+    else if (s.turn === attacker)
+        result = orderMovesForSearch(s, legal).some(m => forcedMate(applyMoveRaw(s, m), attacker, plies - 1));
+    else
+        result = legal.every(m => forcedMate(applyMoveRaw(s, m), attacker, plies - 1));
+    mateMemo.set(key, result);
+    return result;
+}
+function mateInMoves(s, attacker, maxN) {
+    for (let n = 1; n <= maxN; n++)
+        if (forcedMate(s, attacker, 2 * n - 1)) return n;
+    return 0;
+}
+// One full solution line from here (defender = longest resistance).
+function findMateSolutionLine(s, n) {
+    const attacker = s.turn, line = [];
+    let cur = s, movesLeft = n;
+    while (movesLeft > 0) {
+        const mv = orderMovesForSearch(cur, getLegalMoves(cur))
+            .find(m => forcedMate(applyMoveRaw(cur, m), attacker, 2 * movesLeft - 2));
+        if (!mv) return null;
+        line.push(moveUCI(mv));
+        cur = applyMoveRaw(cur, mv);
+        const defenses = getLegalMoves(cur);
+        if (defenses.length === 0) break;
+        if (movesLeft === 1) return null;
+        let best = null, bestScore = -1;
+        for (const d of defenses) {
+            const child = applyMoveRaw(cur, d);
+            const k = mateInMoves(child, attacker, 3);
+            const score = k === 0 ? 99 : k;
+            if (score > bestScore) { bestScore = score; best = d; }
+        }
+        line.push(moveUCI(best));
+        cur = applyMoveRaw(cur, best);
+        movesLeft--;
+    }
+    return line;
+}
+
+const PATTERN_SIGNATURES = {
+    "Back-Rank": "A rook or queen mates along the back rank while the king's own pawns block every escape square. Look for a king trapped behind its pawn shield.",
+    "Corridor": "The king is mated in a corridor on the edge — the rook or queen controls the whole rank or file and its own pawns seal the exits.",
+    "Smothered": "A knight mates a king completely surrounded by its own pieces. The knight can't be blocked — only captured — and here nothing can capture it.",
+    "Suffocation": "Like the smothered mate: the king is suffocated by its own army while a knight delivers check from a square nothing can reach.",
+    "Arabian": "Rook and knight team up in the corner: the knight covers the two escape squares beside the king while the rook mates along the edge.",
+    "Anastasia's": "A knight on e7 (or e2) covers g8 and g6 while a rook mates down the h-file. The knight seals the exits, the rook delivers.",
+    "Damiano's": "The queen mates next to the king, protected by a pawn — the classic pawn-and-queen net in the corner.",
+    "Epaulette": "The king is flanked by its own rooks like epaulettes on a uniform, so a queen check in front of it is mate — both sideways escapes are blocked by its own pieces.",
+    "Dovetail": "The queen mates diagonally beside the king while its own pieces block the escape squares like a dovetail joint.",
+    "Swallow's Tail": "The queen mates beside the king with its own rooks or bishops blocking both diagonal escapes — the guéridon, or swallow's tail.",
+    "Hook": "Rook, knight and pawn form a hook: the knight protects the rook's mating square and covers the king's last exit.",
+    "Kill Box": "Queen and rook build a box around the king — the rook guards the queen's mating square so the king can't capture or flee.",
+    "Triangle": "Queen and rook form a triangle of control around the cornered king; every flight square is covered.",
+    "Vukovic": "Rook and knight mate in the corner: the knight covers the escape squares and protects the rook as it mates.",
+    "Greco's": "Bishop and queen combine against the corner: the bishop protects the queen's mating square on h7.",
+    "Morphy's": "Morphy's mate: a bishop delivers or enables mate against a king trapped by its own rook and pawns, often after a sacrifice.",
+    "Pillsbury's": "A rook mates on the back rank while a bishop covers the king's escape square and a knight protects the rook.",
+    "Anderssen's": "Anderssen's mate: a rook mates along the back rank or file with a bishop covering the escape squares.",
+    "Blind Swine": "Two rooks invade the seventh rank like blind swine, gobbling everything and mating along the back rank.",
+    "Ladder Mate": "Two rooks (or rook and queen) ladder the king to the edge, each covering a whole rank so the king is pushed into mate.",
+    "Queen Mate": "Queen and king weave a mating net: the queen covers every escape square while your king guards the queen.",
+    "Rook Mate": "Rook and king mate at the edge: your king covers the escape squares while the rook gives check along the rank or file.",
+    "Promotion": "A pawn promotes with check and the new queen covers every escape — underpromotion to a knight is the smothered variant.",
+    "Bishop+Knight": "Bishop and knight cooperate: the knight covers the dark escape squares the bishop can't reach, and vice versa.",
+    "Double Bishop": "The two bishops crisscross diagonals, each covering the squares the other misses — Boden's mate is the famous version.",
+    "Boden's Mate": "Two bishops on crisscrossing diagonals mate a king whose own pieces block its escapes. Look for the king in the center with bishops aiming at both diagonals.",
+    "Opera Mate (Morphy)": "Morphy's Opera mate: a rook mates on the back rank protected by a bishop, after a queen sacrifice deflects the defender.",
+    "Légal's Mate": "Légal's mate: a queen sacrifice draws the defender away, then two knights and a bishop mate the exposed king in the center.",
+    "Légal's Mate, Italian Version": "Légal's mate, Italian style: queen sacrifice, then knights and bishop mate the king caught in the center.",
+    "Scholar's Mate (4 Moves)": "Scholar's mate: queen and bishop double-attack f7, the weakest square near the king, defended only by the king itself.",
+    "Fool's Mate (2 Moves)": "Fool's mate: the fastest mate in chess — weakening the e1–h4 diagonal lets the queen mate in two moves.",
+    "Fool's Mate for White": "Fool's mate for White: Black weakens the diagonal and Qh5 is mate — always watch the diagonal to your king.",
+    "Blackburne Shilling Trap": "The Blackburne Shilling trap: a knight sacrifice lures the king out, then queen and knight mate it in the open.",
+    "Englund Gambit Trap": "The Englund trap: the queen invades on b2/c1 while the king is trapped by its own undeveloped pieces.",
+    "Stafford Gambit Trap": "The Stafford trap: knight and bishop mate a king dragged into the center after a pawn grab.",
+    "Kieninger Trap (Budapest)": "The Kieninger trap: a knight mates on d3 while the king is boxed in by its own queen and bishops.",
+    "Siberian Trap (Smith-Morra)": "The Siberian trap: the queen mates on h2 along the diagonal the knight opened — watch for Qxh2 patterns.",
+    "Caro-Kann Knight Mate": "A knight mates on d6 in the Caro-Kann, smothering the king behind its own pawn chain.",
+    "Owen's Defense Trap": "The Owen's trap: bishop mates on g6 after the h-pawn drags the knight away — the king's own pieces seal it in.",
+    "Immortal Game Mate (Anderssen)": "Anderssen's Immortal Game mate: bishops and knights mate a king stripped of defenders by sacrifices.",
+    "Evergreen Game Mate (Anderssen)": "The Evergreen Game mate: bishop mates on e7 with rook support after a queen sacrifice — pieces cooperating in the center."
+};
+function patternSignature(pattern) {
+    return PATTERN_SIGNATURES[pattern] ||
+        "Study which pieces cooperate, which squares the king cannot use, and what protects the mating piece — that combination is the pattern's signature.";
+}
+
+// Save / restore the normal game around puzzle, pattern and quiz modes.
+function saveGameState() {
+    if (savedGame) return;
+    savedGame = {
+        state: cloneState(state),
+        stateSnapshots: stateSnapshots.map(cloneState),
+        moveHistoryUCI: moveHistoryUCI.slice(),
+        moveHistorySAN: moveHistorySAN.slice(),
+        viewIndex, activeStudy, studySide, flipped, gameMode, selectedSq
+    };
+}
+function exitStudyMode() {
+    cancelAllPacedSteps();
+    modeState = 'game';
+    currentPuzzle = null;
+    currentPattern = null;
+    currentQuiz = null;
+    puzzleHintLevel = 0;
+    puzzleHintUCI = null;
+    if (savedGame) {
+        state = savedGame.state;
+        stateSnapshots = savedGame.stateSnapshots;
+        moveHistoryUCI = savedGame.moveHistoryUCI;
+        moveHistorySAN = savedGame.moveHistorySAN;
+        viewIndex = savedGame.viewIndex;
+        activeStudy = savedGame.activeStudy;
+        studySide = savedGame.studySide;
+        flipped = savedGame.flipped;
+        gameMode = savedGame.gameMode;
+        selectedSq = null;
+        savedGame = null;
+        const modeSelect = document.getElementById('gameModeSelect');
+        if (modeSelect) modeSelect.value = gameMode;
+    }
+    renderAll();
+    renderPuzzleTab();
+    narrate('Back to your game.');
+    maybeAutoStudyReply();
+}
+function enterBoardPosition(fen) {
+    cancelAllPacedSteps();
+    saveGameState();
+    state = parseFENState(fen);
+    stateSnapshots = [cloneState(state)];
+    moveHistoryUCI = [];
+    moveHistorySAN = [];
+    viewIndex = 0;
+    selectedSq = null;
+    guidanceCache = null;
+}
+
+// ---- Puzzle progress (localStorage) ----
+function loadPuzzleProgress() {
+    try {
+        return JSON.parse(localStorage.getItem('luminachess_puzzles') || '{}');
+    } catch (_) { return {}; }
+}
+function savePuzzleProgress(p) {
+    try { localStorage.setItem('luminachess_puzzles', JSON.stringify(p)); } catch (_) {}
+}
+function dailyPuzzle() {
+    const now = new Date();
+    const key = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    let hash = 0;
+    for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    return PUZZLES[hash % PUZZLES.length];
+}
+
+// ---- Puzzle play ----
+function startPuzzle(puzzle, isDaily = false) {
+    enterBoardPosition(puzzle.fen);
+    modeState = 'puzzle';
+    currentPattern = null;
+    currentQuiz = null;
+    currentPuzzle = {
+        puzzle, isDaily,
+        attacker: state.turn,
+        remaining: puzzle.mateIn,
+        attempts: 0, revealed: false, solved: false
+    };
+    puzzleHintLevel = 0;
+    puzzleHintUCI = null;
+    flipped = state.turn === 'b';
+    const progress = loadPuzzleProgress();
+    progress.attempted = progress.attempted || {};
+    progress.attempted[puzzle.id] = true;
+    savePuzzleProgress(progress);
+    renderAll();
+    renderPuzzleTab();
+    narrate(`${isDaily ? 'Daily puzzle. ' : ''}${puzzle.title} — mate in ${puzzle.mateIn}. ` +
+        `${state.turn === 'w' ? 'White' : 'Black'} to move. Find the mating move!`);
+}
+function puzzleStatusText() {
+    if (!currentPuzzle) return '';
+    const p = currentPuzzle;
+    if (p.solved) return `Solved! ${p.puzzle.title} — mate in ${p.puzzle.mateIn}.`;
+    if (p.revealed) return `Solution shown: ${p.puzzle.solution.join(' ')}`;
+    return `${p.puzzle.title} — mate in ${p.remaining}. ${state.turn === 'w' ? 'White' : 'Black'} to move.`;
+}
+function handlePuzzleMove(m) {
+    const p = currentPuzzle;
+    if (!p || p.solved || p.revealed) return;
+    if (state.turn !== p.attacker) return;
+    const child = applyMoveRaw(state, m);
+    const san = moveToSAN(state, m);
+    const keepsMate = forcedMate(child, p.attacker, 2 * p.remaining - 2);
+    if (!keepsMate) {
+        p.attempts++;
+        const givesCheck = isInCheck(child.board, child.turn);
+        narrate(givesCheck
+            ? `${san} is check, but the king slips out — mate in ${p.remaining} is gone. Look for a check that also covers the escape squares. Try again!`
+            : `${san} lets the mate escape. Every move here must keep the mating net tight — think checks first. Try again!`);
+        selectedSq = null;
+        renderAll();
+        renderPuzzleTab();
+        return;
+    }
+    puzzleHintLevel = 0;
+    puzzleHintUCI = null;
+    executeMove(m, getLegalMoves(state));
+    if (getLegalMoves(state).length === 0) {
+        p.solved = true;
+        const progress = loadPuzzleProgress();
+        progress.solved = progress.solved || {};
+        progress.solved[p.puzzle.id] = true;
+        if (p.isDaily) {
+            const today = new Date().toDateString();
+            if (progress.dailySolvedDate !== today) {
+                const yesterday = new Date(Date.now() - 86400000).toDateString();
+                progress.streak = progress.dailySolvedDate === yesterday ? (progress.streak || 0) + 1 : 1;
+                progress.dailySolvedDate = today;
+            }
+        }
+        savePuzzleProgress(progress);
+        narrate(`Checkmate — ${san}! You solved ${p.puzzle.title}. ${patternSignature(p.puzzle.pattern)}`);
+        renderAll();
+        renderPuzzleTab();
+        return;
+    }
+    p.remaining--;
+    narrate(`Good — ${san}. Now the best defense, then mate in ${p.remaining}.`);
+    renderAll();
+    renderPuzzleTab();
+    // Opponent replies with the longest resistance, paced for the narrator.
+    puzzleTimer = scheduleAfterNarration(lastSpokenText, () => {
+        puzzleTimer = null;
+        if (modeState !== 'puzzle' || !currentPuzzle || currentPuzzle.solved) return;
+        let best = null, bestScore = -1;
+        for (const d of getLegalMoves(state)) {
+            const k = mateInMoves(applyMoveRaw(state, d), p.attacker, 3);
+            const score = k === 0 ? 99 : k;
+            if (score > bestScore) { bestScore = score; best = d; }
+        }
+        if (best) {
+            const defSan = moveToSAN(state, best);
+            executeMove(best, getLegalMoves(state));
+            narrate(`${defSan} — the toughest defense. Mate in ${p.remaining}: find it!`);
+            renderAll();
+            renderPuzzleTab();
+        }
+    });
+    puzzleTimer.onReschedule = t => { puzzleTimer = t; };
+}
+function puzzleHint() {
+    const p = currentPuzzle;
+    if (!p || p.solved || state.turn !== p.attacker) return;
+    const line = findMateSolutionLine(state, p.remaining);
+    if (!line || !line.length) return;
+    puzzleHintLevel++;
+    if (puzzleHintLevel === 1) {
+        selectedSq = line[0].slice(0, 2);
+        const piece = state.board[sqToCoords(selectedSq).r][sqToCoords(selectedSq).c];
+        narrate(`Hint: the mating move starts with the ${piece ? PIECE_NAMES[piece[1]] : 'piece'} on ${selectedSq}.`);
+    } else {
+        puzzleHintUCI = line[0];
+        narrate('Hint: follow the gold arrow — that move keeps the mate forced.');
+    }
+    renderAll();
+}
+function puzzleReveal() {
+    const p = currentPuzzle;
+    if (!p || p.solved || p.revealed) return;
+    const line = findMateSolutionLine(state, p.remaining);
+    if (!line) return;
+    p.revealed = true;
+    narrate(`Solution: ${line.join(' ')}. Watch it play out — ${patternSignature(p.puzzle.pattern)}`);
+    renderPuzzleTab();
+    let i = 0;
+    const step = () => {
+        if (modeState !== 'puzzle' || i >= line.length) { renderAll(); renderPuzzleTab(); return; }
+        const m = findLegalMove(state, line[i++]);
+        if (m) executeMove(m, getLegalMoves(state));
+        renderAll();
+        if (i < line.length) {
+            puzzleTimer = scheduleAfterNarration(lastSpokenText, step);
+            puzzleTimer.onReschedule = t => { puzzleTimer = t; };
+        } else {
+            renderPuzzleTab();
+        }
+    };
+    puzzleTimer = scheduleAfterNarration(lastSpokenText, step);
+    puzzleTimer.onReschedule = t => { puzzleTimer = t; };
+}
+
+// ---- Pattern gallery learning view ----
+function patternExamples() {
+    const byPattern = new Map();
+    PUZZLES.forEach(p => {
+        const existing = byPattern.get(p.pattern);
+        if (!existing || p.mateIn < existing.mateIn) byPattern.set(p.pattern, p);
+    });
+    return [...byPattern.values()].sort((a, b) => a.pattern.localeCompare(b.pattern));
+}
+function startPattern(puzzle) {
+    enterBoardPosition(puzzle.fen);
+    modeState = 'pattern';
+    currentPuzzle = null;
+    currentQuiz = null;
+    currentPattern = { puzzle, ply: 0 };
+    flipped = state.turn === 'b';
+    renderAll();
+    narrate(`${puzzle.pattern} — ${patternSignature(puzzle.pattern)} ` +
+        `Mate in ${puzzle.mateIn}. Gold shows the mating move; red is the mated king, ` +
+        `purple its blocked escapes, cyan the covering pieces. Press Play Step or Auto-Play.`);
+}
+function patternStep() {
+    if (modeState !== 'pattern' || !currentPattern) return false;
+    const { puzzle } = currentPattern;
+    if (currentPattern.ply >= puzzle.solution.length) return false;
+    const uci = puzzle.solution[currentPattern.ply];
+    const m = findLegalMove(state, uci);
+    if (!m) return false;
+    const san = moveToSAN(state, m);
+    currentPattern.ply++;
+    executeMove(m, getLegalMoves(state));
+    const done = currentPattern.ply >= puzzle.solution.length;
+    narrate(done
+        ? `${san} — checkmate! That's the ${puzzle.pattern} pattern. ${patternSignature(puzzle.pattern)}`
+        : `${san}. ${patternSignature(puzzle.pattern)}`);
+    renderAll();
+    return !done;
+}
+function patternBack() {
+    if (modeState !== 'pattern' || !currentPattern || currentPattern.ply === 0) return;
+    stopAutoPlay();
+    currentPattern.ply--;
+    viewIndex = currentPattern.ply;
+    state = cloneState(stateSnapshots[viewIndex]);
+    selectedSq = null;
+    narrate(`Back a step. ${patternSignature(currentPattern.puzzle.pattern)}`);
+    renderAll();
+}
+// Squares to highlight for the pattern signature, computed from the final
+// mating position: mated king, its escape squares, mating piece, supporters.
+function patternHighlightSquares() {
+    let puzzle = null;
+    if (modeState === 'pattern' && currentPattern) puzzle = currentPattern.puzzle;
+    else if (modeState === 'quiz' && currentQuiz) puzzle = currentQuiz.puzzle;
+    if (!puzzle) return null;
+    let s = parseFENState(puzzle.fen);
+    let matingDest = null;
+    puzzle.solution.forEach(uci => {
+        const m = findLegalMove(s, uci);
+        if (m) { matingDest = coordsToSq(m.tr, m.tc); s = applyMoveRaw(s, m); }
+    });
+    const king = findKing(s.board, s.turn);
+    if (!king) return null;
+    const kingSq = coordsToSq(king.r, king.c);
+    const escapes = new Set();
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const r = king.r + dr, c = king.c + dc;
+        if (inBounds(r, c)) escapes.add(coordsToSq(r, c));
+    }
+    const supporters = new Set();
+    const matingColor = s.turn === 'w' ? 'b' : 'w';
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const piece = s.board[r][c];
+        if (!piece || piece[0] !== matingColor || piece[1] === 'K') continue;
+        const sq = coordsToSq(r, c);
+        if (sq === matingDest) continue;
+        const covers = pieceAttacksSquare(s.board, r, c, king.r, king.c) ||
+            [...escapes].some(e => {
+                const t = sqToCoords(e);
+                return pieceAttacksSquare(s.board, r, c, t.r, t.c);
+            });
+        if (covers) supporters.add(sq);
+    }
+    return { king: kingSq, escapes, matingDest, supporters };
+}
+
+// ---- Name That Mate quiz ----
+function quizPool() {
+    const wanted = ["Back-Rank", "Smothered", "Arabian", "Anastasia's", "Boden's Mate",
+        "Légal's Mate", "Scholar's Mate (4 Moves)", "Fool's Mate (2 Moves)",
+        "Opera Mate (Morphy)", "Blackburne Shilling Trap", "Epaulette", "Dovetail",
+        "Swallow's Tail", "Kill Box", "Hook", "Ladder Mate", "Greco's", "Vukovic"];
+    return wanted.map(name => PUZZLES.find(p => p.pattern === name)).filter(Boolean);
+}
+function startQuiz() {
+    const pool = quizPool();
+    if (!pool.length) return;
+    const progress = loadPuzzleProgress();
+    const idx = (progress.quizIndex || 0) % pool.length;
+    const puzzle = pool[idx];
+    enterBoardPosition(puzzle.finalFen);
+    modeState = 'quiz';
+    currentPuzzle = null;
+    currentPattern = null;
+    const names = [...new Set(PUZZLES.map(p => p.pattern))];
+    const distractors = names.filter(n => n !== puzzle.pattern)
+        .sort((a, b) => ((a.length * 7 + idx) % 13) - ((b.length * 7 + idx) % 13)).slice(0, 3);
+    const choices = [...distractors, puzzle.pattern]
+        .sort((a, b) => ((a.charCodeAt(0) + idx * 3) % 7) - ((b.charCodeAt(0) + idx * 3) % 7));
+    currentQuiz = { puzzle, choices, attempts: 0, answered: false };
+    flipped = false;
+    renderAll();
+    renderPuzzleTab();
+    narrate('Name that mate! The king is checkmated — red is the king, purple its blocked escapes, ' +
+        'gold the mating piece, cyan the covering pieces. Which pattern is this?');
+}
+function answerQuiz(choice) {
+    if (modeState !== 'quiz' || !currentQuiz || currentQuiz.answered) return;
+    const progress = loadPuzzleProgress();
+    progress.quizAttempted = (progress.quizAttempted || 0) + 1;
+    if (choice === currentQuiz.puzzle.pattern) {
+        currentQuiz.answered = true;
+        progress.quizCorrect = (progress.quizCorrect || 0) + 1;
+        progress.quizIndex = (progress.quizIndex || 0) + 1;
+        savePuzzleProgress(progress);
+        narrate(`Correct — ${currentQuiz.puzzle.pattern}! ${patternSignature(currentQuiz.puzzle.pattern)}`);
+    } else {
+        currentQuiz.attempts++;
+        if (currentQuiz.attempts >= 2) {
+            currentQuiz.answered = true;
+            progress.quizIndex = (progress.quizIndex || 0) + 1;
+            savePuzzleProgress(progress);
+            narrate(`That was ${currentQuiz.puzzle.pattern}. ${patternSignature(currentQuiz.puzzle.pattern)}`);
+        } else {
+            savePuzzleProgress(progress);
+            narrate('Not quite — look at which pieces cooperate and which squares the king cannot use. Try again!');
+        }
+    }
+    renderAll();
+    renderPuzzleTab();
+}
+
+function renderPuzzleTab() {
+    const progressEl = document.getElementById('puzzleProgress');
+    if (!progressEl) return;
+    const progress = loadPuzzleProgress();
+    const solvedCount = Object.keys(progress.solved || {}).length;
+    progressEl.textContent =
+        `Solved ${solvedCount}/${PUZZLES.length} · Daily streak ${progress.streak || 0} · ` +
+        `Quiz ${progress.quizCorrect || 0}/${progress.quizAttempted || 0}`;
+    const panel = document.getElementById('puzzlePanel');
+    const status = document.getElementById('puzzleStatus');
+    const quizBox = document.getElementById('quizChoices');
+    if (panel) panel.classList.toggle('hidden', modeState !== 'puzzle' && modeState !== 'quiz');
+    if (status) {
+        status.textContent = modeState === 'puzzle' ? puzzleStatusText()
+            : modeState === 'quiz' ? 'Name that mate — pick the pattern below.'
+            : '';
+    }
+    if (quizBox) {
+        quizBox.innerHTML = '';
+        if (modeState === 'quiz' && currentQuiz) {
+            currentQuiz.choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-200 transition';
+                btn.textContent = choice;
+                btn.disabled = currentQuiz.answered;
+                btn.addEventListener('click', () => answerQuiz(choice));
+                quizBox.appendChild(btn);
+            });
+        }
+    }
+    const hintBtn = document.getElementById('btnPuzzleHint');
+    const revealBtn = document.getElementById('btnPuzzleReveal');
+    if (hintBtn) hintBtn.classList.toggle('hidden', modeState !== 'puzzle');
+    if (revealBtn) revealBtn.classList.toggle('hidden', modeState !== 'puzzle');
+}
+function populatePuzzleLists() {
+    const list = document.getElementById('puzzleList');
+    if (list) {
+        list.innerHTML = '';
+        [1, 2, 3].forEach(n => {
+            const heading = document.createElement('div');
+            heading.className = 'text-[11px] font-extrabold uppercase tracking-wider text-slate-400 pt-2';
+            heading.textContent = `Mate in ${n}`;
+            list.appendChild(heading);
+            PUZZLES.filter(p => p.mateIn === n).forEach(p => {
+                const card = document.createElement('button');
+                card.className = 'w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 transition space-y-1';
+                card.innerHTML = `<div class="font-bold text-sm text-rose-300">${p.title}</div>` +
+                    `<div class="text-[11px] text-slate-300">Mate in ${p.mateIn} · ${p.pattern}</div>`;
+                card.addEventListener('click', () => startPuzzle(p));
+                list.appendChild(card);
+            });
+        });
+    }
+    const gallery = document.getElementById('patternGallery');
+    if (gallery) {
+        gallery.innerHTML = '';
+        const heading = document.createElement('div');
+        heading.className = 'text-[11px] font-extrabold uppercase tracking-wider text-slate-400';
+        heading.textContent = 'Mating Pattern Gallery — learn the signatures';
+        gallery.appendChild(heading);
+        patternExamples().forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1.5';
+            card.innerHTML = `<div class="font-bold text-sm text-rose-300">${p.pattern}</div>` +
+                `<div class="text-[11px] text-slate-300">${patternSignature(p.pattern)}</div>`;
+            const row = document.createElement('div');
+            row.className = 'flex gap-2';
+            const learn = document.createElement('button');
+            learn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition';
+            learn.textContent = 'Learn';
+            learn.addEventListener('click', () => startPattern(p));
+            const tryIt = document.createElement('button');
+            tryIt.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-amber-200 border border-amber-500/40 transition';
+            tryIt.textContent = 'Try it';
+            tryIt.addEventListener('click', () => startPuzzle(p));
+            row.appendChild(learn);
+            row.appendChild(tryIt);
+            card.appendChild(row);
+            gallery.appendChild(card);
+        });
+    }
+    renderPuzzleTab();
+}
+
 // ==================== UI WIRING ====================
 function updateToggleButtons() {
     document.getElementById('toggleAllLegal').textContent = `All Legal: ${showAllLegal ? 'ON' : 'OFF'}`;
@@ -1306,6 +2938,7 @@ function updateToggleButtons() {
 }
 
 function populateStudyLists() {
+    populatePuzzleLists();
     const opWrap = document.getElementById('tab-openings');
     const mtWrap = document.getElementById('tab-mates');
     OPENINGS.forEach(op => {
@@ -1367,8 +3000,25 @@ function init() {
     document.getElementById('togglePieceColors').addEventListener('click', () => { usePieceColors = !usePieceColors; updateToggleButtons(); renderBoard(); });
     document.getElementById('togglePieceLines').addEventListener('click', () => { showPieceLines = !showPieceLines; updateToggleButtons(); renderBoard(); });
     document.getElementById('toggleLearning').addEventListener('click', () => {
-        learningMode = !learningMode; updateToggleButtons(); renderAll();
+        learningMode = !learningMode; updateToggleButtons();
+        if (!learningMode) { stopAutoPlay(); cancelStudyAutoReply(); }
+        renderAll();
         if (learningMode) maybeAutoStudyReply();
+    });
+    document.getElementById('btnStudyPace').addEventListener('click', cyclePace);
+    document.getElementById('btnTryPattern').addEventListener('click', () => {
+        if (currentPattern) startPuzzle(currentPattern.puzzle);
+    });
+    document.getElementById('btnExitStudyMode').addEventListener('click', exitStudyMode);
+    document.getElementById('btnDailyPuzzle').addEventListener('click', () => startPuzzle(dailyPuzzle(), true));
+    document.getElementById('btnNameThatMate').addEventListener('click', startQuiz);
+    document.getElementById('btnPuzzleHint').addEventListener('click', puzzleHint);
+    document.getElementById('btnPuzzleReveal').addEventListener('click', puzzleReveal);
+    document.getElementById('btnPuzzleBack').addEventListener('click', exitStudyMode);
+    document.getElementById('btnResetPuzzleProgress').addEventListener('click', () => {
+        savePuzzleProgress({});
+        renderPuzzleTab();
+        narrate('Puzzle progress reset.');
     });
     document.getElementById('toggleNarrator').addEventListener('click', () => {
         narratorOn = !narratorOn; updateToggleButtons();
@@ -1418,6 +3068,9 @@ function init() {
     });
 
     document.getElementById('btnPlayStudyStep').addEventListener('click', () => {
+        stopAutoPlay();
+        if (modeState === 'pattern') { patternStep(); return; }
+        if (modeState !== 'game') return;
         const uci = getRecommendedBookArrow();
         if (!uci) return;
         const legal = getLegalMoves(state);
@@ -1425,25 +3078,35 @@ function init() {
         if (m) executeMove(m, legal);
     });
     document.getElementById('btnAutoPlayStudy').addEventListener('click', (e) => {
-        if (autoPlayTimer) {
-            clearInterval(autoPlayTimer); autoPlayTimer = null;
-            e.target.textContent = 'Auto-Play Study';
-            return;
-        }
-        e.target.textContent = 'Stop Auto-Play';
-        autoPlayTimer = setInterval(() => {
-            const uci = getRecommendedBookArrow();
-            if (!uci) {
-                clearInterval(autoPlayTimer); autoPlayTimer = null;
-                e.target.textContent = 'Auto-Play Study';
-                return;
+        if (autoPlayTimer) { stopAutoPlay(); return; }
+        const stepOnce = () => {
+            autoPlayTimer = null;
+            let advanced = false;
+            autoPlayStepInProgress = true;
+            if (modeState === 'pattern') {
+                advanced = patternStep();
+            } else if (modeState === 'game') {
+                const uci = getRecommendedBookArrow();
+                if (uci) {
+                    const legal = getLegalMoves(state);
+                    const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+                    if (m) { executeMove(m, legal); advanced = !!getRecommendedBookArrow(); }
+                }
             }
-            const legal = getLegalMoves(state);
-            const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
-            if (m) executeMove(m, legal);
-        }, 1200);
+            autoPlayStepInProgress = false;
+            if (!advanced) { stopAutoPlay(); return; }
+            // Wait for the narrator's explanation of the move just played.
+            autoPlayTimer = scheduleAfterNarration(lastSpokenText, stepOnce);
+            autoPlayTimer.onReschedule = t => { autoPlayTimer = t; };
+        };
+        e.target.textContent = 'Stop Auto-Play';
+        autoPlayTimer = scheduleAfterNarration(lastSpokenText, stepOnce, true);
+        autoPlayTimer.onReschedule = t => { autoPlayTimer = t; };
     });
-    document.getElementById('btnUndoRetry').addEventListener('click', () => stepHistory(-1));
+    document.getElementById('btnUndoRetry').addEventListener('click', () => {
+        if (modeState === 'pattern') patternBack();
+        else stepHistory(-1);
+    });
 
     document.querySelectorAll('.legend-pill').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1460,7 +3123,7 @@ function init() {
                 b.className = 'tab-btn py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200';
             });
             btn.className = 'tab-btn py-2.5 text-xs font-bold bg-slate-800 text-amber-300';
-            ['openings','mates','history'].forEach(t => {
+            ['openings','mates','puzzles','history'].forEach(t => {
                 document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab);
             });
         });
@@ -1472,7 +3135,9 @@ function init() {
     });
 
     updateToggleButtons();
+    updatePaceButton();
     renderAll();
+    renderPuzzleTab();
 }
 
 if (document.readyState === 'loading') {
@@ -1483,8 +3148,27 @@ if (document.readyState === 'loading') {
 </script>
 <script>
 if ('serviceWorker' in navigator) {
+  // When a new service worker takes control, reload once so the open app
+  // swaps to the new version automatically (guard prevents reload loops).
+  var swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (swReloaded) return;
+    try {
+      if (sessionStorage.getItem('luminachess_sw_reloaded')) return;
+      sessionStorage.setItem('luminachess_sw_reloaded', '1');
+    } catch (e) {}
+    swReloaded = true;
+    window.location.reload();
+  });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.register('sw.js').then(function (registration) {
+      var checkForUpdate = function () { registration.update().catch(function () {}); };
+      checkForUpdate();
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') checkForUpdate();
+      });
+      setInterval(checkForUpdate, 30 * 60 * 1000);
+    }).catch(function () {});
   });
 }
 </script>

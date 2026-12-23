@@ -1,7 +1,7 @@
 // LuminaChess / Chess Pilot v2 service worker
-// Cache-first for same-origin GETs; opportunistic runtime caching for CDN
-// assets (Tailwind, fonts). Bump CACHE_VERSION when shipping updates.
-const CACHE_VERSION = 'luminachess-v2';
+// Network-first for HTML pages (updates land on reopen), cache-first for
+// static assets (icons, manifests, CDN). Bump CACHE_VERSION on updates.
+const CACHE_VERSION = 'luminachess-v3';
 const PRECACHE = [
   './index.html',
   './chess-pilot-v2.html',
@@ -35,31 +35,35 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
+  const isHTML = request.mode === 'navigate' ||
+    (sameOrigin && (url.pathname.endsWith('.html') || url.pathname.endsWith('/')));
 
+  const cachePut = (response) => {
+    if (response && (response.ok || response.type === 'opaque')) {
+      const copy = response.clone();
+      caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+    }
+    return response;
+  };
+
+  if (isHTML) {
+    // Network-first for pages: updates show up on reopen instead of a
+    // stale cached HTML. Fall back to cache only when offline.
+    event.respondWith(
+      fetch(request)
+        .then(cachePut)
+        .catch(() => caches.match(request, { ignoreSearch: true })
+          .then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Cache-first for static assets (icons, manifests, CDN), refreshed
+  // in the background.
   event.respondWith(
     caches.match(request, { ignoreSearch: sameOrigin }).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          // Cache good same-origin responses and opaque/ok cross-origin
-          // (CDN) responses so the app works offline after first load.
-          if (response && (response.ok || response.type === 'opaque')) {
-            const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      // Cache-first: serve cached immediately, refresh in background.
-      // Navigations fall back to the cached page when offline.
-      if (cached) return cached;
-      return network.then((response) => {
-        if (response) return response;
-        if (request.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
-        return response;
-      });
+      const network = fetch(request).then(cachePut).catch(() => cached);
+      return cached || network;
     })
   );
 });
