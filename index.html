@@ -226,7 +226,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.7 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.8 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -253,11 +253,19 @@
                 <option value="ai-med">Mode: vs AI (Medium)</option>
             </select>
             <div class="ml-auto flex items-center gap-2">
-                <button id="btnSettings" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="All settings in one place">⚙️ Settings</button>
+                <button id="btnSettings" class="relative px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="Legal-move lighting, arrows/lines, board themes & more live here" aria-label="Settings — legal-move lighting, arrows and lines, board themes">⚙️ Settings<span id="settingsBadge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-px rounded-full text-[9px] font-extrabold bg-amber-400 text-slate-950 shadow">NEW</span></button>
                 <button id="btnFlip" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition" title="Switch sides (White ⇄ Black)">⇅ Flip</button>
                 <button id="btnReset" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-600 transition">↺ Reset</button>
             </div>
         </div>
+
+<!-- First-run hint: where the board toggles live (once, dismissible) -->
+        <div id="settingsHint" class="hidden flex flex-wrap items-center gap-2 bg-amber-950/70 border border-amber-500/50 text-amber-100 rounded-2xl px-4 py-2.5 text-xs font-semibold" role="note">
+            <span>💡 Legal-move lighting, arrows/lines &amp; board themes live in <strong>⚙️ Settings</strong> (top toolbar) — tap to customize your board.</span>
+            <button id="btnSettingsHintOpen" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold transition">Open Settings</button>
+            <button id="btnSettingsHintDismiss" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold transition" aria-label="Dismiss tip">✕ Got it</button>
+        </div>
+        <div id="settingsTipToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-50 px-4 py-2.5 rounded-full text-xs font-bold bg-slate-800 text-amber-200 shadow-2xl border border-amber-500/50">💡 Tip: toggle move lighting &amp; lines in ⚙️ Settings</div>
 
 <!-- Online rooms -->
         <div id="onlineUpdateBanner" class="hidden cursor-pointer bg-amber-400 text-slate-950 rounded-2xl px-4 py-2.5 text-xs font-extrabold text-center shadow-lg" role="button" tabindex="0"></div>
@@ -319,13 +327,17 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.7 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.8 · Dec 23</span>
             </div>
             <div class="space-y-2">
-                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Board</div>
-                <div class="flex flex-wrap items-center gap-2"><button id="toggleAllLegal" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition">All Legal: ON</button><span class="text-[11px] text-slate-400">Light up every legal move for the side to move.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="togglePieceColors" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition">Piece Colors: ON</button><span class="text-[11px] text-slate-400">Each piece type gets its own color for its moves.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="togglePieceLines" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition">Piece Lines: ON</button><span class="text-[11px] text-slate-400">Draw lines showing where sliding pieces attack.</span></div>
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
+                <div class="flex flex-wrap items-center gap-2"><button id="toggleAllLegal" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition">Legal-move lighting: ON</button><span class="text-[11px] text-slate-400">Light up every legal move for the side to move. Turn off for a clean, classic board.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="togglePieceColors" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition">Piece colors: ON</button><span class="text-[11px] text-slate-400">Each piece type gets its own color for its moves (pawn green, knight purple…).</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="togglePieceLines" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition">Arrows / lines: ON</button><span class="text-[11px] text-slate-400">Draw lines from the selected/hovered piece to everywhere it can go.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><button id="toggleLastMove" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Highlight last move: ON</button><span class="text-[11px] text-slate-400">Tint the squares the last move came from and landed on.</span></div>
+            </div>
+            <div class="space-y-2">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Board — look &amp; feel</div>
                 <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-200">Board theme:</span>
                     <button data-theme-choice="classic" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Classic</button>
                     <button data-theme-choice="wood" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Wood</button>
@@ -333,6 +345,7 @@
                     <button data-theme-choice="midnight" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Midnight</button>
                     <button data-theme-choice="contrast" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">High-contrast</button>
                 </div>
+                <div class="flex flex-wrap items-center gap-2"><button id="toggleCoordinates" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">Coordinates: ON</button><span class="text-[11px] text-slate-400">Show the a–h and 1–8 labels around the board edge.</span></div>
                 <div class="flex flex-wrap items-center gap-2"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🔊 Sounds: ON</button><span class="text-[11px] text-slate-400">Soft move, capture and check sounds.</span></div>
             </div>
             <div class="space-y-2">
@@ -887,6 +900,21 @@ let flipped = false;
 let showAllLegal = true;
 let usePieceColors = true;
 let showPieceLines = true;
+let showCoordinates = true;
+let highlightLastMove = true;
+try {
+    const _bp = JSON.parse(localStorage.getItem('luminachess_board_prefs') || '{}');
+    if (typeof _bp.allLegal === 'boolean') showAllLegal = _bp.allLegal;
+    if (typeof _bp.pieceColors === 'boolean') usePieceColors = _bp.pieceColors;
+    if (typeof _bp.pieceLines === 'boolean') showPieceLines = _bp.pieceLines;
+    if (typeof _bp.coordinates === 'boolean') showCoordinates = _bp.coordinates;
+    if (typeof _bp.lastMove === 'boolean') highlightLastMove = _bp.lastMove;
+} catch (_) {}
+function saveBoardPrefs() {
+    try { localStorage.setItem('luminachess_board_prefs', JSON.stringify({
+        allLegal: showAllLegal, pieceColors: usePieceColors, pieceLines: showPieceLines,
+        coordinates: showCoordinates, lastMove: highlightLastMove })); } catch (_) {}
+}
 let learningMode = true;
 let narratorOn = true;
 let ttsOn = false;
@@ -2272,7 +2300,7 @@ function renderBoard() {
             sqDiv.className = `board-square ${isLight ? 'sq-light' : 'sq-dark'}`;
             sqDiv.dataset.sq = sqName;
 
-            if (state.lastMove && (state.lastMove.from === sqName || state.lastMove.to === sqName)) sqDiv.classList.add('sq-last-move');
+            if (highlightLastMove && state.lastMove && (state.lastMove.from === sqName || state.lastMove.to === sqName)) sqDiv.classList.add('sq-last-move');
             if (selectedSq === sqName) sqDiv.classList.add('sq-selected');
             if (kingPos && kingPos.r === r && kingPos.c === c) sqDiv.classList.add('sq-check');
             if (patternHL) {
@@ -2292,13 +2320,13 @@ function renderBoard() {
                 sqDiv.appendChild(ring);
             }
 
-            if (vc === 0) {
+            if (showCoordinates && vc === 0) {
                 const rl = document.createElement('span');
                 rl.className = `absolute top-0.5 left-1 text-[10px] font-mono font-bold pointer-events-none z-10 ${isLight ? 'text-slate-700/75' : 'text-slate-100/75'}`;
                 rl.textContent = 8 - r;
                 sqDiv.appendChild(rl);
             }
-            if (vr === 7) {
+            if (showCoordinates && vr === 7) {
                 const fl = document.createElement('span');
                 fl.className = `absolute bottom-0.5 right-1 text-[10px] font-mono font-bold pointer-events-none z-10 ${isLight ? 'text-slate-700/75' : 'text-slate-100/75'}`;
                 fl.textContent = FILES[c];
@@ -2346,7 +2374,7 @@ function renderBoard() {
                 }
             }
 
-            sqDiv.addEventListener('click', () => handleSquareClick(sqName, legalMoves));
+            sqDiv.addEventListener('click', () => { handleSquareClick(sqName, legalMoves); maybeShowPieceTip(); });
             sqDiv.addEventListener('mouseenter', () => { hoveredSq = sqName; if (showPieceLines) drawPieceLines(legalMoves); });
             sqDiv.addEventListener('mouseleave', () => { if (hoveredSq === sqName) hoveredSq = null; if (showPieceLines) drawPieceLines(legalMoves); });
             grid.appendChild(sqDiv);
@@ -4186,6 +4214,8 @@ const ONBOARD_CARDS = [
       body: 'Openings and mating patterns are step-by-step lessons. The narrator explains why each opening is called what it is, and why it works.' },
     { title: '👋 Hands-On mode',
       body: 'In Hands-On, the narrator explains the move, gold squares show it, and you move the piece yourself. Wrong moves get a gentle redirect, never a dead end.' },
+    { title: '⚙️ Make the board yours',
+      body: 'Legal-move lighting, arrows/lines, board themes and coordinates are tucked in ⚙️ Settings (top toolbar). Tap any toggle there to turn it on or off — your choices are remembered.' },
     { title: '🧩 Daily puzzle',
       body: 'A new mate puzzle lands every day, with streaks and a Name That Mate quiz. Turn on the reminder in the Puzzles tab so you never miss one.' }
 ];
@@ -4483,11 +4513,57 @@ function reviewGame() {
     }, 30);
 }
 
+// ==================== SETTINGS DISCOVERABILITY ====================
+// Toggles stay tucked in Settings; these one-time pointers just show users
+// where they live. Each persists so it never nags twice.
+const SETTINGS_HINT_KEY = 'luminachess_settings_hint_seen';
+const SETTINGS_VISITED_KEY = 'luminachess_settings_visited';
+const PIECE_TIP_KEY = 'luminachess_piece_tip_seen';
+function lsFlag(key) { try { return localStorage.getItem(key) === 'true'; } catch (_) { return false; } }
+function setLsFlag(key) { try { localStorage.setItem(key, 'true'); } catch (_) {} }
+function renderSettingsBadge() {
+    const badge = document.getElementById('settingsBadge');
+    if (badge) badge.classList.toggle('hidden', lsFlag(SETTINGS_VISITED_KEY));
+}
+function dismissSettingsHint() {
+    setLsFlag(SETTINGS_HINT_KEY);
+    const hint = document.getElementById('settingsHint');
+    if (hint) hint.classList.add('hidden');
+}
+function markSettingsVisited() {
+    setLsFlag(SETTINGS_VISITED_KEY);
+    renderSettingsBadge();
+    dismissSettingsHint();
+}
+function maybeShowSettingsHint() {
+    renderSettingsBadge();
+    if (lsFlag(SETTINGS_HINT_KEY) || lsFlag(SETTINGS_VISITED_KEY)) return;
+    const hint = document.getElementById('settingsHint');
+    if (hint) hint.classList.remove('hidden');
+}
+let pieceTipTimer = null;
+function maybeShowPieceTip() {
+    if (!selectedSq || lsFlag(PIECE_TIP_KEY) || lsFlag(SETTINGS_VISITED_KEY)) return;
+    const hint = document.getElementById('settingsHint');
+    if (hint && !hint.classList.contains('hidden')) return; // coach mark already says it
+    setLsFlag(PIECE_TIP_KEY);
+    const toast = document.getElementById('settingsTipToast');
+    if (!toast) return;
+    toast.classList.remove('hidden');
+    clearTimeout(pieceTipTimer);
+    pieceTipTimer = setTimeout(() => toast.classList.add('hidden'), 4500);
+}
+
 // ==================== UI WIRING ====================
 function updateToggleButtons() {
-    document.getElementById('toggleAllLegal').textContent = `All Legal: ${showAllLegal ? 'ON' : 'OFF'}`;
-    document.getElementById('togglePieceColors').textContent = `Piece Colors: ${usePieceColors ? 'ON' : 'OFF'}`;
-    document.getElementById('togglePieceLines').textContent = `Piece Lines: ${showPieceLines ? 'ON' : 'OFF'}`;
+    const _setTgl = (id, label, on) => { const b = document.getElementById(id); if (!b) return;
+        b.textContent = `${label}: ${on ? 'ON' : 'OFF'}`; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.classList.toggle('opacity-60', !on); };
+    _setTgl('toggleAllLegal', 'Legal-move lighting', showAllLegal);
+    _setTgl('togglePieceColors', 'Piece colors', usePieceColors);
+    _setTgl('togglePieceLines', 'Arrows / lines', showPieceLines);
+    _setTgl('toggleCoordinates', 'Coordinates', showCoordinates);
+    _setTgl('toggleLastMove', 'Highlight last move', highlightLastMove);
     document.getElementById('toggleLearning').textContent = `Learning Mode: ${learningMode ? 'ON' : 'OFF'}`;
     document.getElementById('toggleNarrator').textContent = `Narrator: ${narratorOn ? 'ON' : 'OFF'}`;
     document.getElementById('btnTTS').textContent = `Read Aloud: ${ttsOn ? 'ON' : 'OFF'}`;
@@ -4523,7 +4599,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.7';
+const APP_VERSION = 'v1.4.8';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5690,9 +5766,11 @@ function init() {
         pStatus.classList.remove('hidden');
     });
 
-    document.getElementById('toggleAllLegal').addEventListener('click', () => { showAllLegal = !showAllLegal; updateToggleButtons(); renderBoard(); });
-    document.getElementById('togglePieceColors').addEventListener('click', () => { usePieceColors = !usePieceColors; updateToggleButtons(); renderBoard(); });
-    document.getElementById('togglePieceLines').addEventListener('click', () => { showPieceLines = !showPieceLines; updateToggleButtons(); renderBoard(); });
+    document.getElementById('toggleAllLegal').addEventListener('click', () => { showAllLegal = !showAllLegal; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
+    document.getElementById('togglePieceColors').addEventListener('click', () => { usePieceColors = !usePieceColors; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
+    document.getElementById('togglePieceLines').addEventListener('click', () => { showPieceLines = !showPieceLines; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
+    document.getElementById('toggleCoordinates').addEventListener('click', () => { showCoordinates = !showCoordinates; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
+    document.getElementById('toggleLastMove').addEventListener('click', () => { highlightLastMove = !highlightLastMove; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
     document.getElementById('toggleLearning').addEventListener('click', () => {
         learningMode = !learningMode; updateToggleButtons();
         if (!learningMode) {
@@ -5874,6 +5952,13 @@ function init() {
     // Settings panel + grouped controls
     document.getElementById('btnSettings').addEventListener('click', () => {
         document.getElementById('settingsPanel').classList.toggle('hidden');
+        markSettingsVisited();
+    });
+    document.getElementById('btnSettingsHintDismiss').addEventListener('click', dismissSettingsHint);
+    document.getElementById('btnSettingsHintOpen').addEventListener('click', () => {
+        document.getElementById('settingsPanel').classList.remove('hidden');
+        markSettingsVisited();
+        document.getElementById('settingsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     document.getElementById('setLessonMode').addEventListener('click', () => setLessonHandsOn(!lessonHandsOn));
     document.getElementById('setStudyPace').addEventListener('click', cyclePace);
@@ -5937,6 +6022,7 @@ function init() {
     document.getElementById('btnEndgameBack').addEventListener('click', exitStudyMode);
     document.getElementById('btnReviewGame').addEventListener('click', reviewGame);
 
+    maybeShowSettingsHint();
     updateToggleButtons();
     updatePaceButton();
     updateLessonModeButton();
