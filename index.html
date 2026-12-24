@@ -274,6 +274,21 @@
             background: rgba(255,255,255,0.16);
         }
         button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* Settings categories (v1.4.23): tidy collapsible groups, phone-safe grids */
+        .set-cat { border: 1px solid rgba(100,116,139,.45); border-radius: 14px; background: rgba(15,23,42,.55); overflow: hidden; }
+        .set-cat > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; user-select: none; }
+        .set-cat > summary::-webkit-details-marker { display: none; }
+        .set-cat > summary::after { content: '▾'; font-size: 13px; color: #94a3b8; transition: transform .15s ease; }
+        .set-cat[open] > summary::after { transform: rotate(180deg); }
+        .set-body { padding: 2px 12px 12px; display: grid; gap: 10px; }
+        .set-label { font-size: 12px; font-weight: 700; color: #e2e8f0; margin-bottom: 5px; }
+        .set-desc { font-size: 11px; color: #94a3b8; line-height: 1.35; }
+        .pick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 6px; }
+        .pick-grid button { width: 100%; min-height: 34px; white-space: normal; line-height: 1.2; }
+        .set-row { display: grid; grid-template-columns: minmax(170px, auto) 1fr; align-items: center; gap: 6px 10px; }
+        .set-row button, .set-row select { justify-self: start; max-width: 100%; }
+        @media (max-width: 520px) { .set-row { grid-template-columns: 1fr; } .set-row button, .set-row select { width: 100%; } }
     </style>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -305,7 +320,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.22 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.23 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -426,75 +441,114 @@
             </div>
         </section>
 
-        <!-- Settings: every toggle, grouped and explained -->
-        <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
+                <!-- Settings: categorized, collapsible, everything tucked but findable -->
+        <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.22 · Dec 24</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.23 · Dec 24</span>
             </div>
-            <div class="space-y-2">
-                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
-                <div class="flex flex-wrap items-center gap-2"><button id="toggleAllLegal" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition">Legal-move lighting: ON</button><span class="text-[11px] text-slate-400">Light up every legal move for the side to move. Turn off for a clean, classic board.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="togglePieceColors" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition">Piece colors: ON</button><span class="text-[11px] text-slate-400">Each piece type gets its own color for its moves (pawn green, knight purple…).</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="togglePieceLines" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition">Arrows / lines: ON</button><span class="text-[11px] text-slate-400">Draw lines from the selected/hovered piece to everywhere it can go.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="toggleLastMove" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Highlight last move: ON</button><span class="text-[11px] text-slate-400">Tint the squares the last move came from and landed on.</span></div>
-            </div>
-            <div class="space-y-2">
-                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Board — look &amp; feel</div>
-                <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-200">Board theme:</span>
-                    <button data-theme-choice="classic" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Classic</button>
-                    <button data-theme-choice="wood" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Wood</button>
-                    <button data-theme-choice="ocean" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Ocean</button>
-                    <button data-theme-choice="midnight" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Midnight</button>
-                    <button data-theme-choice="contrast" class="theme-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">High-contrast</button>
+
+            <details class="set-cat" open>
+                <summary class="text-emerald-300">♟️ Board</summary>
+                <div class="set-body">
+                    <div>
+                        <div class="set-label">Board theme</div>
+                        <div class="pick-grid">
+                            <button data-theme-choice="classic" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Classic</button>
+                            <button data-theme-choice="wood" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Wood</button>
+                            <button data-theme-choice="ocean" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Ocean</button>
+                            <button data-theme-choice="midnight" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Midnight</button>
+                            <button data-theme-choice="contrast" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">High-contrast</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="set-label">Board size</div>
+                        <div class="pick-grid">
+                            <button data-board-size="small" aria-pressed="false" class="size-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Small</button>
+                            <button data-board-size="medium" aria-pressed="false" class="size-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Medium</button>
+                            <button data-board-size="large" aria-pressed="true" class="size-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Large</button>
+                            <button data-board-size="xl" aria-pressed="false" class="size-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XL</button>
+                        </div>
+                        <p class="set-desc" style="margin-top:5px">XL goes bigger than the old maximum; on a phone it uses the full screen width.</p>
+                    </div>
+                    <div class="set-row"><button id="toggleCoordinates" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">Coordinates: ON</button><span class="set-desc">Show the a–h and 1–8 labels around the board edge.</span></div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-200">Board size:</span>
-                    <button data-board-size="small" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Small</button>
-                    <button data-board-size="medium" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Medium</button>
-                    <button data-board-size="large" aria-pressed="true" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Large</button>
-                    <button data-board-size="xl" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XL</button>
-                    <span class="text-[11px] text-slate-400">XL goes bigger than the old maximum; on a phone it uses the full screen width.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-200">Piece size:</span>
-                    <button data-piece-size="small" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Small 65%</button>
-                    <button data-piece-size="medium" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Medium 76%</button>
-                    <button data-piece-size="large" aria-pressed="true" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Large 88%</button>
-                    <button data-piece-size="xl" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XL 97%</button>
-                    <button data-piece-size="xxl" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XXL 106%</button>
-                    <span class="text-[11px] text-slate-400">How much of each square the pieces fill. Both sizes are remembered on this device.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-200">Piece style:</span>
-                    <button data-piece-style="classic" aria-pressed="true" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Classic</button>
-                    <button data-piece-style="neon" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Neon Glow</button>
-                    <button data-piece-style="gold" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Royal Gold</button>
-                    <button data-piece-style="minimal" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Minimal</button>
-                    <button data-piece-style="pop" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Bold Pop</button>
-                    <button data-piece-style="sunset" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Sunset</button>
-                    <button data-piece-style="frost" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Frost</button>
-                    <span class="text-[11px] text-slate-400">White stays light, black stays dark in every style. Captured pieces match.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="toggleCoordinates" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">Coordinates: ON</button><span class="text-[11px] text-slate-400">Show the a–h and 1–8 labels around the board edge.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="text-[11px] text-slate-400">Soft move, capture and check sounds.</span></div>
-            </div>
-            <div class="space-y-2">
-                <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">Coach</div>
-                <div class="flex flex-wrap items-center gap-2"><button id="toggleLearning" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Learning Mode: ON</button><span class="text-[11px] text-slate-400">Gold highlights show the lesson or book move.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="text-[11px] text-slate-400">The coach explains moves in text.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-200">Narrator voice:</span>
-                    <select id="setNarratorVoiceSelect" title="Narrator voice" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 border border-slate-600 text-slate-100">
-                        <option value="female">Female voice</option><option value="male">Male voice</option><option value="default">Default voice</option>
-                    </select><span class="text-[11px] text-slate-400">Used when Read Aloud is on (in the Coach card).</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="text-[11px] text-slate-400">Say moves out loud, like "knight to f3".</span></div>
-            </div>
-            <div class="space-y-2">
-                <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Lesson</div>
-                <div class="flex flex-wrap items-center gap-2"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="text-[11px] text-slate-400">Watch the lesson, or move the pieces yourself.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="setStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button><span class="text-[11px] text-slate-400">How long auto-play waits for the narrator.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="setStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button><span class="text-[11px] text-slate-400">The opponent's book reply plays itself in lessons.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="btnDailyNotifySettings" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🔔 Daily puzzle reminder: Off</button><span class="text-[11px] text-slate-400">A daily nudge when a new puzzle is ready.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button id="btnReplayOnboarding" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">▶ Replay welcome tour</button><span class="text-[11px] text-slate-400">See the first-run guide again.</span></div>
-                <div class="flex flex-wrap items-center gap-2"><button type="button" data-support-feedback class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">💬 Support &amp; Feedback</button><span class="text-[11px] text-slate-400">Report a bug, ask for help, or suggest an idea.</span></div>
-            </div>
+            </details>
+
+            <details class="set-cat">
+                <summary class="text-violet-300">♞ Pieces</summary>
+                <div class="set-body">
+                    <div>
+                        <div class="set-label">Piece style</div>
+                        <div class="pick-grid">
+                            <button data-piece-style="classic" aria-pressed="true" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Classic</button>
+                            <button data-piece-style="neon" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Neon Glow</button>
+                            <button data-piece-style="gold" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Royal Gold</button>
+                            <button data-piece-style="minimal" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Minimal</button>
+                            <button data-piece-style="pop" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Bold Pop</button>
+                            <button data-piece-style="sunset" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Sunset</button>
+                            <button data-piece-style="frost" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Frost</button>
+                        </div>
+                        <p class="set-desc" style="margin-top:5px">White stays light, black stays dark in every style. Captured pieces match.</p>
+                    </div>
+                    <div>
+                        <div class="set-label">Piece size</div>
+                        <div class="pick-grid">
+                            <button data-piece-size="small" aria-pressed="false" class="size-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Small 65%</button>
+                            <button data-piece-size="medium" aria-pressed="false" class="size-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Medium 76%</button>
+                            <button data-piece-size="large" aria-pressed="true" class="size-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Large 88%</button>
+                            <button data-piece-size="xl" aria-pressed="false" class="size-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XL 97%</button>
+                            <button data-piece-size="xxl" aria-pressed="false" class="size-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XXL 106%</button>
+                        </div>
+                        <p class="set-desc" style="margin-top:5px">How much of each square the pieces fill. Style and size are remembered on this device.</p>
+                    </div>
+                </div>
+            </details>
+
+            <details class="set-cat">
+                <summary class="text-cyan-300">💡 Moves &amp; Highlights</summary>
+                <div class="set-body">
+                    <div class="set-row"><button id="toggleAllLegal" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition">Legal-move lighting: ON</button><span class="set-desc">Light up every legal move for the side to move. Turn off for a clean, classic board.</span></div>
+                    <div class="set-row"><button id="togglePieceColors" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition">Piece colors: ON</button><span class="set-desc">Each piece type gets its own color for its moves (pawn green, knight purple…).</span></div>
+                    <div class="set-row"><button id="togglePieceLines" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition">Arrows / lines: ON</button><span class="set-desc">Draw lines from the selected/hovered piece to everywhere it can go.</span></div>
+                    <div class="set-row"><button id="toggleLastMove" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Highlight last move: ON</button><span class="set-desc">Tint the squares the last move came from and landed on.</span></div>
+                </div>
+            </details>
+
+            <details class="set-cat">
+                <summary class="text-sky-300">🔊 Sound &amp; Narrator</summary>
+                <div class="set-body">
+                    <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Soft move, capture and check sounds.</span></div>
+                    <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">The coach explains moves in text.</span></div>
+                    <div class="set-row"><span class="text-xs font-semibold text-slate-200">Narrator voice</span>
+                        <span class="flex flex-wrap items-center gap-2"><select id="setNarratorVoiceSelect" title="Narrator voice" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 border border-slate-600 text-slate-100">
+                            <option value="female">Female voice</option><option value="male">Male voice</option><option value="default">Default voice</option>
+                        </select><span class="set-desc">Used when Read Aloud is on (in the Coach card).</span></span></div>
+                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Say moves out loud, like "knight to f3".</span></div>
+                </div>
+            </details>
+
+            <details class="set-cat">
+                <summary class="text-amber-300">🎓 Lessons &amp; Coach</summary>
+                <div class="set-body">
+                    <div class="set-row"><button id="toggleLearning" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Learning Mode: ON</button><span class="set-desc">Gold highlights show the lesson or book move.</span></div>
+                    <div class="set-row"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="set-desc">Watch the lesson, or move the pieces yourself.</span></div>
+                    <div class="set-row"><button id="setStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button><span class="set-desc">How long auto-play waits for the narrator.</span></div>
+                    <div class="set-row"><button id="setStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button><span class="set-desc">The opponent's book reply plays itself in lessons.</span></div>
+                </div>
+            </details>
+
+            <details class="set-cat">
+                <summary class="text-slate-300">📱 App &amp; Support</summary>
+                <div class="set-body">
+                    <div class="set-row"><button id="btnDailyNotifySettings" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🔔 Daily puzzle reminder: Off</button><span class="set-desc">A daily nudge when a new puzzle is ready.</span></div>
+                    <div class="set-row"><button id="btnReplayOnboarding" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">▶ Replay welcome tour</button><span class="set-desc">See the first-run guide again.</span></div>
+                    <div class="set-row"><button type="button" data-support-feedback class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">💬 Support &amp; Feedback</button><span class="set-desc">Report a bug, ask for help, or suggest an idea.</span></div>
+                </div>
+            </details>
         </div>
 
-        <!-- Voice Status Pill -->
+<!-- Voice Status Pill -->
         <div id="voiceStatusPill" class="hidden flex items-center justify-between gap-3 bg-rose-950/60 border border-rose-500/40 rounded-xl px-4 py-2 text-xs">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-rose-500 voice-pulse"></span>
@@ -4199,7 +4253,7 @@ const PIECE_SIZE_PRESETS = { small: 65, medium: 76, large: 88, xl: 97, xxl: 106 
 let boardSizePreset = 'large', pieceSizePreset = 'large';
 try { boardSizePreset = localStorage.getItem('luminachess_board_size') || 'large'; } catch (_) {}
 try { pieceSizePreset = localStorage.getItem('luminachess_piece_size') || 'large'; } catch (_) {}
-if (boardSizePreset === 'xxl') boardSizePreset = 'xl'; // XXL board preset removed in v1.4.22
+if (boardSizePreset === 'xxl') boardSizePreset = 'xl'; // XXL board preset removed in v1.4.21
 if (!BOARD_SIZE_PRESETS[boardSizePreset]) boardSizePreset = 'large';
 if (!PIECE_SIZE_PRESETS[pieceSizePreset]) pieceSizePreset = 'large';
 function applyBoardSize(preset) {
@@ -4812,7 +4866,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.22';
+const APP_VERSION = 'v1.4.23';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6485,7 +6539,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.4.22 -->
+<!-- Support & Feedback v1.4.23 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6529,7 +6583,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.4.22', cat='Bug';
+ var APP='LuminaChess', VER='v1.4.23', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
