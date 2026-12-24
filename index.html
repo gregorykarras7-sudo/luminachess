@@ -8,15 +8,15 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="LuminaChess — Interactive Chess Learning Studio">
     <meta property="og:description" content="Learn chess with every legal move lit in color: 55 opening lessons with a narrator, mating patterns, puzzles, and play a friend by link. Free, no sign-up.">
-    <meta property="og:url" content="https://gregorykarras7-sudo.github.io/luminachess/">
-    <meta property="og:image" content="https://gregorykarras7-sudo.github.io/luminachess/og-card.png">
+    <meta property="og:url" content="https://luminachess.pages.dev/">
+    <meta property="og:image" content="https://luminachess.pages.dev/og-card.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="LuminaChess — glowing knight over a lit chess board">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="LuminaChess — Interactive Chess Learning Studio">
     <meta name="twitter:description" content="Learn chess with every legal move lit in color: 55 opening lessons with a narrator, mating patterns, puzzles, and play a friend by link. Free, no sign-up.">
-    <meta name="twitter:image" content="https://gregorykarras7-sudo.github.io/luminachess/og-card.png">
+    <meta name="twitter:image" content="https://luminachess.pages.dev/og-card.png">
 
     <!-- Mobile Home Screen / PWA Meta Tags -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -249,7 +249,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.14 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.15 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -374,7 +374,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.14 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.15 · Dec 23</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
@@ -4647,7 +4647,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.14';
+const APP_VERSION = 'v1.4.15';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5442,8 +5442,8 @@ function onlCloseSaved(rec) {
     narrate(`Room ${rec.code} closed.`);
 }
 function onlInviteLink() {
-    if (!online) return location.href;
-    const base = location.origin + location.pathname;
+    if (!online) return 'https://luminachess.pages.dev/';
+    const base = 'https://luminachess.pages.dev/';
     const q = `room=${online.code}&t=${online.token}&s=${online.sid}`;
     return `${base}?${q}#${q}`;
 }
@@ -5774,7 +5774,7 @@ function initOnline() {
 const SHARE_DATA = {
     title: 'LuminaChess',
     text: 'Learn chess the visual way — every legal move lit up, opening lessons, mating patterns and puzzles, with a narrator that explains each move. Try LuminaChess:',
-    url: 'https://gregorykarras7-sudo.github.io/luminachess/'
+    url: 'https://luminachess.pages.dev/'
 };
 let shareToastTimer = null;
 function showShareToast(message) {
@@ -6270,7 +6270,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.4.14 -->
+<!-- Support & Feedback v1.4.15 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6314,7 +6314,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.4.14', cat='Bug';
+ var APP='LuminaChess', VER='v1.4.15', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
