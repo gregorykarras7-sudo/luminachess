@@ -320,7 +320,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.26 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.27 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -329,9 +329,6 @@
                 </button>
                 <button id="btnInstallApp" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg transition" title="Install this app to your home screen">
                     📲 Install
-                </button>
-                <button id="btnOpenPaywall" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 hover:from-amber-300 hover:to-yellow-400 shadow-lg transition">
-                    ★ Upgrade to Pro
                 </button>
                 <button type="button" id="statusBadge" title="Switch sides (White ⇄ Black)" aria-label="Switch sides (White to Black or Black to White)" class="px-4 py-1.5 rounded-full text-sm font-bold bg-slate-800 border border-slate-600 text-emerald-300 cursor-pointer hover:brightness-125 active:scale-95 transition focus:outline-none focus:ring-2 focus:ring-cyan-400">
                     <span id="statusBadgeText">⚪ White to move</span> <span aria-hidden="true">⇄</span>
@@ -449,7 +446,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.4.26</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.4.27</span>
             </div>
 
             <details class="set-cat">
@@ -768,6 +765,11 @@
         </div>
     </div>
 
+    <footer class="max-w-7xl mx-auto px-4 pb-10 pt-2 text-center">
+        <button id="btnOpenPaywall" class="px-5 py-2.5 rounded-full text-sm font-extrabold bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 hover:from-amber-300 hover:to-yellow-400 shadow-lg transition">★ Upgrade to Pro</button>
+        <p class="text-[11px] text-slate-500 mt-2">Pro is coming soon — tap to see what's included.</p>
+    </footer>
+
 <!-- Online invite / name sheet (iOS-safe: real input, no prompt()) -->
     <div id="onlineNameModal" class="hidden fixed inset-0 z-[60] flex items-start justify-center p-4 pt-16 bg-slate-950/85 backdrop-blur-sm">
         <form id="onlineNameForm" class="relative w-full max-w-md bg-gradient-to-b from-slate-900 to-slate-950 border border-cyan-500/40 rounded-3xl p-6 shadow-2xl space-y-4">
@@ -809,7 +811,7 @@
             <div class="text-center space-y-1">
                 <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40">LuminaChess Pro</span>
                 <h2 class="text-2xl font-extrabold text-white">Master Every Move</h2>
-                <p class="text-xs text-slate-400">Unlock the full interactive coaching suite</p>
+                <p class="text-xs text-slate-400">Coming soon — unlock the full interactive coaching suite</p>
             </div>
             <ul class="space-y-2 text-sm text-slate-200 bg-slate-900/60 border border-slate-800 rounded-2xl p-4">
                 <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Voice-activated hands-free chess moves</li>
@@ -5184,7 +5186,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.26';
+const APP_VERSION = 'v1.4.27';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6888,7 +6890,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.4.26 -->
+<!-- Support & Feedback v1.4.27 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6932,7 +6934,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.4.26', cat='Bug';
+ var APP='LuminaChess', VER='v1.4.27', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
