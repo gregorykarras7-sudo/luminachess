@@ -128,6 +128,46 @@
             pointer-events: none;
         }
         .board-square:hover .chess-piece { transform: scale(1.04); }
+        /* Piece style variations (v1.4.22): body[data-piece-style] drives SVG fill/stroke/glow.
+           White stays light-filled, black stays dark-filled in every style. */
+        .style-btn.active { outline: 2px solid #34d399; background: rgba(52,211,153,0.18); color: #a7f3d0; }
+        /* Neon Glow: icy white + cyan glow vs deep violet + magenta glow */
+        body[data-piece-style="neon"] .chess-piece.piece-w { filter: drop-shadow(0 0 6px rgba(0,220,255,0.95)) drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+        body[data-piece-style="neon"] .chess-piece.piece-w text { fill: #ecfeff; stroke: #0891b2; stroke-width: 2.5; }
+        body[data-piece-style="neon"] .chess-piece.piece-b { filter: drop-shadow(0 0 6px rgba(255,45,150,0.95)) drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+        body[data-piece-style="neon"] .chess-piece.piece-b text { fill: #2e1065; stroke: #ff2d96; stroke-width: 2.5; }
+        body[data-piece-style="neon"] .cap-w { color: #ecfeff; text-shadow: 0 0 7px rgba(0,220,255,0.95), 0 1px 2px #000; }
+        body[data-piece-style="neon"] .cap-b { color: #f9a8d4; text-shadow: 0 0 7px rgba(255,45,150,0.95), 0 1px 2px #000; }
+        /* Royal Gold: pale-gold gradient vs black-bronze gradient, gold trim */
+        body[data-piece-style="gold"] .chess-piece.piece-w text { fill: url(#lcGoldW); stroke: #92400e; stroke-width: 3; }
+        body[data-piece-style="gold"] .chess-piece.piece-b text { fill: url(#lcGoldB); stroke: #f59e0b; stroke-width: 3; }
+        body[data-piece-style="gold"] .cap-w { color: #fde68a; text-shadow: 0 1px 2px #92400e, 0 0 5px rgba(245,158,11,0.7); }
+        body[data-piece-style="gold"] .cap-b { color: #b45309; text-shadow: 0 0 4px rgba(245,158,11,0.9), 0 1px 1px #000; }
+        /* Minimal: flat, no shadow, thin slate outlines */
+        body[data-piece-style="minimal"] .chess-piece { filter: none; }
+        body[data-piece-style="minimal"] .chess-piece.piece-w text { fill: #f8fafc; stroke: #334155; stroke-width: 1.6; }
+        body[data-piece-style="minimal"] .chess-piece.piece-b text { fill: #1e293b; stroke: #cbd5e1; stroke-width: 1.6; }
+        body[data-piece-style="minimal"] .cap-w { color: #f1f5f9; text-shadow: 0 1px 1px #334155; }
+        body[data-piece-style="minimal"] .cap-b { color: #94a3b8; text-shadow: none; }
+        /* Bold Pop: chunky cartoon outlines, violet vs yellow trim */
+        body[data-piece-style="pop"] .chess-piece { filter: drop-shadow(0 4px 0 rgba(0,0,0,0.35)); }
+        body[data-piece-style="pop"] .chess-piece text { stroke-width: 6; stroke-linejoin: round; font-family: "Arial Black", Arial, sans-serif; font-weight: 900; }
+        body[data-piece-style="pop"] .chess-piece.piece-w text { fill: #ffffff; stroke: #7c3aed; }
+        body[data-piece-style="pop"] .chess-piece.piece-b text { fill: #111827; stroke: #facc15; }
+        body[data-piece-style="pop"] .cap-w { color: #ffffff; text-shadow: 2px 2px 0 #7c3aed; }
+        body[data-piece-style="pop"] .cap-b { color: #111827; text-shadow: 2px 2px 0 #facc15; }
+        /* Sunset: peach gradient vs deep-purple gradient, warm trim */
+        body[data-piece-style="sunset"] .chess-piece.piece-w text { fill: url(#lcSunW); stroke: #9a3412; stroke-width: 3; }
+        body[data-piece-style="sunset"] .chess-piece.piece-b text { fill: url(#lcSunB); stroke: #fb923c; stroke-width: 3; }
+        body[data-piece-style="sunset"] .cap-w { color: #fed7aa; text-shadow: 0 1px 2px #9a3412, 0 0 5px rgba(251,146,60,0.7); }
+        body[data-piece-style="sunset"] .cap-b { color: #c084fc; text-shadow: 0 0 4px rgba(251,146,60,0.8), 0 1px 1px #000; }
+        /* Frost: icy blue-white vs midnight navy, crisp cold trim */
+        body[data-piece-style="frost"] .chess-piece.piece-w { filter: drop-shadow(0 0 5px rgba(125,211,252,0.9)) drop-shadow(0 3px 4px rgba(0,0,0,0.4)); }
+        body[data-piece-style="frost"] .chess-piece.piece-w text { fill: #f0f9ff; stroke: #0369a1; stroke-width: 2.5; }
+        body[data-piece-style="frost"] .chess-piece.piece-b text { fill: #0c1a33; stroke: #7dd3fc; stroke-width: 2.5; }
+        body[data-piece-style="frost"] .cap-w { color: #e0f2fe; text-shadow: 0 0 6px rgba(125,211,252,0.9), 0 1px 2px #0369a1; }
+        body[data-piece-style="frost"] .cap-b { color: #7dd3fc; text-shadow: 0 1px 2px #0c1a33; }
+
 
         /* Legal move indicators */
         .all-legal-dot {
@@ -250,6 +290,12 @@
     </script>
 </head>
 <body class="p-3 sm:p-5">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+        <linearGradient id="lcGoldW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7d6"/><stop offset="0.55" stop-color="#fcd34d"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+        <linearGradient id="lcGoldB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57534e"/><stop offset="0.5" stop-color="#1c1917"/><stop offset="1" stop-color="#000000"/></linearGradient>
+        <linearGradient id="lcSunW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ed"/><stop offset="0.55" stop-color="#fdba74"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+        <linearGradient id="lcSunB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d28d9"/><stop offset="0.55" stop-color="#3b0764"/><stop offset="1" stop-color="#1e0533"/></linearGradient>
+    </defs></svg>
     <div class="max-w-[1440px] mx-auto space-y-4">
         <!-- Header -->
         <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-slate-700/60 rounded-2xl px-5 py-3 shadow-xl">
@@ -259,7 +305,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.4.21 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.4.22 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -381,7 +427,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.21 · Dec 24</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.22 · Dec 24</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
@@ -412,6 +458,15 @@
                     <button data-piece-size="xl" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XL 97%</button>
                     <button data-piece-size="xxl" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XXL 106%</button>
                     <span class="text-[11px] text-slate-400">How much of each square the pieces fill. Both sizes are remembered on this device.</span></div>
+                <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-200">Piece style:</span>
+                    <button data-piece-style="classic" aria-pressed="true" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Classic</button>
+                    <button data-piece-style="neon" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Neon Glow</button>
+                    <button data-piece-style="gold" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Royal Gold</button>
+                    <button data-piece-style="minimal" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Minimal</button>
+                    <button data-piece-style="pop" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Bold Pop</button>
+                    <button data-piece-style="sunset" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Sunset</button>
+                    <button data-piece-style="frost" aria-pressed="false" class="style-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Frost</button>
+                    <span class="text-[11px] text-slate-400">White stays light, black stays dark in every style. Captured pieces match.</span></div>
                 <div class="flex flex-wrap items-center gap-2"><button id="toggleCoordinates" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">Coordinates: ON</button><span class="text-[11px] text-slate-400">Show the a–h and 1–8 labels around the board edge.</span></div>
                 <div class="flex flex-wrap items-center gap-2"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="text-[11px] text-slate-400">Soft move, capture and check sounds.</span></div>
             </div>
@@ -679,7 +734,7 @@ const PIECE_COLORS = {
 function makePieceSVG(color, glyph) {
     const fill = color === 'w' ? '#ffffff' : '#0f172a';
     const stroke = color === 'w' ? '#0f172a' : '#f8fafc';
-    return `<svg class="chess-piece" viewBox="0 0 100 100" aria-hidden="true">
+    return `<svg class="chess-piece piece-${color}" viewBox="0 0 100 100" aria-hidden="true">
         <text x="50" y="76" text-anchor="middle" font-size="82" font-family="serif"
               fill="${fill}" stroke="${stroke}" stroke-width="3" paint-order="stroke">${glyph}</text>
     </svg>`;
@@ -4091,7 +4146,7 @@ const PIECE_SIZE_PRESETS = { small: 65, medium: 76, large: 88, xl: 97, xxl: 106 
 let boardSizePreset = 'large', pieceSizePreset = 'large';
 try { boardSizePreset = localStorage.getItem('luminachess_board_size') || 'large'; } catch (_) {}
 try { pieceSizePreset = localStorage.getItem('luminachess_piece_size') || 'large'; } catch (_) {}
-if (boardSizePreset === 'xxl') boardSizePreset = 'xl'; // XXL board preset removed in v1.4.21
+if (boardSizePreset === 'xxl') boardSizePreset = 'xl'; // XXL board preset removed in v1.4.22
 if (!BOARD_SIZE_PRESETS[boardSizePreset]) boardSizePreset = 'large';
 if (!PIECE_SIZE_PRESETS[pieceSizePreset]) pieceSizePreset = 'large';
 function applyBoardSize(preset) {
@@ -4118,6 +4173,21 @@ function applyPieceSize(preset) {
         b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     try { localStorage.setItem('luminachess_piece_size', preset); } catch (_) {}
+}
+
+const PIECE_STYLES = ['classic','neon','gold','minimal','pop','sunset','frost'];
+let pieceStyle = 'classic';
+try { pieceStyle = localStorage.getItem('luminachess_piece_style') || 'classic'; } catch (_) {}
+if (!PIECE_STYLES.includes(pieceStyle)) pieceStyle = 'classic';
+function applyPieceStyle(style) {
+    if (!PIECE_STYLES.includes(style)) style = 'classic';
+    pieceStyle = style;
+    document.body.dataset.pieceStyle = style;
+    document.querySelectorAll('button[data-piece-style]').forEach(b => {
+        const on = b.dataset.pieceStyle === style;
+        b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    try { localStorage.setItem('luminachess_piece_style', style); } catch (_) {}
 }
 function applyBoardTheme(theme) {
     boardTheme = theme;
@@ -4218,7 +4288,7 @@ function renderCaptured() {
         const score = ahead > 0 ? ` <span class="text-xs font-bold text-emerald-300">+${ahead % 1 ? ahead.toFixed(1) : ahead}</span>` : '';
         const label = online ? `${onlPlayerName(color)} (${color === 'w' ? 'White' : 'Black'})` : (color === 'w' ? 'White' : 'Black');
         return `<span class="text-xs font-bold ${color === 'w' ? 'text-slate-200' : 'text-slate-400'}">${label}</span>` +
-            `<span class="${color === 'w' ? 'text-slate-100' : 'text-slate-400'}">${glyphs || ''}${score}</span>`;
+            `<span class="cap-glyphs cap-${color} ${color === 'w' ? 'text-slate-100' : 'text-slate-400'}">${glyphs || ''}${score}</span>`;
     };
     top.innerHTML = row(flipped ? 'w' : 'b');
     bottom.innerHTML = row(flipped ? 'b' : 'w');
@@ -4689,7 +4759,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.21';
+const APP_VERSION = 'v1.4.22';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6227,8 +6297,11 @@ function init() {
         btn.addEventListener('click', () => applyBoardSize(btn.dataset.boardSize)));
     document.querySelectorAll('[data-piece-size]').forEach(btn =>
         btn.addEventListener('click', () => applyPieceSize(btn.dataset.pieceSize)));
+    document.querySelectorAll('button[data-piece-style]').forEach(btn =>
+        btn.addEventListener('click', () => applyPieceStyle(btn.dataset.pieceStyle)));
     applyBoardSize(boardSizePreset);
     applyPieceSize(pieceSizePreset);
+    applyPieceStyle(pieceStyle);
     renderSoundToggle();
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
         soundsOn = !soundsOn;
@@ -6324,7 +6397,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.4.21 -->
+<!-- Support & Feedback v1.4.22 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6368,7 +6441,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.4.21', cat='Bug';
+ var APP='LuminaChess', VER='v1.4.22', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
