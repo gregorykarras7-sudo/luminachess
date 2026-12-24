@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Chess Pilot v2 — Interactive Chess Learning Studio</title>
+    <meta name="description" content="Learn chess with every legal move lit in color: 55 opening lessons with a narrator, mating patterns, puzzles, and play a friend by link. Free, no sign-up." />
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Chess Pilot v2 — Interactive Chess Learning Studio">
+    <meta property="og:description" content="Learn chess with every legal move lit in color: 55 opening lessons with a narrator, mating patterns, puzzles, and play a friend by link. Free, no sign-up.">
+    <meta property="og:url" content="https://gregorykarras7-sudo.github.io/luminachess/chess-pilot-v2.html">
+    <meta property="og:image" content="https://gregorykarras7-sudo.github.io/luminachess/og-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Chess Pilot v2 — glowing knight over a lit chess board">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Chess Pilot v2 — Interactive Chess Learning Studio">
+    <meta name="twitter:description" content="Learn chess with every legal move lit in color: 55 opening lessons with a narrator, mating patterns, puzzles, and play a friend by link. Free, no sign-up.">
+    <meta name="twitter:image" content="https://gregorykarras7-sudo.github.io/luminachess/og-card.png">
 
     <!-- Mobile Home Screen / PWA Meta Tags -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -236,7 +249,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.4.12 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.4.13 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -358,7 +371,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.12 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.13 · Dec 23</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
@@ -4580,7 +4593,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.12';
+const APP_VERSION = 'v1.4.13';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
