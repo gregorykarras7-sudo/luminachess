@@ -43,12 +43,9 @@
         :root { --board-max: min(720px, 100%); --piece-size: 88%; --piece-scale: 1; }
         .board-col { width: min(100%, var(--board-max)); margin-inline: auto; }
         @media (min-width: 1024px) {
-            body[data-board-preset="xl"] .main-grid,
-            body[data-board-preset="xxl"] .main-grid { grid-template-columns: minmax(0, 1fr); }
-            body[data-board-preset="xl"] .board-col, body[data-board-preset="xl"] .side-col,
-            body[data-board-preset="xxl"] .board-col, body[data-board-preset="xxl"] .side-col { grid-column: auto; }
-            body[data-board-preset="xl"] .side-col,
-            body[data-board-preset="xxl"] .side-col { width: min(100%, var(--board-max)); margin-inline: auto; }
+            body[data-board-preset="xl"] .main-grid { grid-template-columns: minmax(0, 1fr); }
+            body[data-board-preset="xl"] .board-col, body[data-board-preset="xl"] .side-col { grid-column: auto; }
+            body[data-board-preset="xl"] .side-col { width: min(100%, var(--board-max)); margin-inline: auto; }
         }
         .board-wrap {
             position: relative;
@@ -262,7 +259,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.20 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.21 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -387,7 +384,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.20 · Dec 24</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.21 · Dec 24</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
@@ -410,8 +407,7 @@
                     <button data-board-size="medium" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Medium</button>
                     <button data-board-size="large" aria-pressed="true" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Large</button>
                     <button data-board-size="xl" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XL</button>
-                    <button data-board-size="xxl" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XXL</button>
-                    <span class="text-[11px] text-slate-400">XL and XXL go bigger than the old maximum; on a phone they use the full screen width.</span></div>
+                    <span class="text-[11px] text-slate-400">XL goes bigger than the old maximum; on a phone it uses the full screen width.</span></div>
                 <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-200">Piece size:</span>
                     <button data-piece-size="small" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Small 65%</button>
                     <button data-piece-size="medium" aria-pressed="false" class="size-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Medium 76%</button>
@@ -4143,14 +4139,16 @@ function populatePuzzleLists() {
 let boardTheme = 'classic';
 try { boardTheme = localStorage.getItem('luminachess_theme') || 'classic'; } catch (_) {}
 if (!['classic','wood','ocean','midnight','contrast'].includes(boardTheme)) boardTheme = 'classic';
-const BOARD_SIZE_PRESETS = { small: 'min(440px, 82vw)', medium: 'min(580px, 90vw)', large: 'min(720px, 100%)', xl: 'min(880px, 100%)', xxl: 'min(1040px, 100%)' };
+const BOARD_SIZE_PRESETS = { small: 'min(440px, 82vw)', medium: 'min(580px, 90vw)', large: 'min(720px, 100%)', xl: 'min(880px, 100%)' };
 const PIECE_SIZE_PRESETS = { small: 65, medium: 76, large: 88, xl: 97, xxl: 106 };
 let boardSizePreset = 'large', pieceSizePreset = 'large';
 try { boardSizePreset = localStorage.getItem('luminachess_board_size') || 'large'; } catch (_) {}
 try { pieceSizePreset = localStorage.getItem('luminachess_piece_size') || 'large'; } catch (_) {}
+if (boardSizePreset === 'xxl') boardSizePreset = 'xl'; // XXL board preset removed in v1.4.21
 if (!BOARD_SIZE_PRESETS[boardSizePreset]) boardSizePreset = 'large';
 if (!PIECE_SIZE_PRESETS[pieceSizePreset]) pieceSizePreset = 'large';
 function applyBoardSize(preset) {
+    if (preset === 'xxl') preset = 'xl';
     if (!BOARD_SIZE_PRESETS[preset]) preset = 'large';
     boardSizePreset = preset;
     document.documentElement.style.setProperty('--board-max', BOARD_SIZE_PRESETS[preset]);
@@ -4744,7 +4742,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.20';
+const APP_VERSION = 'v1.4.21';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6414,7 +6412,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.4.20 -->
+<!-- Support & Feedback v1.4.21 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6458,7 +6456,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.4.20', cat='Bug';
+ var APP='LuminaChess', VER='v1.4.21', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
