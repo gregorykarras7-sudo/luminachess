@@ -249,7 +249,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.17 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.18 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -374,7 +374,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.17 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.18 · Dec 23</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
@@ -1443,6 +1443,7 @@ function setLessonHandsOn(on) {
         renderAll();
         if (hadChoice) { maybeTriggerAI(); maybeAutoStudyReply(); }
     }
+    persistResumeState();
     renderStudyCoach();
 }
 function retryHandsOnMove() {
@@ -4307,50 +4308,65 @@ function maybeShowOnboarding() {
 
 // ==================== CONTINUE WHERE YOU LEFT OFF ====================
 const RESUME_KEY = 'luminachess_resume';
-let resumeOfferPending = false;
 let savedResume = null;
+let resumeRestoring = false; // suppress persist while replaying a restore
+// The local/AI game (or lesson) the player is IN is persisted on every
+// render/move, and auto-restored on refresh — no banner, no home screen.
+// Explicit New Game / Reset / leaving an online room clears the record,
+// so a fresh visit with no active game lands home as before. Records
+// saved before the active flag existed count as active (presence = in
+// a game; clearing removes the record outright).
 function persistResumeState() {
-    if (online || resumeOfferPending || modeState !== 'game') return;
-    if (!moveHistoryUCI.length && !activeStudy) return;
+    if (online || resumeRestoring || modeState !== 'game') return;
+    if (!moveHistoryUCI.length && !activeStudy && gameMode === 'human') return;
     try {
         localStorage.setItem(RESUME_KEY, JSON.stringify({
+            active: true,
             moves: moveHistoryUCI.slice(),
             activeStudyId: activeStudy ? activeStudy.id : null,
-            studySide, flipped, gameMode, savedAt: Date.now()
+            studySide, flipped, gameMode, learningMode, studyAutoReply,
+            lessonHandsOn, viewIndex, savedAt: Date.now()
         }));
     } catch (_) {}
 }
 function clearResumeState() {
     try { localStorage.removeItem(RESUME_KEY); } catch (_) {}
-    resumeOfferPending = false; savedResume = null;
+    savedResume = null;
     const banner = document.getElementById('resumeBanner');
     if (banner) banner.classList.add('hidden');
 }
-function offerResume() {
-    try { savedResume = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null'); } catch (_) {}
-    if (!savedResume || !savedResume.moves || !savedResume.moves.length) return;
-    resumeOfferPending = true;
-    const study = OPENINGS.concat(MATES).find(s => s.id === savedResume.activeStudyId);
-    const text = document.getElementById('resumeText');
-    if (text) text.textContent = study
-        ? `Welcome back — resume your ${study.name} lesson (${savedResume.moves.length} moves in)?`
-        : `Welcome back — resume your game (${savedResume.moves.length} moves in)?`;
-    const banner = document.getElementById('resumeBanner');
-    if (banner) banner.classList.remove('hidden');
+// Refresh-in-game: straight back into the active local/AI game or
+// lesson. Online auto-resume runs first and wins (see init); a daily
+// puzzle deep link (modeState 'puzzle') is left alone.
+function autoRestoreResume() {
+    if (online || modeState !== 'game') return false;
+    try { savedResume = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null'); } catch (_) { savedResume = null; }
+    const data = savedResume;
+    if (!data || data.active === false || !Array.isArray(data.moves)) return false;
+    if (!data.moves.length && !data.activeStudyId &&
+        (!data.gameMode || data.gameMode === 'human')) return false;
+    return resumeSavedGame();
 }
 function resumeSavedGame() {
-    if (!savedResume) return;
+    if (!savedResume) return false;
     const data = savedResume;
-    resumeOfferPending = false;
     const banner = document.getElementById('resumeBanner');
     if (banner) banner.classList.add('hidden');
     flipped = !!data.flipped;
-    gameMode = data.gameMode || 'human';
+    gameMode = ['human', 'ai-easy', 'ai-med'].includes(data.gameMode) ? data.gameMode : 'human';
     const modeSelect = document.getElementById('gameModeSelect');
     if (modeSelect) modeSelect.value = gameMode;
     activeStudy = OPENINGS.concat(MATES).find(s => s.id === data.activeStudyId) || null;
-    studySide = data.studySide || (flipped ? 'b' : 'w');
+    studySide = (data.studySide === 'b' || data.studySide === 'w') ? data.studySide : (flipped ? 'b' : 'w');
+    if (typeof data.learningMode === 'boolean') learningMode = data.learningMode;
+    if (typeof data.studyAutoReply === 'boolean') studyAutoReply = data.studyAutoReply;
+    if (typeof data.lessonHandsOn === 'boolean') {
+        lessonHandsOn = data.lessonHandsOn;
+        try { localStorage.setItem('luminachess_hands_on', lessonHandsOn ? 'true' : 'false'); } catch (_) {}
+        updateLessonModeButton();
+    }
     studyTakeawayKey = '';
+    resumeRestoring = true; // don't overwrite the record mid-replay
     resetGame(true);
     // Replay silently to the saved position.
     for (const uci of data.moves) {
@@ -4362,14 +4378,29 @@ function resumeSavedGame() {
         moveHistoryUCI.push(uci);
         stateSnapshots.push(cloneState(state));
     }
-    viewIndex = moveHistoryUCI.length;
+    resumeRestoring = false;
+    if (data.moves.length && !moveHistoryUCI.length && !activeStudy) {
+        // Corrupt record: land home, don't loop on it. Clear AFTER the
+        // render, or renderAll would re-persist a move-0 bot game.
+        gameMode = 'human';
+        if (modeSelect) modeSelect.value = gameMode;
+        renderAll();
+        clearResumeState();
+        return false;
+    }
+    viewIndex = Math.max(0, Math.min(moveHistoryUCI.length,
+        typeof data.viewIndex === 'number' ? data.viewIndex : moveHistoryUCI.length));
+    state = cloneState(stateSnapshots[viewIndex]);
     selectedSq = null;
-    renderAll();
+    updateToggleButtons();
+    renderAll(); // re-persists the active record
     narrate(activeStudy
         ? `Welcome back to ${activeStudy.name}. Pick up right where you left off.`
         : 'Welcome back. Your game is right where you left it.');
+    maybeTriggerAI(); // refreshed before the bot replied: it still moves
     maybeAutoStudyReply();
     if (lessonHandsOn) scheduleHandsOnPrompt();
+    return true;
 }
 
 // ==================== ENDGAME TRAINER ====================
@@ -4655,7 +4686,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.17';
+const APP_VERSION = 'v1.4.18';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -4762,9 +4793,12 @@ function onlRecord() {
 }
 function onlSetActive(sid) { try { localStorage.setItem(ONLINE_ACTIVE_KEY, sid || ''); } catch (_) {} }
 function onlClearActive(sid) {
+    // 'none' sentinel (not removal): an explicit Leave/close must also
+    // block the 20-minute legacy fallback below, or refreshing right
+    // after leaving would rejoin the room just left.
     try {
         if (!sid || localStorage.getItem(ONLINE_ACTIVE_KEY) === sid)
-            localStorage.removeItem(ONLINE_ACTIVE_KEY);
+            localStorage.setItem(ONLINE_ACTIVE_KEY, 'none');
     } catch (_) {}
 }
 function onlPersist() {
@@ -5371,7 +5405,6 @@ function onlEnterRoom() {
     learningMode = !!(online && online.bookHint);
     updateToggleButtons();
     const banner = onlEl('resumeBanner'); if (banner) banner.classList.add('hidden');
-    resumeOfferPending = false;
     flipped = online.myColor === 'b';
     setOnlinePanelExpanded(true); // in a room (create/join/resume): panel open
     onlPersist(); onlRenderPanel(); renderAll();
@@ -5438,7 +5471,7 @@ function onlLeaveRoom(silent) {
     if (!online) return;
     const leavingSid = online.sid;
     onlPersist();
-    if (!silent) onlClearActive(leavingSid); // explicit Leave: next load lands home
+    if (!silent) { onlClearActive(leavingSid); clearResumeState(); } // explicit Leave: next load lands home
     onlDisconnect(false);
     online = null;
     gameMode = 'human';
@@ -5451,6 +5484,7 @@ function onlCloseSaved(rec) {
     if (online && online.sid === rec.sid) {
         onlDisconnect(true);
         online = null; gameMode = 'human';
+        clearResumeState();
     } else {
         // Best-effort retained clear via a temporary connection is skipped;
         // the record is gone locally and the room expires on the relays.
@@ -5792,13 +5826,16 @@ function initOnline() {
         let activeSid = '';
         try { activeSid = localStorage.getItem(ONLINE_ACTIVE_KEY) || ''; } catch (_) {}
         const games = onlLoadGames();
-        let rec = activeSid ? games.find(g => g.sid === activeSid) : null;
-        if (activeSid && !rec) {
+        let rec = (activeSid && activeSid !== 'none') ? games.find(g => g.sid === activeSid) : null;
+        if (activeSid && activeSid !== 'none' && !rec) {
             onlClearActive(activeSid);
             narrate('That room expired — start or join a new game below.');
         }
+        let localSavedAt = 0;
+        try { localSavedAt = (JSON.parse(localStorage.getItem(RESUME_KEY) || 'null') || {}).savedAt || 0; } catch (_) {}
         if (!rec && !activeSid && games.length &&
-            Date.now() - (games[0].updatedAt || 0) < 20 * 60 * 1000) rec = games[0];
+            Date.now() - (games[0].updatedAt || 0) < 20 * 60 * 1000 &&
+            localSavedAt <= (games[0].updatedAt || 0)) rec = games[0];
         if (rec) { onlResume(rec); autoResumed = true; }
     }
     onlRenderPanel();
@@ -6070,6 +6107,8 @@ function init() {
     document.getElementById('gameModeSelect').addEventListener('change', e => {
         if (online) { e.target.value = 'human'; narrate('Online game in progress — leave the room to change modes.'); return; }
         gameMode = e.target.value;
+        if (gameMode === 'human' && !moveHistoryUCI.length && !activeStudy) clearResumeState();
+        else persistResumeState();
         clearHandsOnPrompt();
         maybeTriggerAI();
         maybeAutoStudyReply();
@@ -6093,6 +6132,7 @@ function init() {
         studyAutoReply = !studyAutoReply;
         if (!studyAutoReply) cancelStudyAutoReply(); // you move both colors
         else clearHandsOnPrompt();
+        persistResumeState();
         renderStudyCoach();
         maybeAutoStudyReply();
         if (lessonHandsOn) presentHandsOnPrompt();
@@ -6270,8 +6310,9 @@ function init() {
     updateLessonModeButton();
     renderAll();
     renderPuzzleTab();
-    const autoResumedOnline = initOnline();
-    if (!onlinePendingInvite && !autoResumedOnline) { offerResume(); maybeShowOnboarding(); }
+    const autoResumedOnline = initOnline(); // online wins over local
+    if (!onlinePendingInvite && !autoResumedOnline && !autoRestoreResume())
+        maybeShowOnboarding();
 }
 
 if (document.readyState === 'loading') {
@@ -6309,7 +6350,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.4.17 -->
+<!-- Support & Feedback v1.4.18 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6353,7 +6394,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.4.17', cat='Bug';
+ var APP='LuminaChess', VER='v1.4.18', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
