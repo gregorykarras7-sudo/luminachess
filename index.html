@@ -320,7 +320,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.6.9 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.7.0 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -446,7 +446,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.6.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.7.0</span>
             </div>
 
             <details class="set-cat">
@@ -539,6 +539,7 @@
                 <summary class="text-sky-300">🔊 Sound &amp; Voice</summary>
                 <div class="set-body">
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
+                    <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music</button><span class="set-desc">Background music — tap to cycle tracks / Off. Ducks under the narrator.</span></div>
                     <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">Coach explains moves in text.</span></div>
                     <div class="set-row"><span class="text-xs font-semibold text-slate-200">Narrator voice</span>
                         <span class="flex flex-wrap items-center gap-2"><select id="setNarratorVoiceSelect" title="Narrator voice" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 border border-slate-600 text-slate-100">
@@ -5157,7 +5158,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.6.9';
+const APP_VERSION = 'v1.7.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6835,7 +6836,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.6.9 -->
+<!-- Support & Feedback v1.7.0 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6879,7 +6880,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.6.9', cat='Bug';
+ var APP='LuminaChess', VER='v1.7.0', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -6942,5 +6943,117 @@ if ('serviceWorker' in navigator) {
 </script>
 <script>window.goatcounter={path:'/luminachess/'};</script>
 <script data-goatcounter="https://cribclash.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+
+<!-- PopMash background music: generative WebAudio, no files. Tap 🎵 to cycle tracks / Off. Starts only after a user tap; choice saved. -->
+<script>
+(function(){
+'use strict';
+var CFG={"key": "luminachess_music_track_v1", "defaultIdx": 0, "tracks": [{"name": "Classical Piano", "icon": "🎹", "type": "piano", "interval": 500, "chords": [[220.0, 261.63, 329.63, 440.0], [174.61, 220.0, 261.63, 349.23], [196.0, 246.94, 293.66, 392.0], [164.81, 207.65, 246.94, 329.63]]}, {"name": "Study Ambient", "icon": "🌙", "type": "ambient", "interval": 520, "chords": [[220.0, 261.63, 329.63, 493.88], [174.61, 220.0, 261.63, 392.0], [196.0, 246.94, 293.66, 440.0], [164.81, 196.0, 246.94, 369.99]]}, {"name": "Night Jazz", "icon": "🎷", "type": "jazz", "interval": 540, "chords": [[146.83, 220.0, 261.63, 329.63], [196.0, 246.94, 329.63, 349.23], [130.81, 196.0, 246.94, 293.66], [110.0, 207.65, 261.63, 329.63]]}]};
+var tracks=CFG.tracks, key=CFG.key;
+var idx=CFG.defaultIdx;
+try{var saved=localStorage.getItem(key);
+  if(saved==='off')idx=-1;
+  else if(saved){for(var i=0;i<tracks.length;i++)if(tracks[i].name===saved)idx=i;}
+}catch(e){}
+var ctx=null,master=null,timer=null,step=0,started=false;
+function label(){return idx<0?'\u2715 \uD83D\uDD07 Music: OFF':'\u2713 '+tracks[idx].icon+' Music: '+tracks[idx].name;}
+function paint(){
+  document.querySelectorAll('[data-music-btn]').forEach(function(b){
+    var t=label(); if(b.textContent!==t)b.textContent=t;
+    b.setAttribute('aria-pressed',idx<0?'false':'true');
+    b.title='Background music: '+(idx<0?'Off':tracks[idx].name)+' — tap to cycle tracks / Off';
+    b.setAttribute('aria-label',b.title);
+    if(!b.dataset.musicBound){b.dataset.musicBound='1';b.addEventListener('click',function(){cycle();});}
+  });
+}
+function save(){try{localStorage.setItem(key,idx<0?'off':tracks[idx].name);}catch(e){}}
+function ensure(){
+  if(ctx)return true;
+  var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return false;
+  try{ctx=new AC();}catch(e){return false;}
+  master=ctx.createGain(); master.gain.value=0.4; master.connect(ctx.destination);
+  return true;
+}
+function note(freq,t,dur,vol,type){
+  if(!ctx||!master)return;
+  var o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),g2=ctx.createGain(),f=ctx.createBiquadFilter();
+  o.type=type||'sine'; o.frequency.value=freq;
+  o2.type='sine'; o2.frequency.value=freq*2; g2.gain.value=0.22;
+  f.type='lowpass'; f.frequency.value=Math.min(3200,freq*6+600);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(master);
+  o.start(t); o2.start(t); o.stop(t+dur+0.05); o2.stop(t+dur+0.05);
+}
+function brush(t,vol){
+  if(!ctx||!ctx.createBuffer)return;
+  var len=Math.floor(ctx.sampleRate*0.16),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=ctx.createBufferSource(); src.buffer=buf;
+  var f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=5200; f.Q.value=0.7;
+  var g=ctx.createGain(); g.gain.value=vol;
+  src.connect(f); f.connect(g); g.connect(master); src.start(t);
+}
+var MEL=[0,-1,2,-1,3,-1,2,1,0,-1,2,-1,1,-1,-1,-1];
+var ARP=[0,1,2,3,2,1,2,3,0,1,2,3,2,3,2,1];
+function tick(){
+  if(idx<0||!ctx||document.hidden)return;
+  // Duck under any spoken narration so voice stays clear.
+  try{var duck=(window.speechSynthesis&&speechSynthesis.speaking)?0.1:0.4;
+      master.gain.setTargetAtTime(duck,ctx.currentTime,0.25);}catch(e){}
+  var tr=tracks[idx],bar=Math.floor(step/16)%tr.chords.length,pos=step%16;
+  var chord=tr.chords[bar],t=ctx.currentTime+0.05;
+  if(tr.type==='piano'){
+    if(pos===0){note(chord[0]/2,t,3.6,0.15);chord.forEach(function(fr,i){note(fr,t+i*0.04,3.4,0.042);});}
+    var m=MEL[pos]; if(m>=0)note(chord[m]*2,t,1.6,0.065);
+    if(pos===8)note(chord[1],t,2.2,0.045);
+  }else if(tr.type==='pluck'){
+    if(pos===0||pos===8)note(chord[0]/2,t,2.4,0.14,'triangle');
+    if(pos===4||pos===12)note(chord[2]/2,t,1.8,0.075,'triangle');
+    note(chord[ARP[pos]],t,1.1,0.06,'triangle');
+    if(pos===14)note(chord[3]*2,t,1.4,0.032,'triangle');
+  }else if(tr.type==='jazz'){
+    if(pos%4===0)note(chord[[0,2,1,3][pos/4]]/2,t,1.5,0.13);
+    if(pos===0||pos===10)chord.slice(1).forEach(function(fr,i){note(fr,t+i*0.03,2.0,0.038);});
+    if(pos===0)note(chord[3]*2,t,2.4,0.032);
+    if(pos%4===2)brush(t,0.016);
+  }else if(tr.type==='ambient'){
+    if(pos===0)chord.forEach(function(fr,i){note(fr,t+i*0.12,7.5,0.045);});
+    if(pos===8)note(chord[0]/2,t,4.5,0.09);
+    if(pos===12)note(chord[3]*2,t,3.0,0.026);
+  }else{ /* pop */
+    if(pos%4===0)note(chord[0]/2*(pos===8?2:1),t,0.9,0.13,'triangle');
+    if(pos===4||pos===12)chord.forEach(function(fr){note(fr,t,0.7,0.035,'triangle');});
+    if(pos%2===0)note(chord[ARP[pos]]*2,t,0.55,0.038,'triangle');
+  }
+  step++;
+}
+function start(){
+  if(idx<0||started)return;
+  if(!ensure())return;
+  if(ctx.resume)ctx.resume();
+  started=true; tick();
+  clearInterval(timer); timer=setInterval(tick,tracks[idx].interval);
+}
+function stop(){started=false;clearInterval(timer);timer=null;}
+function cycle(){
+  idx=(idx+2)%(tracks.length+1)-1; /* track1..trackN -> off -> track1 */
+  save(); stop(); step=0; paint();
+  if(idx>=0)start();
+}
+document.addEventListener('pointerdown',function(){if(idx>=0)start();});
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){clearInterval(timer);timer=null;}
+  else if(idx>=0&&started&&!timer){tick();timer=setInterval(tick,tracks[idx].interval);}
+});
+if(window.MutationObserver){
+  new MutationObserver(function(){paint();}).observe(document.documentElement,{childList:true,subtree:true});
+}
+window.PopMashMusic={cycle:cycle,label:label,isOn:function(){return idx>=0;}};
+paint();
+})();
+</script>
+
 </body>
 </html>
