@@ -320,7 +320,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.25 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.26 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -361,8 +361,12 @@
         <div class="flex flex-wrap items-center gap-2 bg-slate-900/75 border border-slate-700/60 rounded-2xl px-4 py-2.5">
             <select id="gameModeSelect" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-100" title="Who you play against">
                 <option value="human">Mode: Pass &amp; Play</option>
-                <option value="ai-easy">Mode: vs AI (Easy)</option>
-                <option value="ai-med">Mode: vs AI (Medium)</option>
+                <option value="ai-400">Mode: vs Bot · First Steps (~400 Elo)</option>
+                <option value="ai-700">Mode: vs Bot · Casual (~700 Elo)</option>
+                <option value="ai-1000">Mode: vs Bot · Improver (~1000 Elo)</option>
+                <option value="ai-1300">Mode: vs Bot · Club (~1300 Elo)</option>
+                <option value="ai-1600">Mode: vs Bot · Strong Club (~1600 Elo)</option>
+                <option value="ai-1900">Mode: vs Bot · Expert (~1900 Elo)</option>
             </select>
             <div class="ml-auto flex items-center gap-2">
                 <button id="btnSettings" class="relative px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="Legal-move lighting, arrows/lines, board themes & more live here" aria-label="Settings — legal-move lighting, arrows and lines, board themes">⚙️ Settings<span id="settingsBadge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-px rounded-full text-[9px] font-extrabold bg-amber-400 text-slate-950 shadow">NEW</span></button>
@@ -445,7 +449,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.4.25</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.4.26</span>
             </div>
 
             <details class="set-cat">
@@ -501,6 +505,25 @@
                             <button data-piece-size="xxl" aria-pressed="false" class="size-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">XXL 106%</button>
                         </div>
                         <p class="set-desc" style="margin-top:5px">How much of each square pieces fill.</p>
+                    </div>
+                </div>
+            </details>
+
+
+            <details class="set-cat">
+                <summary class="text-rose-300">🤖 Bot strength</summary>
+                <div class="set-body">
+                    <div>
+                        <div class="set-label">Bot Elo tier</div>
+                        <div class="pick-grid">
+                            <button data-bot-elo="400" aria-pressed="false" class="bot-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">First Steps<br><span class="text-[10px] text-slate-400">~400 Elo</span></button>
+                            <button data-bot-elo="700" aria-pressed="false" class="bot-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Casual<br><span class="text-[10px] text-slate-400">~700 Elo</span></button>
+                            <button data-bot-elo="1000" aria-pressed="false" class="bot-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Improver<br><span class="text-[10px] text-slate-400">~1000 Elo</span></button>
+                            <button data-bot-elo="1300" aria-pressed="false" class="bot-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Club<br><span class="text-[10px] text-slate-400">~1300 Elo</span></button>
+                            <button data-bot-elo="1600" aria-pressed="false" class="bot-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Strong Club<br><span class="text-[10px] text-slate-400">~1600 Elo</span></button>
+                            <button data-bot-elo="1900" aria-pressed="false" class="bot-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Expert<br><span class="text-[10px] text-slate-400">~1900 Elo</span></button>
+                        </div>
+                        <p class="set-desc" style="margin-top:5px">Approximate Elo. Lower bots blunder more; higher bots search deeper and play cleaner. Picking one starts playing that bot.</p>
                     </div>
                 </div>
             </details>
@@ -2110,6 +2133,66 @@ function negamax(s, depth, alpha, beta) {
     }
     return best;
 }
+
+// ==================== BOT ELO TIERS ====================
+// Approximate Elo tiers. Strength scales three ways: search depth,
+// blunder probability (a fully random legal move), and score noise
+// (centipawns of randomness added when ranking moves). Low tiers
+// visibly hang pieces; high tiers search cleanly with no blunders.
+const BOT_TIERS = [
+    { elo: 400,  name: 'First Steps', depth: 1, blunder: 0.35, noise: 300 },
+    { elo: 700,  name: 'Casual',      depth: 1, blunder: 0.18, noise: 180 },
+    { elo: 1000, name: 'Improver',    depth: 2, blunder: 0.08, noise: 90 },
+    { elo: 1300, name: 'Club',        depth: 2, blunder: 0.03, noise: 40 },
+    { elo: 1600, name: 'Strong Club', depth: 3, blunder: 0.01, noise: 15 },
+    { elo: 1900, name: 'Expert',      depth: 3, blunder: 0,    noise: 0 }
+];
+const BOT_ELO_KEY = 'luminachess_bot_elo';
+function normalizeBotDifficulty(v) {
+    if (v === 'ai-easy') return 'ai-700';   // legacy Easy
+    if (v === 'ai-med') return 'ai-1000';   // legacy Medium
+    return BOT_TIERS.some(t => 'ai-' + t.elo === v) ? v : 'ai-700';
+}
+function botTier(difficulty) {
+    const d = normalizeBotDifficulty(difficulty);
+    return BOT_TIERS.find(t => 'ai-' + t.elo === d) || BOT_TIERS[1];
+}
+function botTierLabel(difficulty) {
+    const t = botTier(difficulty);
+    return `${t.name} (~${t.elo} Elo)`;
+}
+function savedBotDifficulty() {
+    try { return normalizeBotDifficulty('ai-' + localStorage.getItem(BOT_ELO_KEY)); }
+    catch (_) { return 'ai-700'; }
+}
+function persistBotDifficulty(difficulty) {
+    try { localStorage.setItem(BOT_ELO_KEY, String(botTier(difficulty).elo)); } catch (_) {}
+    updateBotTierButtons();
+}
+function updateBotTierButtons() {
+    const active = (gameMode && gameMode.startsWith('ai-'))
+        ? normalizeBotDifficulty(gameMode) : savedBotDifficulty();
+    document.querySelectorAll('[data-bot-elo]').forEach(btn => {
+        const on = 'ai-' + btn.dataset.botElo === active;
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.style.outline = on ? '2px solid #34d399' : '';
+        btn.style.outlineOffset = on ? '1px' : '';
+    });
+}
+function chooseBotMove(s, legal, difficulty) {
+    const tier = botTier(difficulty);
+    if (!legal.length) return null;
+    if (Math.random() < tier.blunder)
+        return legal[Math.floor(Math.random() * legal.length)];
+    let best = null, bestScore = -Infinity;
+    for (const m of orderMovesForSearch(s, legal)) {
+        let score = -negamax(applyMoveRaw(s, m), tier.depth - 1, -Infinity, Infinity);
+        if (tier.noise) score += (Math.random() * 2 - 1) * tier.noise;
+        if (score > bestScore) { bestScore = score; best = m; }
+    }
+    return best;
+}
+
 // Best move from the actual position; a move that transposes back into a
 // library line gets a bonus so the lesson rejoins the book when it can.
 function findSuggestedMove(s) {
@@ -2286,7 +2369,7 @@ function maybeScheduleLessonContinuation() {
         studyId: activeStudy.id, studyName: activeStudy.name,
         lessonLength: activeStudy.moves.length,
         playerColor: studySide, aiColor: studySide === 'w' ? 'b' : 'w',
-        difficulty: (gameMode === 'ai-easy' || gameMode === 'ai-med') ? gameMode : 'ai-easy',
+        difficulty: gameMode.startsWith('ai-') ? normalizeBotDifficulty(gameMode) : savedBotDifficulty(),
         phase: final ? 'complete' : 'waiting'
     };
     guidanceCache = null;
@@ -2320,7 +2403,7 @@ function activateLessonContinuation(manual, silent) {
     if (modeSelect) modeSelect.value = gameMode;
     guidanceCache = null;
     clearHandsOnPrompt();
-    const diffLabel = cont.difficulty === 'ai-med' ? 'Medium' : 'Easy';
+    const diffLabel = botTierLabel(cont.difficulty);
     if (!silent) narrate(state.turn === cont.playerColor
         ? `Lesson done — your move, keep playing! You are ${cont.playerColor === 'w' ? 'White' : 'Black'} against the AI (${diffLabel}) from here.`
         : `Lesson done — keep playing! The AI (${diffLabel}) moves ${cont.aiColor === 'w' ? 'White' : 'Black'} from here, then it's your turn.`);
@@ -2593,7 +2676,7 @@ function renderStudyCoach() {
         undoBtn.classList.add('hidden');
         setLessonEndButtons(true, false, true);
     } else if (lessonContinuation && lessonContinuation.phase === 'playing') {
-        const diffLabel = lessonContinuation.difficulty === 'ai-med' ? 'Medium' : 'Easy';
+        const diffLabel = botTierLabel(lessonContinuation.difficulty);
         badge.textContent = 'Keep playing!';
         desc.textContent = state.turn === lessonContinuation.playerColor
             ? `Lesson done — your move, keep playing vs AI (${diffLabel}) from the lesson position. Guidance stays on.`
@@ -2841,17 +2924,7 @@ function maybeTriggerAI() {
         // The AI plays at its real strength — Easy may leave the book.
         // Lesson guidance (highlight + narrator) keeps going from the
         // actual position either way; it never blanks out.
-        let chosen = curLegal[Math.floor(Math.random() * curLegal.length)];
-        if (difficulty === 'ai-med') {
-            const val = { P:1, N:3, B:3, R:5, Q:9, K:0 };
-            let best = -999;
-            curLegal.forEach(m => {
-                const cap = state.board[m.tr][m.tc];
-                let score = (cap ? val[cap[1]] * 10 : 0) + Math.random() * 0.5;
-                if (isInCheck(applyMoveRaw(state, m).board, aiColor === 'w' ? 'b' : 'w')) score += 2;
-                if (score > best) { best = score; chosen = m; }
-            });
-        }
+        const chosen = chooseBotMove(state, curLegal, difficulty);
         executeMove(chosen, curLegal);
     };
     if (paced) {
@@ -4232,7 +4305,7 @@ function patternStep() {
         lessonContinuation = { pattern: true, studyId: null, studyName: puzzle.pattern,
             lessonLength: puzzle.solution.length, playerColor: currentPattern.attacker,
             aiColor: currentPattern.attacker === 'w' ? 'b' : 'w',
-            difficulty: 'ai-easy', phase: 'complete' };
+            difficulty: savedBotDifficulty(), phase: 'complete' };
         renderAll();
     }
     if (lessonHandsOn && !done) {
@@ -4760,7 +4833,7 @@ function resumeSavedGame() {
     const banner = document.getElementById('resumeBanner');
     if (banner) banner.classList.add('hidden');
     flipped = !!data.flipped;
-    gameMode = ['human', 'ai-easy', 'ai-med'].includes(data.gameMode) ? data.gameMode : 'human';
+    gameMode = data.gameMode === 'human' ? 'human' : (String(data.gameMode||'').startsWith('ai-') ? normalizeBotDifficulty(data.gameMode) : 'human');
     const modeSelect = document.getElementById('gameModeSelect');
     if (modeSelect) modeSelect.value = gameMode;
     activeStudy = OPENINGS.concat(MATES).find(s => s.id === data.activeStudyId) || null;
@@ -4807,7 +4880,7 @@ function resumeSavedGame() {
             studyId: activeStudy.id, studyName: activeStudy.name,
             lessonLength: activeStudy.moves.length,
             playerColor: pc, aiColor: pc === 'w' ? 'b' : 'w',
-            difficulty: data.lessonContinuation.difficulty === 'ai-med' ? 'ai-med' : 'ai-easy',
+            difficulty: normalizeBotDifficulty(data.lessonContinuation.difficulty),
             phase: ['waiting', 'playing', 'complete'].includes(data.lessonContinuation.phase)
                 ? data.lessonContinuation.phase : 'waiting'
         };
@@ -5111,7 +5184,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.25';
+const APP_VERSION = 'v1.4.26';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6536,6 +6609,7 @@ function init() {
     document.getElementById('gameModeSelect').addEventListener('change', e => {
         if (online) { e.target.value = 'human'; narrate('Online game in progress — leave the room to change modes.'); return; }
         gameMode = e.target.value;
+        if (gameMode.startsWith('ai-')) persistBotDifficulty(gameMode); else updateBotTierButtons();
         if (lessonContinuation && lessonContinuation.phase === 'playing') {
             if (gameMode === 'human') clearLessonContinuation();
             else lessonContinuation.difficulty = gameMode;
@@ -6548,6 +6622,23 @@ function init() {
         if (lessonHandsOn) presentHandsOnPrompt();
         renderStudyCoach();
     });
+    document.querySelectorAll('[data-bot-elo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (online) { narrate('Online game in progress — leave the room to play a bot.'); return; }
+            gameMode = 'ai-' + btn.dataset.botElo;
+            persistBotDifficulty(gameMode);
+            const sel = document.getElementById('gameModeSelect');
+            if (sel) sel.value = gameMode;
+            if (lessonContinuation && lessonContinuation.phase === 'playing')
+                lessonContinuation.difficulty = gameMode;
+            persistResumeState();
+            narrate(`Bot strength: ${botTierLabel(gameMode)}.`);
+            clearHandsOnPrompt();
+            maybeTriggerAI();
+            renderStudyCoach();
+        });
+    });
+    updateBotTierButtons();
     const flipBoard = () => {
         cancelLessonIntro(); // flipping sides skips the intro
         flipped = !flipped;
@@ -6797,7 +6888,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.4.25 -->
+<!-- Support & Feedback v1.4.26 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6841,7 +6932,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.4.25', cat='Bug';
+ var APP='LuminaChess', VER='v1.4.26', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
