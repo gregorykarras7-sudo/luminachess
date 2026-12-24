@@ -305,6 +305,7 @@
     </script>
 </head>
 <body class="p-3 sm:p-5">
+<nav class="popmash-home-nav popmash-home-nav-top" aria-label="PopMash" style="display:flex;justify-content:center;align-items:center;padding:12px 16px;margin:0 auto;box-sizing:border-box"><a id="popmash-home-top" class="popmash-home-link" href="https://popmash.pages.dev/?src=luminachess-home" aria-label="PopMash home" title="PopMash home" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.85)">🍿🏠 PopMash Home</a></nav>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
         <linearGradient id="lcGoldW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7d6"/><stop offset="0.55" stop-color="#fcd34d"/><stop offset="1" stop-color="#d97706"/></linearGradient>
         <linearGradient id="lcGoldB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57534e"/><stop offset="0.5" stop-color="#1c1917"/><stop offset="1" stop-color="#000000"/></linearGradient>
@@ -320,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.7.2 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.7.3 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -446,7 +447,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.7.2</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.7.3</span>
             </div>
 
             <details class="set-cat">
@@ -5158,7 +5159,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.7.2';
+const APP_VERSION = 'v1.7.3';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6836,7 +6837,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.7.2 -->
+<!-- Support & Feedback v1.7.3 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6880,7 +6881,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.7.2', cat='Bug';
+ var APP='LuminaChess', VER='v1.7.3', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -7061,5 +7062,7 @@ paint();
 })();
 </script>
 
-<a id="popmash-home-escape" href="https://popmash.pages.dev/?src=luminachess-home" aria-label="Escape to PopMash home screen" title="PopMash home" style="position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.85)">🍿🏠 PopMash Home</a></body>
+
+<nav class="popmash-home-nav popmash-home-nav-bottom" aria-label="PopMash" style="display:flex;justify-content:center;align-items:center;padding:12px 16px;margin:0 auto;box-sizing:border-box"><a id="popmash-home-bottom" class="popmash-home-link" href="https://popmash.pages.dev/?src=luminachess-home" aria-label="PopMash home" title="PopMash home" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.85)">🍿🏠 PopMash Home</a></nav>
+</body>
 </html>
