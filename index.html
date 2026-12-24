@@ -249,7 +249,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.15 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.16 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -374,7 +374,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.15 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.16 · Dec 23</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
@@ -4647,7 +4647,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.15';
+const APP_VERSION = 'v1.4.16';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -4662,6 +4662,7 @@ const ONLINE_GAMES_KEY = 'luminachess_online_games_v1';
 const ONLINE_NAME_KEY = 'luminachess_online_name';
 const ONLINE_HINT_KEY = 'luminachess_online_book_hint';
 const ONLINE_INVITE_KEY = 'luminachess_online_pending_invite';
+const ONLINE_ACTIVE_KEY = 'luminachess_online_active_v1'; // sid of room player is IN; Leave clears it
 const ONLINE_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let onlineMqttLibPromise = null;
 let onlinePendingInvite = null;
@@ -4751,8 +4752,16 @@ function onlRecord() {
         updatedAt: Date.now()
     };
 }
+function onlSetActive(sid) { try { localStorage.setItem(ONLINE_ACTIVE_KEY, sid || ''); } catch (_) {} }
+function onlClearActive(sid) {
+    try {
+        if (!sid || localStorage.getItem(ONLINE_ACTIVE_KEY) === sid)
+            localStorage.removeItem(ONLINE_ACTIVE_KEY);
+    } catch (_) {}
+}
 function onlPersist() {
     if (!online) return;
+    onlSetActive(online.sid);
     const rec = onlRecord();
     const list = onlLoadGames().filter(g => g.sid !== rec.sid);
     list.unshift(rec);
@@ -5419,7 +5428,9 @@ function onlResume(rec) {
 }
 function onlLeaveRoom(silent) {
     if (!online) return;
+    const leavingSid = online.sid;
     onlPersist();
+    if (!silent) onlClearActive(leavingSid); // explicit Leave: next load lands home
     onlDisconnect(false);
     online = null;
     gameMode = 'human';
@@ -5436,6 +5447,7 @@ function onlCloseSaved(rec) {
         // Best-effort retained clear via a temporary connection is skipped;
         // the record is gone locally and the room expires on the relays.
     }
+    onlClearActive(rec.sid);
     onlSaveGames(onlLoadGames().filter(g => g.sid !== rec.sid));
     if (!online) setOnlinePanelExpanded(false);
     onlRenderPanel(); onlRenderSaved(); renderStatus();
@@ -5751,23 +5763,42 @@ function initOnline() {
             if (stored && stored.code && Date.now() - (stored.at || 0) < 60 * 60 * 1000) invite = stored;
         } catch (_) {}
     }
+    let autoResumed = false;
     if (invite && invite.code) {
         try { history.replaceState(null, '', location.pathname); } catch (_) {}
         const mine = onlLoadGames().find(g => g.code === invite.code && (!invite.sid || g.sid === invite.sid));
         setOnlinePanelExpanded(true); // invite landing: show the panel
         if (mine) {
-            narrate(`That's your room ${invite.code} — tap Resume below to reopen it.`);
+            onlResume(mine); autoResumed = true; // own room link: straight back in
         } else {
             onlinePendingInvite = invite;
             try { localStorage.setItem(ONLINE_INVITE_KEY, JSON.stringify(Object.assign({ at: Date.now() }, invite))); } catch (_) {}
             onlShowNameSheet('invite');
         }
     }
+    if (!autoResumed && !onlinePendingInvite) {
+        // Refresh-in-game: auto-rejoin the room the player is IN.
+        // Leave clears the active flag, so fresh visits land home.
+        // Fallback for games started before this flag existed: most
+        // recent room touched in the last 20 minutes (update reload).
+        let activeSid = '';
+        try { activeSid = localStorage.getItem(ONLINE_ACTIVE_KEY) || ''; } catch (_) {}
+        const games = onlLoadGames();
+        let rec = activeSid ? games.find(g => g.sid === activeSid) : null;
+        if (activeSid && !rec) {
+            onlClearActive(activeSid);
+            narrate('That room expired — start or join a new game below.');
+        }
+        if (!rec && !activeSid && games.length &&
+            Date.now() - (games[0].updatedAt || 0) < 20 * 60 * 1000) rec = games[0];
+        if (rec) { onlResume(rec); autoResumed = true; }
+    }
     onlRenderPanel();
     onlRenderSaved();
     onlCheckForUpdate();
     // Preload relay library so Create/Join feel instant.
     setTimeout(() => { onlLoadMqttLib(); }, 1500);
+    return autoResumed;
 }
 
 // ==================== SHARE ====================
@@ -6231,8 +6262,8 @@ function init() {
     updateLessonModeButton();
     renderAll();
     renderPuzzleTab();
-    initOnline();
-    if (!onlinePendingInvite) { offerResume(); maybeShowOnboarding(); }
+    const autoResumedOnline = initOnline();
+    if (!onlinePendingInvite && !autoResumedOnline) { offerResume(); maybeShowOnboarding(); }
 }
 
 if (document.readyState === 'loading') {
@@ -6270,7 +6301,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.4.15 -->
+<!-- Support & Feedback v1.4.16 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6314,7 +6345,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.4.15', cat='Bug';
+ var APP='LuminaChess', VER='v1.4.16', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
