@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.7.5 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.7.6 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -447,7 +447,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.7.5</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.7.6</span>
             </div>
 
             <details class="set-cat">
@@ -1125,6 +1125,34 @@ let online = null; // online room session (see ONLINE ROOMS module)
 let onlineApplying = false;
 let onlineActorName = '';
 let savedGame = null;
+// PopMash Community Leaderboard hooks: finished vs-AI / online-friend games
+// only (never lessons, puzzles, patterns, quizzes or endgame trainer).
+// Username-only opt-in board; no email/account. eventIds dedupe resume,
+// re-render, undo/redo and host/guest double-reporting.
+let lbGameId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+let lbRecordedKey = '';
+function lbRecord(win, points, eventId) {
+    if (!eventId || eventId === lbRecordedKey) return;
+    lbRecordedKey = eventId;
+    if (window.PopMashLeaderboard) PopMashLeaderboard.record(!!win, points || 0, eventId);
+}
+function lbRecordOnline(result) {
+    if (!online || !result || !online.sid) return;
+    lbRecord(result.winner === online.myColor, 150,
+        'luminachess:online:' + online.sid + ':' + (online.gameId || 1));
+}
+function lbMaybeRecordAiGame(moverColor) {
+    if (online || modeState !== 'game' || activeStudy || lessonContinuation) return;
+    if (!String(gameMode).startsWith('ai-')) return;
+    let winner = null; // null = draw (stalemate / insufficient / repetition)
+    if (!getLegalMoves(state).length) {
+        if (isInCheck(state.board, state.turn)) winner = moverColor;
+    } else if (!isDrawPosition()) return;
+    const elo = botTier(gameMode).elo; // vs AI you play White, bot plays Black
+    const points = elo >= 1900 ? 250 : elo >= 1600 ? 200 : elo >= 1300 ? 150
+        : elo >= 1000 ? 100 : elo >= 700 ? 75 : 50;
+    lbRecord(winner === 'w', points, 'luminachess:ai:' + lbGameId);
+}
 let currentPuzzle = null;
 let currentPattern = null;
 let currentQuiz = null;
@@ -1743,6 +1771,7 @@ function executeMove(m, legalMoves) {
         return;
     }
 
+    lbMaybeRecordAiGame(moverColor);
     const guidance = onlineApplying ? null : getLearningGuidance();
     const gameOver = getLegalMoves(state).length === 0;
     const sideName = moverColor === 'w' ? 'White' : 'Black';
@@ -1941,6 +1970,7 @@ function resetGame(fromLoadStudy = false) {
         return;
     }
     cancelAllPacedSteps();
+    lbGameId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
     if (fromLoadStudy !== true) clearLessonContinuation();
     handsOnChoice = null;
     autoPlayPaused = false;
@@ -4747,7 +4777,7 @@ function persistResumeState() {
             moves: moveHistoryUCI.slice(),
             activeStudyId: activeStudy ? activeStudy.id : null,
             studySide, flipped, gameMode, learningMode, studyAutoReply,
-            lessonHandsOn, viewIndex, savedAt: Date.now(),
+            lessonHandsOn, viewIndex, lbGameId, savedAt: Date.now(),
             lessonContinuation: lessonContinuation ? {
                 studyId: lessonContinuation.studyId,
                 lessonLength: lessonContinuation.lessonLength,
@@ -4808,6 +4838,7 @@ function resumeSavedGame() {
         stateSnapshots.push(cloneState(state));
     }
     resumeRestoring = false;
+    if (data.lbGameId) lbGameId = String(data.lbGameId);
     if (data.moves.length && !moveHistoryUCI.length && !activeStudy) {
         // Corrupt record: land home, don't loop on it. Clear AFTER the
         // render, or renderAll would re-persist a move-0 bot game.
@@ -5133,7 +5164,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.7.5';
+const APP_VERSION = 'v1.7.6';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5566,7 +5597,7 @@ function onlAfterMove(uci, san) {
         if (moveHistoryUCI.length) moveHistoryUCI[moveHistoryUCI.length - 1] = uci;
     }
     if (online.role === 'host') {
-        if (!online.result) online.result = onlComputeResult();
+        if (!online.result) { online.result = onlComputeResult(); if (online.result) lbRecordOnline(online.result); }
         onlPublishState('move');
     }
     onlPersist();
@@ -5616,6 +5647,7 @@ function onlHandleClick(sqName, legalMoves) {
 function onlSetResult(result) {
     if (!online) return;
     online.result = result;
+    if (result) lbRecordOnline(result);
     online.drawOfferBy = null;
     if (online.role === 'host') onlPublishState('result');
     onlPersist(); onlRenderPanel(); renderStatus();
@@ -5720,6 +5752,7 @@ function onlOnState(msg) {
     if (typeof msg.seq === 'number' && msg.seq <= (online.lastSeq || 0) && online.stateReceived) return;
     const prevMoves = moveHistoryUCI.slice();
     const prevResult = online.result;
+    const lbWasInGame = !!(online.everConnected || online.stateReceived || prevMoves.length);
     online.lastSeq = msg.seq || online.lastSeq;
     online.stateReceived = true;
     online.gameId = msg.gameId || online.gameId;
@@ -5741,6 +5774,7 @@ function onlOnState(msg) {
     }
     if (online.result && (!prevResult || prevResult.text !== online.result.text))
         narrate(online.result.text + '.');
+    if (online.result && !prevResult && lbWasInGame) lbRecordOnline(online.result);
     if (online.drawOfferBy && online.drawOfferBy !== online.myColor)
         narrate(`${online.oppName || 'Friend'} offers a draw.`);
     if (online.rematchOfferBy && online.rematchOfferBy !== online.myColor)
@@ -6802,7 +6836,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.7.5 -->
+<!-- Support & Feedback v1.7.6 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6846,7 +6880,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.7.5', cat='Bug';
+ var APP='LuminaChess', VER='v1.7.6', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -7090,6 +7124,92 @@ paint();
   }
   setInterval(check,2000);
   check();
+})();
+</script>
+<!-- PopMash Community Leaderboard (username only, opt-in) -->
+<script>
+/* PopMash Community Leaderboard v1 — opt-in, no account.
+   Backend: per-player retained MQTT entries (each device owns one topic),
+   aggregated on read. Swap publish/read for a Cloudflare Worker later
+   without changing record()/panel. Scores are player-reported (fun board). */
+(function(){
+"use strict";
+var GAME="luminachess", TITLE="LuminaChess";
+var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+var TOPIC="popmash/lb/v1/"+GAME+"/";
+var KEY="popmash_lb_"+GAME, NAMEKEY="popmash_lb_name";
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+var S=load();
+if(!S.deviceId){S.deviceId="d"+Math.random().toString(16).slice(2,14);S.wins=0;S.points=0;S.games=0;S.optIn=false;save(S)}
+if(!S.name){try{S.name=localStorage.getItem(NAMEKEY)||""}catch(e){}}
+var BAD=["fuck","shit","bitch","nigger","faggot","cunt","admin","popmash"];
+function cleanName(n){n=String(n||"").replace(/[<>&"']/g,"").replace(/\s+/g," ").trim().slice(0,16);
+ var low=n.toLowerCase();for(var i=0;i<BAD.length;i++)if(low.indexOf(BAD[i])>=0)return"";return n}
+function validEntry(e){return e&&typeof e==="object"&&cleanName(e.name).length>=2&&
+ isFinite(e.wins)&&e.wins>=0&&e.wins<=100000&&isFinite(e.points)&&e.points>=0&&e.points<=1000000&&
+ e.points<=e.wins*1000+10000&&isFinite(e.updated)&&e.updated<Date.now()+864e5&&e.updated>Date.now()-180*864e5}
+function mqttLib(cb){if(window.mqtt)return cb();
+ var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";
+ s.onload=cb;s.onerror=function(){cb(new Error("load"))};document.head.appendChild(s)}
+function publish(clear){if(!S.optIn&&!clear)return;var name=cleanName(S.name);if(!clear&&name.length<2)return;
+ mqttLib(function(err){if(err)return;BROKERS.forEach(function(url){
+  try{var c=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:0});
+   c.on("connect",function(){c.publish(TOPIC+S.deviceId,clear?"":JSON.stringify(
+    {name:name,wins:S.wins|0,points:S.points|0,games:S.games|0,updated:Date.now()}),
+    {retain:true,qos:1},function(){c.end(true)})});
+   c.on("error",function(){try{c.end(true)}catch(e){}})}catch(e){}})})}
+var lastEvent="",lastAt=0;
+function record(win,points,eventId){var now=Date.now();
+ var id=eventId||(GAME+":"+(win?"w":"l")+":"+Math.floor(now/10000));
+ if(id===lastEvent||id===S.lastEvent)return; if(!eventId&&now-lastAt<8000)return;
+ lastEvent=id;lastAt=now;S.lastEvent=id;S.games=(S.games|0)+1;
+ if(win){S.wins=(S.wins|0)+1;S.points=(S.points|0)+Math.max(1,Math.min(1000,points|0||100))}
+ save(S);publish(false);renderMine()}
+function readBoard(cb){var found={},done=0;
+ mqttLib(function(err){if(err)return cb([]);
+  BROKERS.forEach(function(url){var finished=false;
+   function fin(){if(finished)return;finished=true;if(++done===BROKERS.length){
+     var arr=Object.keys(found).map(function(k){return found[k]});
+     arr.sort(function(a,b){return b.wins-a.wins||b.points-a.points});cb(arr.slice(0,20))}}
+   try{var c=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:0});
+    c.on("connect",function(){c.subscribe(TOPIC+"+",function(){setTimeout(function(){try{c.end(true)}catch(e){}fin()},2600)})});
+    c.on("message",function(t,p){try{var e=JSON.parse(p.toString());var id=t.slice(TOPIC.length);
+      if(validEntry(e)&&(!found[id]||e.updated>found[id].updated)){e.deviceId=id;e.name=cleanName(e.name);found[id]=e}}catch(x){}});
+    c.on("error",fin);setTimeout(fin,7000)}catch(e){fin()}})})}
+/* UI */
+var wrap=document.createElement("div");
+wrap.style.cssText="text-align:center;margin:14px auto;max-width:560px;padding:0 10px;font-family:inherit";
+wrap.innerHTML='<button id="pmlb-open" type="button" style="background:linear-gradient(180deg,#ffd94d,#f5a623);color:#241a00;border:0;border-radius:999px;padding:12px 22px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)">🏆 Community Leaderboard</button>'+
+'<div id="pmlb-panel" style="display:none;margin-top:12px;background:#171238;color:#fff;border:2px solid #ffd94d;border-radius:16px;padding:16px;text-align:left">'+
+'<h3 style="margin:0 0 4px">🏆 '+TITLE+' Leaderboard</h3>'+
+'<p style="margin:0 0 10px;opacity:.85;font-size:14px">Fun community board — scores are player-reported, username only, no email or account.</p>'+
+'<div id="pmlb-mine" style="margin-bottom:10px;font-weight:700"></div>'+
+'<label style="display:block;font-size:14px;margin-bottom:6px">Username (only shown if you opt in — no email, no account)<br>'+
+'<input id="pmlb-name" maxlength="16" placeholder="e.g. PopcornPro" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #888;font-size:16px;margin-top:4px"></label>'+
+'<label style="display:flex;gap:8px;align-items:center;font-size:15px;margin:8px 0"><input id="pmlb-opt" type="checkbox" style="width:20px;height:20px"> Show me on the community board</label>'+
+'<div id="pmlb-list" style="margin-top:10px">Tap Refresh to load the board.</div>'+
+'<div style="display:flex;gap:8px;margin-top:12px"><button id="pmlb-refresh" type="button" style="flex:1;padding:11px;border-radius:999px;border:0;font-weight:800;cursor:pointer">↻ Refresh board</button>'+
+'<button id="pmlb-close" type="button" style="flex:1;padding:11px;border-radius:999px;border:0;font-weight:800;cursor:pointer">Close</button></div></div>';
+function mount(){document.body.appendChild(wrap);
+ var panel=wrap.querySelector("#pmlb-panel"),nameIn=wrap.querySelector("#pmlb-name"),opt=wrap.querySelector("#pmlb-opt");
+ nameIn.value=S.name||"";opt.checked=!!S.optIn;renderMine();
+ wrap.querySelector("#pmlb-open").onclick=function(){panel.style.display=panel.style.display==="none"?"block":"none";
+   if(panel.style.display==="block")refresh()};
+ wrap.querySelector("#pmlb-close").onclick=function(){panel.style.display="none"};
+ wrap.querySelector("#pmlb-refresh").onclick=refresh;
+ nameIn.onchange=function(){S.name=cleanName(nameIn.value);nameIn.value=S.name;
+   try{localStorage.setItem(NAMEKEY,S.name)}catch(e){}save(S);publish(false)};
+ opt.onchange=function(){S.optIn=opt.checked;save(S);publish(!opt.checked);if(opt.checked)refresh()}}
+function renderMine(){var el=wrap.querySelector("#pmlb-mine");if(!el)return;
+ el.textContent="You: "+(S.wins|0)+" wins · "+(S.points|0)+" pts · "+(S.games|0)+" games"+(S.optIn?" · on the board ✅":" · not on the board")}
+function refresh(){var list=wrap.querySelector("#pmlb-list");list.textContent="Loading community board…";
+ readBoard(function(rows){if(!rows.length){list.innerHTML="No community scores yet — be the first! Opt in above, win a game, then Refresh.";return}
+  list.innerHTML=rows.map(function(r,i){var me=r.deviceId===S.deviceId;
+   return '<div style="display:flex;justify-content:space-between;padding:7px 9px;border-radius:9px;'+(me?"background:#3a2d7a;font-weight:800":"")+'">'+
+   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(me?" (you)":"")+"</span><span>"+r.wins+" wins · "+r.points+" pts</span></div>"}).join("")})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
+window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refresh};
 })();
 </script>
 </body>
