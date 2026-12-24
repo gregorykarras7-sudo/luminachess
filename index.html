@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.7.3 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.7.4 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -447,7 +447,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.7.3</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.7.4</span>
             </div>
 
             <details class="set-cat">
@@ -5159,7 +5159,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.7.3';
+const APP_VERSION = 'v1.7.4';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5443,7 +5443,7 @@ async function onlConnect() {
     onlRenderPanel();
     const ok = await onlLoadMqttLib();
     if (!online || gen !== online.netGen) return;
-    if (!ok) { online.statusNote = 'Could not load the relay library — check your connection and tap Resume to retry.'; onlRenderPanel(); return; }
+    if (!ok) { online.statusNote = 'Could not load the relay library — check your connection and tap Resume to retry. There might be a relay error — close the current room and start a new room.'; onlRenderPanel(); return; }
     online.clients.forEach(e => { try { e.client.end(true); } catch (_) {} });
     online.clients = ONLINE_BROKERS.map((url, idx) => ({ url, idx, client: null, connected: false }));
     online.clients.forEach(entry => {
@@ -6837,7 +6837,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.7.3 -->
+<!-- Support & Feedback v1.7.4 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6881,7 +6881,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.7.3', cat='Bug';
+ var APP='LuminaChess', VER='v1.7.4', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -7064,5 +7064,50 @@ paint();
 
 
 <nav class="popmash-home-nav popmash-home-nav-bottom" aria-label="PopMash" style="display:flex;justify-content:center;align-items:center;padding:12px 16px;margin:0 auto;box-sizing:border-box"><a id="popmash-home-bottom" class="popmash-home-link" href="https://popmash.pages.dev/?src=luminachess-home" aria-label="PopMash home" title="PopMash home" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.85)">🍿🏠 PopMash Home</a></nav>
+<script id="relay-join-watchdog">
+(function(){
+  var JOIN_RE=/joining room|looking for room|looking up room|waiting for host|connecting to a relay|no relay reachable/i;
+  var FAIL_RE=/could not reach any relay|could not load[^\n]*(relay|connection) library|room not found/i;
+  var joinSince=null, failSince=null, banner=null;
+  function show(){
+    if(banner||!document.body) return;
+    banner=document.createElement('div');
+    banner.id='relay-join-watchdog-banner';
+    banner.setAttribute('role','alert');
+    banner.style.cssText='display:block;box-sizing:border-box;margin:10px;padding:14px 16px;border:2px solid #f59e0b;border-radius:14px;background:#451a03;color:#fde68a;font:600 15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;';
+    var msg=document.createElement('div');
+    msg.textContent='\u26A0\uFE0F Relay error? This room still has not joined. Close the current room and start a new room, then share the new invite.';
+    banner.appendChild(msg);
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px;';
+    function btn(label,bg,fg,fn){
+      var b=document.createElement('button');
+      b.type='button'; b.textContent=label;
+      b.style.cssText='padding:10px 16px;border:0;border-radius:999px;background:'+bg+';color:'+fg+';font:800 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;';
+      b.onclick=fn; return b;
+    }
+    row.appendChild(btn('Close current room','#dc2626','#ffffff',function(){location.href=location.pathname;}));
+    row.appendChild(btn('Start a new room','#f59e0b','#231400',function(){location.href=location.pathname+'#new-room';}));
+    banner.appendChild(row);
+    document.body.insertBefore(banner,document.body.firstChild);
+  }
+  function hide(){
+    if(banner&&banner.parentNode) banner.parentNode.removeChild(banner);
+    banner=null;
+  }
+  function check(){
+    if(!document.body) return;
+    var text=document.body.innerText||'';
+    var now=Date.now();
+    var failing=FAIL_RE.test(text), joining=JOIN_RE.test(text);
+    if(failing){ if(failSince===null) failSince=now; } else failSince=null;
+    if(joining){ if(joinSince===null) joinSince=now; } else joinSince=null;
+    if((failSince!==null&&now-failSince>=2000)||(joinSince!==null&&now-joinSince>=20000)) show();
+    else if(!failing&&!joining){ hide(); joinSince=null; failSince=null; }
+  }
+  setInterval(check,2000);
+  check();
+})();
+</script>
 </body>
 </html>
