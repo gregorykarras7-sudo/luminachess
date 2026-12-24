@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.7.4 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.7.5 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -447,7 +447,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.7.4</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.7.5</span>
             </div>
 
             <details class="set-cat">
@@ -540,7 +540,7 @@
                 <summary class="text-sky-300">🔊 Sound &amp; Voice</summary>
                 <div class="set-body">
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
-                    <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music</button><span class="set-desc">Background music — tap to cycle tracks / Off. Ducks under the narrator.</span></div>
+                    <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music is the master on/off. ⏭ Switch track cycles tracks only — never turns music off. Ducks under the narrator.</span></div>
                     <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">Coach explains moves in text.</span></div>
                     <div class="set-row"><span class="text-xs font-semibold text-slate-200">Narrator voice</span>
                         <span class="flex flex-wrap items-center gap-2"><select id="setNarratorVoiceSelect" title="Narrator voice" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 border border-slate-600 text-slate-100">
@@ -5159,7 +5159,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.7.4';
+const APP_VERSION = 'v1.7.5';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6837,7 +6837,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.7.4 -->
+<!-- Support & Feedback v1.7.5 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6881,7 +6881,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.7.4', cat='Bug';
+ var APP='LuminaChess', VER='v1.7.5', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -6945,29 +6945,41 @@ if ('serviceWorker' in navigator) {
 <script>window.goatcounter={path:'/luminachess/'};</script>
 <script data-goatcounter="https://cribclash.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 
-<!-- PopMash background music: generative WebAudio, no files. Tap 🎵 to cycle tracks / Off. Starts only after a user tap; choice saved. -->
+<!-- PopMash background music: generative WebAudio, no files. 🎵 Music is the master ON/OFF; ⏭ Switch track cycles tracks only (never turns music off). Starts only after a user tap; on/off and track saved separately. -->
 <script>
 (function(){
 'use strict';
 var CFG={"key": "luminachess_music_track_v1", "defaultIdx": 0, "tracks": [{"name": "Classical Piano", "icon": "🎹", "type": "piano", "interval": 500, "chords": [[220.0, 261.63, 329.63, 440.0], [174.61, 220.0, 261.63, 349.23], [196.0, 246.94, 293.66, 392.0], [164.81, 207.65, 246.94, 329.63]]}, {"name": "Study Ambient", "icon": "🌙", "type": "ambient", "interval": 520, "chords": [[220.0, 261.63, 329.63, 493.88], [174.61, 220.0, 261.63, 392.0], [196.0, 246.94, 293.66, 440.0], [164.81, 196.0, 246.94, 369.99]]}, {"name": "Night Jazz", "icon": "🎷", "type": "jazz", "interval": 540, "chords": [[146.83, 220.0, 261.63, 329.63], [196.0, 246.94, 329.63, 349.23], [130.81, 196.0, 246.94, 293.66], [110.0, 207.65, 261.63, 329.63]]}]};
 var tracks=CFG.tracks, key=CFG.key;
-var idx=CFG.defaultIdx;
-try{var saved=localStorage.getItem(key);
-  if(saved==='off')idx=-1;
-  else if(saved){for(var i=0;i<tracks.length;i++)if(tracks[i].name===saved)idx=i;}
+var onKey=key.replace('_track_','_on_'); if(onKey===key)onKey=key+'_on';
+var idx=CFG.defaultIdx, musicOn=true;
+try{var saved=localStorage.getItem(key), savedOn=localStorage.getItem(onKey);
+  /* Migrate old single saved value: 'off' meant master OFF (track
+     forgotten -> default track); a track name meant ON + that track.
+     New format saves on/off (onKey) and track (key) separately. */
+  if(savedOn==='on'||savedOn==='off')musicOn=(savedOn==='on');
+  else musicOn=(saved!=='off');
+  if(saved&&saved!=='off'){for(var i=0;i<tracks.length;i++)if(tracks[i].name===saved)idx=i;}
 }catch(e){}
 var ctx=null,master=null,timer=null,step=0,started=false,startedAt=0;
-function label(){return idx<0?'\u2715 \uD83D\uDD07 Music: OFF':'\u2713 '+tracks[idx].icon+' Music: '+tracks[idx].name;}
+function label(){return musicOn?'\u2713 \uD83C\uDFB5 Music: ON':'\u2715 \uD83D\uDD07 Music: OFF';}
+function trackLabel(){return '\u23ED Switch track: '+tracks[idx].icon+' '+tracks[idx].name;}
 function paint(){
   document.querySelectorAll('[data-music-btn]').forEach(function(b){
     var t=label(); if(b.textContent!==t)b.textContent=t;
-    b.setAttribute('aria-pressed',idx<0?'false':'true');
-    b.title='Background music: '+(idx<0?'Off':tracks[idx].name)+' — tap to cycle tracks / Off';
+    b.setAttribute('aria-pressed',musicOn?'true':'false');
+    b.title='Music is '+(musicOn?'ON — tap to turn music off':'OFF — tap to turn music on')+' (track: '+tracks[idx].name+')';
     b.setAttribute('aria-label',b.title);
-    if(!b.dataset.musicBound){b.dataset.musicBound='1';b.addEventListener('click',function(){cycle();});}
+    if(!b.dataset.musicBound){b.dataset.musicBound='1';b.addEventListener('click',function(){toggleMusic();});}
+  });
+  document.querySelectorAll('[data-music-track-btn]').forEach(function(b){
+    var t=trackLabel(); if(b.textContent!==t)b.textContent=t;
+    b.title='Switch track (now: '+tracks[idx].name+') — cycles tracks only, never turns music off';
+    b.setAttribute('aria-label',b.title);
+    if(!b.dataset.musicTrackBound){b.dataset.musicTrackBound='1';b.addEventListener('click',function(){switchTrack();});}
   });
 }
-function save(){try{localStorage.setItem(key,idx<0?'off':tracks[idx].name);}catch(e){}}
+function save(){try{localStorage.setItem(key,tracks[idx].name);localStorage.setItem(onKey,musicOn?'on':'off');}catch(e){}}
 function ensure(){
   if(ctx)return true;
   var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return false;
@@ -6999,7 +7011,7 @@ function brush(t,vol){
 var MEL=[0,-1,2,-1,3,-1,2,1,0,-1,2,-1,1,-1,-1,-1];
 var ARP=[0,1,2,3,2,1,2,3,0,1,2,3,2,3,2,1];
 function tick(){
-  if(idx<0||!ctx||document.hidden)return;
+  if(!musicOn||!ctx||document.hidden)return;
   if(ctx.state==='suspended'){if(ctx.resume)ctx.resume();return;}
   // Duck under any spoken narration so voice stays clear.
   try{var duck=(window.speechSynthesis&&speechSynthesis.speaking)?0.22:0.95;
@@ -7032,32 +7044,38 @@ function tick(){
   step++;
 }
 function start(){
-  if(idx<0||started)return;
+  if(!musicOn||started)return;
   if(!ensure())return;
   started=true; startedAt=Date.now();
-  var go=function(){if(idx<0||!started)return; tick();
+  var go=function(){if(!musicOn||!started)return; tick();
     clearInterval(timer); timer=setInterval(tick,tracks[idx].interval);};
   if(ctx.state==='suspended'&&ctx.resume){ctx.resume().then(go).catch(go);}else go();
 }
 function stop(){started=false;clearInterval(timer);timer=null;}
-function cycle(){
-  if(started&&Date.now()-startedAt<700){paint();return;} /* first tap starts current track */
-  idx=(idx+2)%(tracks.length+1)-1; /* track1..trackN -> off -> track1 */
-  save(); stop(); step=0; paint();
-  if(idx>=0)start();
+function toggleMusic(){ /* MASTER on/off — separate from track choice */
+  musicOn=!musicOn; save();
+  if(musicOn)start(); else stop();
+  paint();
 }
-function unlock(){if(idx<0)return;
+function switchTrack(){ /* cycles tracks only, wraps — never turns music off/on */
+  idx=(idx+1)%tracks.length;
+  save(); step=0; paint();
+  if(musicOn){stop(); start();}
+}
+function cycle(){switchTrack();} /* legacy alias: track switch only */
+function unlock(){if(!musicOn)return;
   if(started&&ctx&&ctx.state==='suspended'&&ctx.resume)ctx.resume(); else start();}
 document.addEventListener('pointerdown',unlock);
 document.addEventListener('touchend',unlock);
 document.addEventListener('visibilitychange',function(){
   if(document.hidden){clearInterval(timer);timer=null;}
-  else if(idx>=0&&started&&!timer){tick();timer=setInterval(tick,tracks[idx].interval);}
+  else if(musicOn&&started&&!timer){tick();timer=setInterval(tick,tracks[idx].interval);}
 });
 if(window.MutationObserver){
   new MutationObserver(function(){paint();}).observe(document.documentElement,{childList:true,subtree:true});
 }
-window.PopMashMusic={cycle:cycle,label:label,isOn:function(){return idx>=0;}};
+window.PopMashMusic={cycle:cycle,switchTrack:switchTrack,toggle:toggleMusic,label:label,trackLabel:trackLabel,isOn:function(){return musicOn;}};
+save(); /* persist migrated on/off + track separately */
 paint();
 })();
 </script>
