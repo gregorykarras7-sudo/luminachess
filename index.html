@@ -249,7 +249,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.18 · Dec 23</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.19 · Dec 23</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -374,7 +374,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">LuminaChess v1.4.18 · Dec 23</span>
+                <span class="text-[11px] text-slate-400">LuminaChess v1.4.19 · Dec 23</span>
             </div>
             <div class="space-y-2">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Moves — lighting &amp; lines</div>
@@ -4686,7 +4686,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.18';
+const APP_VERSION = 'v1.4.19';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6350,7 +6350,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.4.18 -->
+<!-- Support & Feedback v1.4.19 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6394,7 +6394,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.4.18', cat='Bug';
+ var APP='LuminaChess', VER='v1.4.19', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -6431,6 +6431,28 @@ if ('serviceWorker' in navigator) {
   function done(){st.textContent='Copied ✓ Paste it into an email to gregorykarras7@gmail.com';}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback();});}else fallback();
   function fallback(){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){st.textContent='Copy failed — select and copy your message manually.';}ta.remove();}});
+})();
+</script>
+<!-- Source tagging: ?src=facebook|reddit|... first-touch + GoatCounter /src/ hit -->
+<script>
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var raw=(q.get('src')||q.get('utm_source')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32);
+    if(!raw) return;
+    var key='luminachess_src_first_touch';
+    try{ if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({src:raw,ts:Date.now()})); }catch(e){}
+    var path='/src/luminachess/'+raw, tries=0;
+    (function send(){
+      if(window.goatcounter&&typeof window.goatcounter.count==='function'){
+        window.goatcounter.count({path:path,title:'Source tag'});
+      }else if(tries++<100){ setTimeout(send,100); }
+    })();
+    try{ q.delete('src'); q.delete('utm_source');
+      var qs=q.toString();
+      history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
+    }catch(e){}
+  }catch(e){}
 })();
 </script>
 <script data-goatcounter="https://cribclash.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
