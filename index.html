@@ -320,7 +320,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.24 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.4.25 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -445,7 +445,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.4.24</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.4.25</span>
             </div>
 
             <details class="set-cat">
@@ -657,6 +657,10 @@
                         <button id="btnResumeAutoPlay" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">▶ Resume</button>
                         <button id="btnTryPattern" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Try it</button>
                         <button id="btnExitStudyMode" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Back to game</button>
+                        <button id="btnLessonContinue" class="hidden px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">▶ Keep playing vs AI</button>
+                        <button id="btnLessonRestart" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">↺ Restart lesson</button>
+                        <button id="btnLessonNext" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pick another lesson</button>
+                        <button id="btnLessonNewGame" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">New game</button>
                     </div>
                 </div>
 
@@ -1126,6 +1130,8 @@ let handsOnPulseTimer = null;
 let autoPlayStepInProgress = false;
 let lessonIntroTimer = null; // paced origin/why-it-works intro before step 1
 let studyTakeawayKey = ''; // completion takeaway already spoken for this run
+let lessonContinuation = null; // after teaching: keep playing the final position vs AI
+let lessonContinueTimer = null; // waits for the takeaway narration to finish
 let guidanceCache = null;
 let libraryPositionMap = null;
 let modeState = 'game'; // 'game' | 'puzzle' | 'pattern' | 'quiz'
@@ -1402,8 +1408,18 @@ function cancelLessonIntro() {
     cancelPacedToken(lessonIntroTimer);
     lessonIntroTimer = null;
 }
+function cancelLessonContinue() {
+    cancelPacedToken(lessonContinueTimer);
+    lessonContinueTimer = null;
+}
+function clearLessonContinuation() {
+    cancelLessonContinue();
+    lessonContinuation = null;
+    guidanceCache = null;
+}
 function cancelAllPacedSteps() {
     cancelLessonIntro();
+    cancelLessonContinue();
     stopAutoPlay();
     cancelStudyAutoReply();
     cancelAITimer();
@@ -1421,7 +1437,7 @@ function cyclePace() {
     try { localStorage.setItem('luminachess_pace', paceMode); } catch (_) {}
     updatePaceButton();
     // Re-time any pending paced step at the new pace.
-    [autoPlayTimer, studyAutoTimer, aiTimer, puzzleTimer, handsOnTimer, lessonIntroTimer].forEach(token => {
+    [autoPlayTimer, studyAutoTimer, aiTimer, puzzleTimer, handsOnTimer, lessonIntroTimer, lessonContinueTimer].forEach(token => {
         if (token && !token.cancelled && token.onReschedule) {
             const { text, fn, initial, onReschedule } = token;
             cancelPacedToken(token);
@@ -1475,7 +1491,10 @@ function currentHandsOnTarget() {
     }
     if (modeState !== 'game' || !learningMode) return null;
     if (viewIndex !== moveHistoryUCI.length) return null; // reviewing history
-    const opponentWillMove = activeStudy
+    if (lessonContinuation && lessonContinuation.phase !== 'playing') return null;
+    const opponentWillMove = (lessonContinuation && lessonContinuation.phase === 'playing')
+        ? state.turn === lessonContinuation.aiColor
+        : activeStudy
         ? (state.turn !== studySide && (studyAutoReply || gameMode !== 'human'))
         : (gameMode !== 'human' && state.turn === 'b');
     if (opponentWillMove) return null;
@@ -1705,11 +1724,16 @@ function executeMove(m, legalMoves) {
     clearHandsOnPrompt();
     cancelHandsOnTimer();
     cancelLessonIntro(); // a move skips any intro still playing
+    if (lessonContinuation && lessonContinuation.phase === 'waiting' &&
+        isStudyComplete() && state.turn === lessonContinuation.playerColor)
+        activateLessonContinuation(true, true);
     reviewArrowUCI = null;
     cancelStudyAutoReply();
     cancelAITimer();
     if (autoPlayTimer && !autoPlayStepInProgress) stopAutoPlay();
     if (viewIndex < moveHistoryUCI.length) {
+        if (lessonContinuation && viewIndex < (lessonContinuation.lessonLength || 0))
+            clearLessonContinuation();
         moveHistoryUCI = moveHistoryUCI.slice(0, viewIndex);
         moveHistorySAN = moveHistorySAN.slice(0, viewIndex);
         stateSnapshots = stateSnapshots.slice(0, viewIndex + 1);
@@ -1796,13 +1820,21 @@ function executeMove(m, legalMoves) {
     }
     narrate(narrationText);
 
+    // Teaching finished exactly on the lesson line: once the narrator's
+    // takeaway lands, the game continues from this position vs the AI
+    // (or, if it is mate/stalemate, completion options appear instead).
+    if (lessonContinuation && lessonContinuation.phase === 'playing' && lessonEndIsFinal())
+        lessonContinuation.phase = 'complete';
+    const lessonTransition = maybeScheduleLessonContinuation();
     renderAll();
     if (onlineApplying && typeof onlAfterMove === 'function') onlAfterMove(uci, san);
-    maybeTriggerAI();
-    maybeAutoStudyReply();
-    // Hands-On: after the opponent replies (or with Auto-Reply OFF, right
-    // away) explain the next lesson move and wait for the user to play it.
-    if (lessonHandsOn && !handsOnChoice) scheduleHandsOnPrompt();
+    if (!lessonTransition) {
+        maybeTriggerAI();
+        maybeAutoStudyReply();
+        // Hands-On: after the opponent replies (or with Auto-Reply OFF, right
+        // away) explain the next lesson move and wait for the user to play it.
+        if (lessonHandsOn && !handsOnChoice) scheduleHandsOnPrompt();
+    }
 }
 
 function handleSquareClick(sqName, legalMoves) {
@@ -1891,6 +1923,8 @@ function handleSquareClick(sqName, legalMoves) {
 
 function jumpToMove(idx) {
     cancelAllPacedSteps();
+    if (lessonContinuation && idx < (lessonContinuation.lessonLength || 0))
+        clearLessonContinuation();
     handsOnChoice = null;
     autoPlayPaused = false;
     clearHandsOnPrompt();
@@ -1907,7 +1941,11 @@ function jumpToMove(idx) {
         narrate(`Showing move ${Math.ceil(idx / 2)}: ${moveHistorySAN[idx - 1]}`);
     }
     renderAll();
-    if (lessonHandsOn && viewIndex === moveHistoryUCI.length) scheduleHandsOnPrompt();
+    if (isStudyComplete() && !lessonContinuation) maybeScheduleLessonContinuation();
+    else {
+        maybeTriggerAI();
+        if (lessonHandsOn && viewIndex === moveHistoryUCI.length) scheduleHandsOnPrompt();
+    }
 }
 
 function stepHistory(delta) { jumpToMove(viewIndex + delta); }
@@ -1918,6 +1956,7 @@ function resetGame(fromLoadStudy = false) {
         return;
     }
     cancelAllPacedSteps();
+    if (fromLoadStudy !== true) clearLessonContinuation();
     handsOnChoice = null;
     autoPlayPaused = false;
     clearHandsOnPrompt();
@@ -1964,6 +2003,7 @@ function startLessonIntro(study) {
 function loadStudy(study) {
     if (online) { narrate('Leave the online room first — lessons are separate from online games.'); return; }
     if (modeState !== 'game') exitStudyMode();
+    clearLessonContinuation();
     activeStudy = study;
     learningMode = true;
     studySide = flipped ? 'b' : 'w';
@@ -2158,7 +2198,8 @@ function getLearningGuidance() {
         const match = matchBookPosition(state);
         const studyComplete = activeStudy && viewIndex >= activeStudy.moves.length &&
             moveHistoryUCI.slice(0, activeStudy.moves.length).every((m, i) => activeStudy.moves[i] === m) &&
-            viewIndex === activeStudy.moves.length;
+            viewIndex === activeStudy.moves.length &&
+            !(lessonContinuation && lessonContinuation.phase === 'playing');
         if (match && !studyComplete) {
             const uci = match.line.moves[match.ply];
             if (legal.some(m => coordsToSq(m.fr, m.fc) + coordsToSq(m.tr, m.tc) === uci)) {
@@ -2194,6 +2235,7 @@ function maybeAutoStudyReply() {
     if (online) return;
     cancelStudyAutoReply();
     if (handsOnChoice) return; // wait for retry / keep-exploring choice
+    if (lessonContinuation) return; // continuation AI handles replies
     if (!activeStudy || !learningMode || autoPlayTimer || autoPlayStepInProgress || !studyAutoReply) return;
     if (modeState !== 'game') return;
     if (gameMode !== 'human' && state.turn === 'b') return; // vs-AI: the AI moves Black
@@ -2212,6 +2254,119 @@ function maybeAutoStudyReply() {
         if (reply) executeMove(reply, legal);
     }, initial);
     studyAutoTimer.onReschedule = t => { studyAutoTimer = t; };
+}
+
+// ==================== LESSON CONTINUATION ====================
+// When the narrator finishes teaching a lesson, the game does not stop:
+// play continues from the lesson's final position against the AI, with
+// Restart / Pick another lesson / New game in the coach banner. Mate or
+// stalemate endings show completion options instead of forcing play.
+function lessonEndIsFinal() {
+    return getLegalMoves(state).length === 0 || isDrawPosition();
+}
+function maybeScheduleLessonContinuation() {
+    if (online || modeState !== 'game' || !activeStudy) return false;
+    if (!isStudyComplete()) return false;
+    if (lessonContinuation && lessonContinuation.studyId === activeStudy.id &&
+        lessonContinuation.lessonLength === activeStudy.moves.length) {
+        if (lessonContinuation.phase === 'waiting' && !lessonContinueTimer) {
+            const study = activeStudy;
+            lessonContinueTimer = scheduleAfterNarration(lastSpokenText, () => {
+                lessonContinueTimer = null;
+                if (activeStudy !== study || !lessonContinuation ||
+                    lessonContinuation.phase !== 'waiting' || !isStudyComplete()) return;
+                activateLessonContinuation(false);
+            });
+            lessonContinueTimer.onReschedule = t => { lessonContinueTimer = t; };
+        }
+        return true;
+    }
+    const final = lessonEndIsFinal();
+    lessonContinuation = {
+        studyId: activeStudy.id, studyName: activeStudy.name,
+        lessonLength: activeStudy.moves.length,
+        playerColor: studySide, aiColor: studySide === 'w' ? 'b' : 'w',
+        difficulty: (gameMode === 'ai-easy' || gameMode === 'ai-med') ? gameMode : 'ai-easy',
+        phase: final ? 'complete' : 'waiting'
+    };
+    guidanceCache = null;
+    if (!final) {
+        cancelLessonContinue();
+        const study = activeStudy;
+        lessonContinueTimer = scheduleAfterNarration(lastSpokenText, () => {
+            lessonContinueTimer = null;
+            if (activeStudy !== study || !lessonContinuation ||
+                lessonContinuation.phase !== 'waiting' || !isStudyComplete()) return;
+            activateLessonContinuation(false);
+        });
+        lessonContinueTimer.onReschedule = t => { lessonContinueTimer = t; };
+    }
+    return true;
+}
+function activateLessonContinuation(manual, silent) {
+    const cont = lessonContinuation;
+    if (!cont || cont.phase === 'playing') return;
+    cancelLessonContinue();
+    if (lessonEndIsFinal()) {
+        cont.phase = 'complete';
+        renderAll();
+        return;
+    }
+    cont.phase = 'playing';
+    cont.playerColor = studySide;
+    cont.aiColor = studySide === 'w' ? 'b' : 'w';
+    gameMode = cont.difficulty;
+    const modeSelect = document.getElementById('gameModeSelect');
+    if (modeSelect) modeSelect.value = gameMode;
+    guidanceCache = null;
+    clearHandsOnPrompt();
+    const diffLabel = cont.difficulty === 'ai-med' ? 'Medium' : 'Easy';
+    if (!silent) narrate(state.turn === cont.playerColor
+        ? `Lesson done — your move, keep playing! You are ${cont.playerColor === 'w' ? 'White' : 'Black'} against the AI (${diffLabel}) from here.`
+        : `Lesson done — keep playing! The AI (${diffLabel}) moves ${cont.aiColor === 'w' ? 'White' : 'Black'} from here, then it's your turn.`);
+    renderAll();
+    maybeTriggerAI();
+    if (lessonHandsOn && state.turn === cont.playerColor) scheduleHandsOnPrompt();
+}
+function restartCurrentLesson() {
+    if (modeState === 'pattern' && currentPattern) {
+        const puzzle = currentPattern.puzzle;
+        clearLessonContinuation();
+        startPattern(puzzle);
+        return;
+    }
+    if (activeStudy) loadStudy(activeStudy);
+}
+function pickAnotherLesson() {
+    const cont = lessonContinuation;
+    if (cont && cont.phase === 'complete') {
+        // Mate/final ending: go straight to the next lesson in the list.
+        const list = (modeState === 'pattern' || (activeStudy && MATES.includes(activeStudy)))
+            ? MATES : OPENINGS;
+        const idx = activeStudy ? list.indexOf(activeStudy) : -1;
+        const next = list[(idx + 1) % list.length];
+        if (modeState === 'pattern') exitStudyMode();
+        if (next) { loadStudy(next); return; }
+    }
+    const tab = (modeState === 'pattern' || (activeStudy && MATES.includes(activeStudy)))
+        ? 'mates' : 'openings';
+    const tabBtn = document.querySelector(`[data-tab="${tab}"]`);
+    if (tabBtn) tabBtn.click();
+    const tabsCard = tabBtn ? tabBtn.closest('.bg-slate-900\\/85') : null;
+    if (tabsCard) tabsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    narrate('Pick another lesson below — your game stays right here until you choose.');
+}
+function newGameFromLesson() {
+    clearLessonContinuation();
+    if (modeState !== 'game') {
+        modeState = 'game';
+        currentPattern = null;
+        currentPuzzle = null;
+        currentQuiz = null;
+        savedGame = null;
+    }
+    activeStudy = null;
+    resetGame();
 }
 
 // ==================== RENDERING ====================
@@ -2367,6 +2522,23 @@ function renderStudyCoach() {
     if (exploreBtn) exploreBtn.classList.toggle('hidden', !handsOnChoice);
     const resumeBtn = document.getElementById('btnResumeAutoPlay');
     if (resumeBtn) resumeBtn.classList.toggle('hidden', !autoPlayPaused);
+    const contBtn = document.getElementById('btnLessonContinue');
+    const restartBtn = document.getElementById('btnLessonRestart');
+    const nextBtn = document.getElementById('btnLessonNext');
+    const newGameBtn = document.getElementById('btnLessonNewGame');
+    const setLessonEndButtons = (show, canContinue, final) => {
+        if (contBtn) contBtn.classList.toggle('hidden', !(show && canContinue));
+        if (restartBtn) {
+            restartBtn.classList.toggle('hidden', !show);
+            restartBtn.textContent = final ? '↺ Play from start' : '↺ Restart lesson';
+        }
+        if (nextBtn) {
+            nextBtn.classList.toggle('hidden', !show);
+            nextBtn.textContent = final ? 'Next lesson ▶' : 'Pick another lesson';
+        }
+        if (newGameBtn) newGameBtn.classList.toggle('hidden', !show);
+    };
+    setLessonEndButtons(false, false, false);
     if (!banner) return;
     if (modeState === 'pattern' && currentPattern) {
         const { puzzle, ply } = currentPattern;
@@ -2382,6 +2554,7 @@ function renderStudyCoach() {
         if (tryBtn) tryBtn.classList.remove('hidden');
         if (exitBtn) exitBtn.classList.remove('hidden');
         if (legend) { legend.classList.remove('hidden'); legend.classList.add('flex'); }
+        if (ply >= puzzle.solution.length) setLessonEndButtons(true, false, true);
         return;
     }
     if (tryBtn) tryBtn.classList.add('hidden');
@@ -2414,10 +2587,27 @@ function renderStudyCoach() {
     }
     banner.classList.remove('hidden');
     title.textContent = activeStudy.name;
-    if (isStudyComplete()) {
-        badge.textContent = 'Complete!';
-        desc.textContent = `You finished ${activeStudy.name}! ${activeStudy.takeaway || ''} Pick another study below, or keep playing — guidance stays on.`;
+    if (lessonContinuation && lessonContinuation.phase === 'complete' && !isStudyComplete()) {
+        badge.textContent = 'Game over';
+        desc.textContent = 'That game is finished. Play the lesson from the start, try the next lesson, or start a new game.';
         undoBtn.classList.add('hidden');
+        setLessonEndButtons(true, false, true);
+    } else if (lessonContinuation && lessonContinuation.phase === 'playing') {
+        const diffLabel = lessonContinuation.difficulty === 'ai-med' ? 'Medium' : 'Easy';
+        badge.textContent = 'Keep playing!';
+        desc.textContent = state.turn === lessonContinuation.playerColor
+            ? `Lesson done — your move, keep playing vs AI (${diffLabel}) from the lesson position. Guidance stays on.`
+            : `Lesson done — keep playing vs AI (${diffLabel}). AI to move…`;
+        undoBtn.classList.add('hidden');
+        setLessonEndButtons(true, false, false);
+    } else if (isStudyComplete()) {
+        const final = lessonEndIsFinal();
+        badge.textContent = 'Complete!';
+        desc.textContent = final
+            ? `You finished ${activeStudy.name}! ${activeStudy.takeaway || ''} Play it from the start, try the next lesson, or start a new game.`
+            : `You finished ${activeStudy.name}! ${activeStudy.takeaway || ''} Keep playing from here vs AI when the narrator finishes — or tap Keep playing now.`;
+        undoBtn.classList.add('hidden');
+        setLessonEndButtons(true, !final, final);
     } else if (guidance && guidance.kind === 'book' && guidance.line === activeStudy) {
         badge.textContent = `Step ${guidance.ply + 1} / ${activeStudy.moves.length}`;
         desc.textContent = (state.turn !== studySide && studyAutoReply && gameMode === 'human')
@@ -2632,13 +2822,19 @@ function maybeTriggerAI() {
     if (online) return;
     if (handsOnChoice) return; // wait for retry / keep-exploring choice
     if (modeState !== 'game' || autoPlayTimer || autoPlayStepInProgress) return;
-    if (activeStudy && learningMode && studySide === 'b') return; // you are Black in this study
-    if (gameMode === 'human' || state.turn !== 'b' || viewIndex < moveHistoryUCI.length) return;
+    if (lessonContinuation && lessonContinuation.phase !== 'playing') return;
+    const cont = (lessonContinuation && lessonContinuation.phase === 'playing')
+        ? lessonContinuation : null;
+    const aiColor = cont ? cont.aiColor : 'b';
+    const difficulty = cont ? cont.difficulty : gameMode;
+    if (!cont && activeStudy && learningMode && studySide === 'b') return; // you are Black in this study
+    if (difficulty === 'human' || state.turn !== aiColor || viewIndex < moveHistoryUCI.length) return;
     cancelAITimer();
     const paced = learningMode && (activeStudy || viewIndex > 0);
     const fire = () => {
         aiTimer = null;
-        if (modeState !== 'game' || state.turn !== 'b' || gameMode === 'human') return;
+        if (modeState !== 'game' || state.turn !== aiColor || difficulty === 'human') return;
+        if (lessonContinuation && lessonContinuation.phase !== 'playing') return;
         if (viewIndex !== moveHistoryUCI.length) return;
         const curLegal = getLegalMoves(state);
         if (!curLegal.length) return;
@@ -2646,13 +2842,13 @@ function maybeTriggerAI() {
         // Lesson guidance (highlight + narrator) keeps going from the
         // actual position either way; it never blanks out.
         let chosen = curLegal[Math.floor(Math.random() * curLegal.length)];
-        if (gameMode === 'ai-med') {
+        if (difficulty === 'ai-med') {
             const val = { P:1, N:3, B:3, R:5, Q:9, K:0 };
             let best = -999;
             curLegal.forEach(m => {
                 const cap = state.board[m.tr][m.tc];
                 let score = (cap ? val[cap[1]] * 10 : 0) + Math.random() * 0.5;
-                if (isInCheck(applyMoveRaw(state, m).board, 'w')) score += 2;
+                if (isInCheck(applyMoveRaw(state, m).board, aiColor === 'w' ? 'b' : 'w')) score += 2;
                 if (score > best) { best = score; chosen = m; }
             });
         }
@@ -3538,11 +3734,14 @@ function saveGameState() {
         stateSnapshots: stateSnapshots.map(cloneState),
         moveHistoryUCI: moveHistoryUCI.slice(),
         moveHistorySAN: moveHistorySAN.slice(),
-        viewIndex, activeStudy, studySide, flipped, gameMode, selectedSq
+        viewIndex, activeStudy, studySide, flipped, gameMode, selectedSq,
+        lessonContinuation: lessonContinuation ? { ...lessonContinuation } : null
     };
 }
 function exitStudyMode() {
     cancelAllPacedSteps();
+    const restoreContinuation = savedGame ? savedGame.lessonContinuation : null;
+    clearLessonContinuation();
     handsOnChoice = null;
     autoPlayPaused = false;
     clearHandsOnPrompt();
@@ -3568,10 +3767,19 @@ function exitStudyMode() {
         savedGame = null;
         const modeSelect = document.getElementById('gameModeSelect');
         if (modeSelect) modeSelect.value = gameMode;
+        if (restoreContinuation && activeStudy &&
+            restoreContinuation.studyId === activeStudy.id) {
+            lessonContinuation = restoreContinuation;
+            if (lessonEndIsFinal()) lessonContinuation.phase = 'complete';
+            guidanceCache = null;
+        }
     }
     renderAll();
     renderPuzzleTab();
     narrate('Back to your game.');
+    if (lessonContinuation && lessonContinuation.phase === 'waiting')
+        maybeScheduleLessonContinuation();
+    maybeTriggerAI();
     maybeAutoStudyReply();
     if (lessonHandsOn) scheduleHandsOnPrompt();
 }
@@ -3992,6 +4200,7 @@ function patternExamples() {
 }
 function startPattern(puzzle) {
     if (online) { narrate('Leave the online room first — puzzles are separate from online games.'); return; }
+    clearLessonContinuation();
     enterBoardPosition(puzzle.fen);
     modeState = 'pattern';
     currentPuzzle = null;
@@ -4019,7 +4228,13 @@ function patternStep() {
     narrate(done
         ? `${san} — checkmate! That's the ${puzzle.pattern} pattern. ${patternSignature(puzzle.pattern)}`
         : `${san}. ${patternSignature(puzzle.pattern)}`);
-    renderAll();
+    if (done) {
+        lessonContinuation = { pattern: true, studyId: null, studyName: puzzle.pattern,
+            lessonLength: puzzle.solution.length, playerColor: currentPattern.attacker,
+            aiColor: currentPattern.attacker === 'w' ? 'b' : 'w',
+            difficulty: 'ai-easy', phase: 'complete' };
+        renderAll();
+    }
     if (lessonHandsOn && !done) {
         // Defense replies itself; your mating moves wait for your tap.
         if (!schedulePatternDefense()) scheduleHandsOnPrompt();
@@ -4028,6 +4243,7 @@ function patternStep() {
 }
 function patternBack() {
     if (modeState !== 'pattern' || !currentPattern || currentPattern.ply === 0) return;
+    clearLessonContinuation();
     stopAutoPlay();
     cancelHandsOnTimer();
     handsOnChoice = null;
@@ -4509,7 +4725,14 @@ function persistResumeState() {
             moves: moveHistoryUCI.slice(),
             activeStudyId: activeStudy ? activeStudy.id : null,
             studySide, flipped, gameMode, learningMode, studyAutoReply,
-            lessonHandsOn, viewIndex, savedAt: Date.now()
+            lessonHandsOn, viewIndex, savedAt: Date.now(),
+            lessonContinuation: lessonContinuation ? {
+                studyId: lessonContinuation.studyId,
+                lessonLength: lessonContinuation.lessonLength,
+                playerColor: lessonContinuation.playerColor,
+                difficulty: lessonContinuation.difficulty,
+                phase: lessonContinuation.phase
+            } : null
         }));
     } catch (_) {}
 }
@@ -4576,14 +4799,32 @@ function resumeSavedGame() {
         typeof data.viewIndex === 'number' ? data.viewIndex : moveHistoryUCI.length));
     state = cloneState(stateSnapshots[viewIndex]);
     selectedSq = null;
+    clearLessonContinuation();
+    if (data.lessonContinuation && activeStudy &&
+        data.lessonContinuation.studyId === activeStudy.id) {
+        const pc = data.lessonContinuation.playerColor === 'b' ? 'b' : 'w';
+        lessonContinuation = {
+            studyId: activeStudy.id, studyName: activeStudy.name,
+            lessonLength: activeStudy.moves.length,
+            playerColor: pc, aiColor: pc === 'w' ? 'b' : 'w',
+            difficulty: data.lessonContinuation.difficulty === 'ai-med' ? 'ai-med' : 'ai-easy',
+            phase: ['waiting', 'playing', 'complete'].includes(data.lessonContinuation.phase)
+                ? data.lessonContinuation.phase : 'waiting'
+        };
+        if (lessonEndIsFinal()) lessonContinuation.phase = 'complete';
+        guidanceCache = null;
+    }
     updateToggleButtons();
     renderAll(); // re-persists the active record
     narrate(activeStudy
         ? `Welcome back to ${activeStudy.name}. Pick up right where you left off.`
         : 'Welcome back. Your game is right where you left it.');
+    if (lessonContinuation && lessonContinuation.phase === 'waiting')
+        maybeScheduleLessonContinuation();
     maybeTriggerAI(); // refreshed before the bot replied: it still moves
     maybeAutoStudyReply();
-    if (lessonHandsOn) scheduleHandsOnPrompt();
+    if (lessonHandsOn && !(lessonContinuation && lessonContinuation.phase !== 'playing'))
+        scheduleHandsOnPrompt();
     return true;
 }
 
@@ -4870,7 +5111,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.4.24';
+const APP_VERSION = 'v1.4.25';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6245,6 +6486,10 @@ function init() {
         if (currentPattern) startPuzzle(currentPattern.puzzle);
     });
     document.getElementById('btnExitStudyMode').addEventListener('click', exitStudyMode);
+    document.getElementById('btnLessonContinue').addEventListener('click', () => activateLessonContinuation(true));
+    document.getElementById('btnLessonRestart').addEventListener('click', restartCurrentLesson);
+    document.getElementById('btnLessonNext').addEventListener('click', pickAnotherLesson);
+    document.getElementById('btnLessonNewGame').addEventListener('click', newGameFromLesson);
     document.getElementById('btnDailyPuzzle').addEventListener('click', () => startPuzzle(dailyPuzzle(), true));
     document.getElementById('btnDailyNotify').addEventListener('click', toggleDailyNotify);
     renderDailyNotify();
@@ -6291,6 +6536,10 @@ function init() {
     document.getElementById('gameModeSelect').addEventListener('change', e => {
         if (online) { e.target.value = 'human'; narrate('Online game in progress — leave the room to change modes.'); return; }
         gameMode = e.target.value;
+        if (lessonContinuation && lessonContinuation.phase === 'playing') {
+            if (gameMode === 'human') clearLessonContinuation();
+            else lessonContinuation.difficulty = gameMode;
+        }
         if (gameMode === 'human' && !moveHistoryUCI.length && !activeStudy) clearResumeState();
         else persistResumeState();
         clearHandsOnPrompt();
@@ -6304,9 +6553,14 @@ function init() {
         flipped = !flipped;
         if (online) { renderAll(); return; } // view flip only; your color is fixed
         if (activeStudy) studySide = flipped ? 'b' : 'w'; // switch sides mid-lesson
+        if (lessonContinuation && lessonContinuation.phase === 'playing') {
+            lessonContinuation.playerColor = studySide;
+            lessonContinuation.aiColor = studySide === 'w' ? 'b' : 'w';
+        }
         cancelHandsOnTimer();
         clearHandsOnPrompt();
         renderAll();
+        maybeTriggerAI();
         maybeAutoStudyReply();
         if (lessonHandsOn) presentHandsOnPrompt();
     };
@@ -6543,7 +6797,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.4.24 -->
+<!-- Support & Feedback v1.4.25 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -6587,7 +6841,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.4.24', cat='Bug';
+ var APP='LuminaChess', VER='v1.4.25', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
