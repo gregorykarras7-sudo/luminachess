@@ -1,5 +1,7 @@
 # luminachess
 
+**v1.9.2:** ⚪ **White moves first** — a small header at the beginning of the page, above the controls, so it's clear who moves first before you pick a side or start.
+
 **v1.9.1:** 🌐 **Play a Friend above both** — the 🌐 Play a Friend bar now sits above the 💡 Moves bar, and the Filter Piece row moved up from under the board to sit directly below 💡 Moves (order: Play a Friend → Moves → Filters → board).
 
 **v1.9.0:** 🎬 **Short tutorial video, opt-in at the end of the welcome** — a 54-second narrated breakdown (open board vs yourself, choosing White/Black, the 💡 Moves bar and what each of the four helpers does). It only loads if tapped, closing returns to the welcome, and it can be replayed any time from ⚙️ Settings → App. Embedded in `tutorial-video.js` (generated from local `tutorial.mp4`) so it works offline with no binary upload.
