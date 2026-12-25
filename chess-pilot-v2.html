@@ -7867,7 +7867,7 @@ function refresh(){var list=wrap.querySelector("#pmlb-list");list.textContent="L
  readBoard(function(rows){if(!rows.length){list.innerHTML="No community scores yet — be the first! Opt in above, win a game, then Refresh.";return}
   list.innerHTML=rows.map(function(r,i){var me=r.deviceId===S.deviceId;
    return '<div style="display:flex;justify-content:space-between;padding:7px 9px;border-radius:9px;'+(me?"background:#3a2d7a;font-weight:800":"")+'">'+
-   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(i===0?" 👑":" 🏆")+(me?" (you)":"")+"</span><span>♟️ "+(r.elo||1000)+" Elo · "+r.wins+" wins</span></div>"}).join("")})}
+   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(i===0?" 👑":i===1?" 🥈":i===2?" 🥉":" 🏆")+(me?" (you)":"")+"</span><span>♟️ "+(r.elo||1000)+" Elo · "+r.wins+" wins</span></div>"}).join("")})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
 window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refresh};
 })();
