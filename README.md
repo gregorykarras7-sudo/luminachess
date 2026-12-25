@@ -1,3 +1,5 @@
+**v1.9.9:** Music settings copy clarified in plain words — Music turns music on/off, Switch track only changes the song, music gets quieter while the narrator speaks (no more “ducks”).
+
 # luminachess
 
 **v1.9.8:** ⚪ **White/Black-to-move pill removed** — the top "⚪ White to move / ⚫ Black to move" pill is gone entirely, so there's no button-looking element to confuse with the **You play ⚪ White / ⚫ Black** side chooser. The ⚪ White moves first header below the filters stays.
