@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v1.8.9 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v1.9.0 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -462,7 +462,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.8.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.9.0</span>
             </div>
 
             <details class="set-cat">
@@ -571,6 +571,7 @@
                 <div class="set-body">
                     <div class="set-row"><button id="btnDailyNotifySettings" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🔔 Daily puzzle reminder: Off</button><span class="set-desc">Daily new-puzzle nudge.</span></div>
                     <div class="set-row"><button id="btnReplayOnboarding" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">▶ Replay welcome tour</button><span class="set-desc">See the first-run guide again.</span></div>
+                    <div class="set-row"><button id="btnWatchTutorial" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🎬 Watch tutorial video</button><span class="set-desc">54-second breakdown of the board &amp; Moves helpers.</span></div>
                     <div class="set-row"><button type="button" data-support-feedback class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">💬 Support &amp; Feedback</button><span class="set-desc">Bugs, help, ideas.</span></div>
                 </div>
             </details>
@@ -806,6 +807,7 @@
                 <button id="btnOnboardWhite" class="py-2.5 rounded-2xl font-extrabold text-sm bg-slate-100 hover:bg-white text-slate-950 transition">⚪ White</button>
                 <button id="btnOnboardBlack" class="py-2.5 rounded-2xl font-extrabold text-sm bg-slate-950 hover:bg-black text-white border border-slate-500 transition">⚫ Black</button>
             </div>
+            <button id="btnOnboardTutorial" class="hidden w-full py-2.5 rounded-2xl font-extrabold text-sm bg-cyan-600 hover:bg-cyan-500 text-white transition">🎬 Watch the short tutorial (54s) — optional</button>
             <button id="btnOnboardStart" class="w-full py-2.5 rounded-2xl font-extrabold text-sm bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 transition">Start learning instead</button>
         </div>
     </div>
@@ -4782,6 +4784,8 @@ function renderOnboarding() {
         `<span class="w-2 h-2 rounded-full ${i === onboardStep ? 'bg-emerald-400' : 'bg-slate-600'}"></span>`).join('');
     const next = document.getElementById('btnOnboardNext');
     if (next) next.textContent = onboardStep === ONBOARD_CARDS.length - 1 ? 'Done' : 'Next';
+    const tut = document.getElementById('btnOnboardTutorial');
+    if (tut) tut.classList.toggle('hidden', onboardStep !== ONBOARD_CARDS.length - 1);
 }
 function showOnboarding(firstRun = false) {
     onboardFirstRun = !!firstRun;
@@ -5160,6 +5164,69 @@ function maybeShowPieceTip() {
     pieceTipTimer = setTimeout(() => toast.classList.add('hidden'), 4500);
 }
 
+// ==================== TUTORIAL VIDEO (opt-in) ====================
+// Offered at the end of the welcome; the video file lazy-loads only if
+// the player taps it. Closing returns to the welcome / board underneath.
+function openTutorialVideo() {
+    let ov = document.getElementById('tutorialOverlay');
+    if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'tutorialOverlay';
+        ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+        ov.setAttribute('aria-label', 'LuminaChess tutorial video');
+        ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(5,8,18,.92);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+        ov.innerHTML = `<div style="width:min(440px,100%);max-height:94dvh;overflow-y:auto;background:#17172a;color:#fff8ec;border:2px solid #ffd23f;border-radius:22px;padding:18px;box-sizing:border-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+              <strong style="font-size:18px">🎬 Quick tutorial · 54s</strong>
+              <button type="button" id="btnCloseTutorial" aria-label="Close tutorial" style="background:none;border:1px solid rgba(255,255,255,.4);color:#fff8ec;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer">✕ Close</button>
+            </div>
+            <video id="tutorialVideo" controls playsinline preload="auto" style="width:100%;border-radius:14px;margin-top:12px;background:#000"></video>
+            <p id="tutorialStatus" style="font-size:13px;opacity:.85;margin:10px 0 0">Loading video…</p>
+            <div style="font-size:14px;line-height:1.55;margin-top:10px">
+              <strong>The breakdown:</strong>
+              <ul style="margin:6px 0 0;padding-left:20px">
+                <li>Open board — you play yourself, both sides. Pick ⚪ White or ⚫ Black first.</li>
+                <li>💡 Moves bar above the board — all four helpers start <strong>OFF</strong>.</li>
+                <li><strong>Legal-move lighting</strong> — a dot on every square the side to move can reach.</li>
+                <li><strong>Piece colors</strong> — dots colour-coded by piece type.</li>
+                <li><strong>Arrows / lines</strong> — a line from a tapped piece to each move.</li>
+                <li><strong>Highlight last move</strong> — tints where the last move came from and went to.</li>
+                <li>Tapping a piece always shows its own moves, helpers on or off.</li>
+              </ul>
+            </div>
+          </div>`;
+        document.body.appendChild(ov);
+        ov.addEventListener('click', e => { if (e.target === ov) closeTutorialVideo(); });
+        ov.querySelector('#btnCloseTutorial').addEventListener('click', closeTutorialVideo);
+    }
+    ov.style.display = 'flex';
+    const video = ov.querySelector('#tutorialVideo');
+    const status = ov.querySelector('#tutorialStatus');
+    const play = () => {
+        if (window.LUMINA_TUTORIAL_VIDEO && video.getAttribute('src') !== window.LUMINA_TUTORIAL_VIDEO)
+            video.src = window.LUMINA_TUTORIAL_VIDEO;
+        status.textContent = '';
+        const p = video.play(); if (p && p.catch) p.catch(() => { status.textContent = 'Tap ▶ on the video to play.'; });
+    };
+    if (window.LUMINA_TUTORIAL_VIDEO) play();
+    else {
+        status.textContent = 'Loading video…';
+        const sc = document.createElement('script');
+        sc.src = 'tutorial-video.js';
+        sc.onload = play;
+        sc.onerror = () => { status.textContent = 'Video could not load — check your connection and try again.'; };
+        document.head.appendChild(sc);
+    }
+}
+function closeTutorialVideo() {
+    const ov = document.getElementById('tutorialOverlay');
+    if (!ov) return;
+    const video = ov.querySelector('#tutorialVideo');
+    if (video) video.pause();
+    ov.style.display = 'none';
+}
+window.openTutorialVideo = openTutorialVideo;
+
 // ==================== UI WIRING ====================
 // "You play ⚪ White / ⚫ Black" chooser (toolbar) + the default landing:
 // an open board where you play yourself, moving both sides.
@@ -5250,7 +5317,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.8.9';
+const APP_VERSION = 'v1.9.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6874,6 +6941,8 @@ function init() {
         loadStudy(OPENINGS.find(o => o.id === 'italian') || OPENINGS[0]);
     });
     document.getElementById('btnReplayOnboarding').addEventListener('click', () => showOnboarding(false));
+    document.getElementById('btnOnboardTutorial').addEventListener('click', openTutorialVideo);
+    document.getElementById('btnWatchTutorial').addEventListener('click', openTutorialVideo);
 
     // Resume / endgame / review
     document.getElementById('btnResumeGame').addEventListener('click', resumeSavedGame);
@@ -7231,7 +7300,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.8.9 -->
+<!-- PopMash Support & Suggest popup v1.9.0 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7259,7 +7328,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.8.9', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.9.0', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7410,7 +7479,8 @@ function show(n){i=Math.max(0,Math.min(D.slides.length-1,n));var s=D.slides[i];
  ov.querySelectorAll('.pmw-dot').forEach(function(d,j){d.style.background=j===i?'#ffd23f':'rgba(255,255,255,.3)';d.style.width=j===i?'26px':'11px'});
  ov.querySelector('.pmw-back').style.visibility=i===0?'hidden':'visible';
  ov.querySelector('.pmw-next').textContent=i===D.slides.length-1?'▶ Start Playing':'Next ›';
- ov.querySelector('.pmw-count').textContent=(i+1)+' / '+D.slides.length;}
+ ov.querySelector('.pmw-count').textContent=(i+1)+' / '+D.slides.length;
+ var tb=ov.querySelector('.pmw-tutorial');if(tb)tb.style.display=(i===D.slides.length-1)?'block':'none';}
 function keys(e){if(!ov)return;if(e.key==='Escape')close();else if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')show(i-1)}
 function next(){if(i>=D.slides.length-1)close();else show(i+1)}
 function open(){if(ov)return;wasSeen=seen();
@@ -7441,6 +7511,10 @@ function open(){if(ov)return;wasSeen=seen();
  bw.onclick=function(){mark();if(ov){ov.remove();ov=null}document.removeEventListener('keydown',keys);if(window.startSelfGame)window.startSelfGame('w')};
  bb.onclick=function(){mark();if(ov){ov.remove();ov=null}document.removeEventListener('keydown',keys);if(window.startSelfGame)window.startSelfGame('b')};
  crow.appendChild(bw);crow.appendChild(bb);card.appendChild(crow);
+ var tut=el('button','pmw-tutorial','🎬 Watch the short tutorial (54s) — optional');tut.type='button';
+ tut.style.cssText='display:none;width:100%;margin-top:12px;padding:14px;border-radius:14px;border:none;background:#0891b2;color:#fff;font-weight:900;font-size:16px;cursor:pointer';
+ tut.onclick=function(){if(window.openTutorialVideo)window.openTutorialVideo()};
+ card.appendChild(tut);
  ov.appendChild(card);
  ov.addEventListener('click',function(e){if(e.target===ov)close()});
  var tx=null;card.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
