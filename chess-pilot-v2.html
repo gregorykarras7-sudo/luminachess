@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.7.9 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.8.0 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -447,7 +447,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.7.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.8.0</span>
             </div>
 
             <details class="set-cat">
@@ -5164,7 +5164,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.7.9';
+const APP_VERSION = 'v1.8.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6836,89 +6836,6 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.7.9 -->
-<style>
-.sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
-.sf-overlay.open{display:flex}
-.sf-sheet{background:#172033;color:#f4f6fb;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px;padding:20px;box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-.sf-sheet h3{margin:0 36px 6px 0;font-size:20px} .sf-sub{opacity:.78;font-size:13px;margin:0 0 14px;line-height:1.45}
-.sf-close{float:right;border:0;background:rgba(255,255,255,.12);color:inherit;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer}
-.sf-cats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
-.sf-cat{border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer}
-.sf-cat[aria-pressed="true"]{background:#f5c451;color:#2a1e00;border-color:#f5c451}
-.sf-sheet label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
-.sf-sheet textarea,.sf-sheet input{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit;border-radius:12px;padding:12px;font:inherit;font-size:16px}
-.sf-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
-.sf-send{flex:1;min-width:150px;border:0;border-radius:12px;padding:14px;background:#f5c451;color:#2a1e00;font-weight:900;font-size:16px;cursor:pointer}
-.sf-copy{flex:1;min-width:130px;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:14px;background:transparent;color:inherit;font-weight:800;cursor:pointer}
-.sf-status{min-height:20px;font-size:13px;margin-top:10px;color:#ffd97a}
-</style>
-<div class="sf-overlay" id="supportFeedbackOverlay" role="dialog" aria-modal="true" aria-labelledby="sfTitle">
- <div class="sf-sheet">
-  <button class="sf-close" id="sfClose" type="button" aria-label="Close">✕</button>
-  <h3 id="sfTitle">💬 Support &amp; Feedback</h3>
-  <p class="sf-sub">Tell us what happened or what you'd love next. Send opens your email app with everything filled in — nothing is sent until you tap Send there.</p>
-  <label>What kind is it?</label>
-  <div class="sf-cats" id="sfCats">
-   <button class="sf-cat" type="button" data-cat="Bug" aria-pressed="true">🐞 Bug</button>
-   <button class="sf-cat" type="button" data-cat="Idea" aria-pressed="false">💡 Idea</button>
-   <button class="sf-cat" type="button" data-cat="Help" aria-pressed="false">🆘 Help</button>
-   <button class="sf-cat" type="button" data-cat="Other" aria-pressed="false">💬 Other</button>
-  </div>
-  <label for="sfMessage">Your message</label>
-  <textarea id="sfMessage" rows="5" placeholder="What happened? What were you doing when it happened?"></textarea>
-  <label for="sfName">Name (optional)</label>
-  <input id="sfName" type="text" autocomplete="name" placeholder="Your name">
-  <label for="sfEmail">Email for a reply (optional)</label>
-  <input id="sfEmail" type="email" autocomplete="email" placeholder="you@example.com">
-  <div class="sf-actions">
-   <button class="sf-send" id="sfSend" type="button">✉️ Send feedback</button>
-   <button class="sf-copy" id="sfCopy" type="button">📋 Copy feedback</button>
-  </div>
-  <div class="sf-status" id="sfStatus" role="status" aria-live="polite"></div>
- </div>
-</div>
-<script>
-(function(){
- var APP='LuminaChess', VER='v1.7.9', cat='Bug';
- var ov=document.getElementById('supportFeedbackOverlay');
- function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
-  try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
-  try{if(typeof R!=='undefined'&&R&&R.code)return R.code;}catch(e){}
-  var el=document.getElementById('roomCodeBig')||document.getElementById('onlineRoomCode');
-  return el&&el.textContent.trim()?el.textContent.trim():'';}
- function build(){
-  var msg=document.getElementById('sfMessage').value.trim();
-  var name=document.getElementById('sfName').value.trim();
-  var email=document.getElementById('sfEmail').value.trim();
-  var subject='['+APP+' '+VER+'] '+cat;
-  var lines=[msg,'','---','App: '+APP+' '+VER,'Category: '+cat];
-  if(name)lines.push('Name: '+name);
-  if(email)lines.push('Reply email: '+email);
-  var rc=room(); if(rc)lines.push('Room code: '+rc);
-  lines.push('Device/browser: '+navigator.userAgent);
-  lines.push('Screen: '+screen.width+'x'+screen.height+' · Language: '+(navigator.language||''));
-  lines.push('Page: '+location.href.split('?')[0]);
-  return {subject:subject,body:lines.join('\n'),msg:msg};
- }
- function needMsg(){var b=build();if(!b.msg){document.getElementById('sfStatus').textContent='Write a quick message first 🙂';document.getElementById('sfMessage').focus();return null;}return b;}
- function open(){ov.classList.add('open');setTimeout(function(){document.getElementById('sfMessage').focus();},60);}
- function close(){ov.classList.remove('open');}
- document.querySelectorAll('[data-support-feedback]').forEach(function(b){b.addEventListener('click',open);});
- document.getElementById('sfClose').addEventListener('click',close);
- ov.addEventListener('click',function(e){if(e.target===ov)close();});
- document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
- document.querySelectorAll('#sfCats .sf-cat').forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;document.querySelectorAll('#sfCats .sf-cat').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});});});
- document.getElementById('sfSend').addEventListener('click',function(){var b=needMsg();if(!b)return;
-  document.getElementById('sfStatus').textContent='Opening your email app…';
-  location.href='mailto:popmashgames@gmail.com?subject='+encodeURIComponent(b.subject)+'&body='+encodeURIComponent(b.body);});
- document.getElementById('sfCopy').addEventListener('click',function(){var b=needMsg();if(!b)return;
-  var text=b.subject+'\n\n'+b.body, st=document.getElementById('sfStatus');
-  function done(){st.textContent='Copied ✓ Paste it into an email to popmashgames@gmail.com';}
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback();});}else fallback();
-  function fallback(){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){st.textContent='Copy failed — select and copy your message manually.';}ta.remove();}});
-})();
-</script>
 <!-- Source tagging: ?src=facebook|reddit|... first-touch + GoatCounter /src/ hit -->
 <script>
 (function(){
@@ -7212,5 +7129,160 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refresh};
 })();
 </script>
+
+<!-- PopMash Support & Suggest popup v1.8.0 -->
+<style>
+.pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
+.pmf-overlay.open{display:flex}
+.pmf-sheet{background:#172033;color:#f4f6fb;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px;padding:20px;box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.pmf-sheet h3{margin:0 36px 8px 0;font-size:21px}
+.pmf-close{float:right;border:0;background:rgba(255,255,255,.12);color:inherit;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer}
+.pmf-cats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.pmf-cat{border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;font:inherit}
+.pmf-cat[aria-pressed="true"]{background:#f5c451;color:#2a1e00;border-color:#f5c451}
+.pmf-sheet label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+.pmf-sheet textarea,.pmf-sheet input{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit;border-radius:12px;padding:12px;font:inherit;font-size:16px}
+.pmf-send{width:100%;border:0;border-radius:12px;padding:14px;background:#f5c451;color:#2a1e00;font-weight:900;font-size:16px;cursor:pointer;margin-top:16px;font-family:inherit}
+.pmf-send:disabled{opacity:.55;cursor:wait}
+.pmf-status{min-height:20px;font-size:14px;margin-top:10px;color:#ffd97a}
+.pmf-fallback{display:none;gap:10px;margin-top:10px;flex-wrap:wrap}
+.pmf-fallback.show{display:flex}
+.pmf-fallback button{flex:1;min-width:130px;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:12px;background:transparent;color:inherit;font-weight:800;cursor:pointer;font:inherit}
+.pmf-thanks{text-align:center;padding:18px 4px 8px}
+.pmf-thanks .pmf-big{font-size:52px;line-height:1}
+.pmf-thanks h3{margin:12px 0 8px}
+.pmf-thanks p{margin:0 0 6px;font-size:16px;line-height:1.5}
+</style>
+<div class="pmf-overlay" id="pmfOverlay" role="dialog" aria-modal="true" aria-labelledby="pmfTitle">
+ <div class="pmf-sheet" id="pmfSheet"></div>
+</div>
+<script>
+(function(){
+ var APP='LuminaChess', VER='v1.8.0', EMAIL='popmashgames@gmail.com';
+ var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
+ var mode='support', cat='Bug', lastPayload=null;
+ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+ function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
+  try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
+  try{if(typeof R!=='undefined'&&R&&R.code)return R.code;}catch(e){}
+  var el=document.getElementById('roomCodeBig')||document.getElementById('onlineRoomCode');
+  return el&&el.textContent.trim()?el.textContent.trim():'';}
+ function render(){
+  var suggest=mode==='suggest';
+  sheet.innerHTML=
+   '<button class="pmf-close" id="pmfClose" type="button" aria-label="Close">✕</button>'
+   +'<h3 id="pmfTitle">'+(suggest?'💡 Suggest a Game':'💬 Support &amp; Feedback')+'</h3>'
+   +(suggest
+     ? '<label for="pmfGame">Game</label><input id="pmfGame" type="text" placeholder="Game name">'
+       +'<label for="pmfMessage">Details</label><textarea id="pmfMessage" rows="4" placeholder="How does it play?"></textarea>'
+     : '<div class="pmf-cats" id="pmfCats">'
+       +['Bug','Idea','Help','Other'].map(function(c){var ic={Bug:'🐞',Idea:'💡',Help:'🆘',Other:'💬'}[c];return '<button class="pmf-cat" type="button" data-cat="'+c+'" aria-pressed="'+(c===cat)+'">'+ic+' '+c+'</button>';}).join('')
+       +'</div>'
+       +'<label for="pmfMessage">Message</label><textarea id="pmfMessage" rows="5" placeholder="What happened?"></textarea>')
+   +'<label for="pmfName">Name (optional)</label><input id="pmfName" type="text" autocomplete="name" placeholder="Your name">'
+   +'<label for="pmfEmail">Email (optional)</label><input id="pmfEmail" type="email" autocomplete="email" placeholder="you@example.com">'
+   +'<input id="pmfHoney" type="text" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">'
+   +'<button class="pmf-send" id="pmfSend" type="button">Send</button>'
+   +'<div class="pmf-fallback" id="pmfFallback"><button type="button" id="pmfMail">Open email app</button><button type="button" id="pmfCopy">Copy</button></div>'
+   +'<div class="pmf-status" id="pmfStatus" role="status" aria-live="polite"></div>';
+  document.getElementById('pmfClose').addEventListener('click',close);
+  var cats=document.getElementById('pmfCats');
+  if(cats)cats.querySelectorAll('.pmf-cat').forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;cats.querySelectorAll('.pmf-cat').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});});});
+  document.getElementById('pmfSend').addEventListener('click',send);
+  document.getElementById('pmfMail').addEventListener('click',function(){if(lastPayload)location.href='mailto:'+EMAIL+'?subject='+encodeURIComponent(lastPayload._subject)+'&body='+encodeURIComponent(lastPayload.message);});
+  document.getElementById('pmfCopy').addEventListener('click',copyFallback);
+ }
+ function open(m){mode=m;render();ov.classList.add('open');setTimeout(function(){var f=document.getElementById(mode==='suggest'?'pmfGame':'pmfMessage');if(f)f.focus();},60);}
+ function close(){ov.classList.remove('open');}
+ function thanks(){
+  sheet.innerHTML='<div class="pmf-thanks"><div class="pmf-big">🎉</div><h3>Thank you!</h3><p>'
+   +(mode==='suggest'?'Your game suggestion was sent.':'Your message was sent.')
+   +'</p><button class="pmf-send" id="pmfDone" type="button">Close</button></div>';
+  document.getElementById('pmfDone').addEventListener('click',close);
+  document.getElementById('pmfDone').focus();
+ }
+ function build(){
+  var suggest=mode==='suggest';
+  var game=suggest?document.getElementById('pmfGame').value.trim():'';
+  var msg=document.getElementById('pmfMessage').value.trim();
+  var name=document.getElementById('pmfName').value.trim();
+  var email=document.getElementById('pmfEmail').value.trim();
+  var st=document.getElementById('pmfStatus');
+  if(suggest&&!game){st.textContent='Enter a game name 🙂';document.getElementById('pmfGame').focus();return null;}
+  if(!suggest&&!msg){st.textContent='Write a quick message first 🙂';document.getElementById('pmfMessage').focus();return null;}
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){st.textContent='That email looks off — fix it or leave it blank.';document.getElementById('pmfEmail').focus();return null;}
+  var subject=suggest?'[PopMash] Game suggestion: '+game:'['+APP+' '+VER+'] '+cat;
+  var lines=[];
+  if(suggest){lines.push('Game suggestion: '+game);if(msg)lines.push('','Details:',msg);}
+  else lines.push(msg);
+  lines.push('','---','App: '+APP+' '+VER,'Type: '+(suggest?'Game suggestion':cat));
+  if(name)lines.push('Name: '+name);
+  if(email)lines.push('Reply email: '+email);
+  var rc=room();if(rc)lines.push('Room code: '+rc);
+  lines.push('Device/browser: '+navigator.userAgent);
+  lines.push('Screen: '+screen.width+'x'+screen.height+' · Language: '+(navigator.language||''));
+  lines.push('Page: '+location.href.split('?')[0]);
+  var payload={name:name||'PopMash player',message:lines.join('\n'),app:APP+' '+VER,type:suggest?'Game suggestion':cat,_subject:subject,_template:'table',_captcha:'false',_honey:document.getElementById('pmfHoney').value};
+  if(game)payload.game=game;
+  if(email){payload.email=email;payload._replyto=email;}
+  return payload;
+ }
+ function copyFallback(){
+  if(!lastPayload)return;
+  var text=lastPayload._subject+'\n\n'+lastPayload.message, st=document.getElementById('pmfStatus');
+  function done(){st.textContent='Copied ✓ Paste it into an email to '+EMAIL;}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fb();});}else fb();
+  function fb(){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){st.textContent='Copy failed — email '+EMAIL;}ta.remove();}
+ }
+ function send(){
+  var payload=build();if(!payload)return;
+  lastPayload=payload;
+  var btn=document.getElementById('pmfSend'), st=document.getElementById('pmfStatus');
+  btn.disabled=true;btn.textContent='Sending…';st.textContent='';
+  document.getElementById('pmfFallback').classList.remove('show');
+  fetch('https://formsubmit.co/ajax/'+EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)})
+   .then(function(r){return r.json().catch(function(){return {};});})
+   .then(function(data){
+     var ok=data&&(data.success===true||data.success==='true');
+     var held=data&&/activation/i.test(String(data.message||''));
+     if(ok||held){thanks();}
+     else throw new Error((data&&data.message)||'send failed');
+   })
+   .catch(function(){
+     btn.disabled=false;btn.textContent='Send';
+     st.textContent='Could not send automatically — try again, or use email/copy below.';
+     document.getElementById('pmfFallback').classList.add('show');
+   });
+ }
+ ov.addEventListener('click',function(e){if(e.target===ov)close();});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov.classList.contains('open'))close();});
+ document.addEventListener('click',function(e){
+  var t=e.target.closest?e.target.closest('[data-pmf-suggest],[data-support-feedback],#mSupport,a[href^="mailto:popmashgames@gmail.com"]'):null;
+  if(!t)return;
+  e.preventDefault();e.stopPropagation();
+  var hint=((t.getAttribute&&((t.getAttribute('aria-label')||'')+' '+(t.getAttribute('href')||'')))||'')+' '+(t.textContent||'');
+  open(t.hasAttribute('data-pmf-suggest')||/suggest/i.test(hint)?'suggest':'support');
+ },true);
+ function addSuggestButtons(root){
+  (root||document).querySelectorAll('[data-support-feedback],#mSupport,a[href^="mailto:popmashgames@gmail.com"]').forEach(function(el){
+   if(el.dataset.pmfSuggestAdded)return;
+   var hint=((el.getAttribute('aria-label')||'')+' '+(el.getAttribute('href')||''))+' '+(el.textContent||'');
+   if(/suggest/i.test(hint))return;
+   var parent=el.parentElement;
+   if(parent&&parent.querySelector('[data-pmf-suggest]')){el.dataset.pmfSuggestAdded='1';return;}
+   el.dataset.pmfSuggestAdded='1';
+   var b=document.createElement(el.tagName==='A'?'a':'button');
+   if(el.tagName==='A'){b.href='#';}else{b.type='button';}
+   b.className=el.className;b.setAttribute('data-pmf-suggest','1');b.textContent='💡 Suggest a Game';
+   if(el.getAttribute('style'))b.setAttribute('style',el.getAttribute('style'));
+   el.insertAdjacentElement('afterend',b);
+  });
+ }
+ addSuggestButtons(document);
+ if(window.MutationObserver){new MutationObserver(function(){addSuggestButtons(document);}).observe(document.body,{childList:true,subtree:true});}
+ window.PopMashFeedback={open:open};
+})();
+</script>
+
 </body>
 </html>
