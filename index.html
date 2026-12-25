@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.6 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.7 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -483,7 +483,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.9.6</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.9.7</span>
             </div>
 
             <details class="set-cat">
@@ -568,7 +568,7 @@
                 <div class="set-body">
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
                     <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music is the master on/off. ⏭ Switch track cycles tracks only — never turns music off. Ducks under the narrator.</span></div>
-                    <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">Coach explains moves in text.</span></div>
+                    <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">Coach explains moves in text. Read Aloud speaks slower and clearer, slowest in Learning Mode.</span></div>
                     <div class="set-row"><span class="text-xs font-semibold text-slate-200">Narrator voice</span>
                         <span class="flex flex-wrap items-center gap-2"><select id="setNarratorVoiceSelect" title="Narrator voice" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 border border-slate-600 text-slate-100">
                             <option value="female">Female voice</option><option value="male">Male voice</option><option value="default">Default voice</option>
@@ -1357,7 +1357,37 @@ function splitNarrationSentences(text) {
         fragment = '';
     }
     if (fragment) sentences.push(fragment);
-    return sentences.length ? sentences : [clean];
+    // Long sentences split at commas/semicolons so the voice pauses
+    // and each idea lands clearly instead of rushing through.
+    const paced = [];
+    for (const sentence of sentences) {
+        if (sentence.length <= 95) { paced.push(sentence); continue; }
+        let rest = sentence;
+        while (rest.length > 95) {
+            let cut = Math.max(rest.lastIndexOf(', ', 95), rest.lastIndexOf('; ', 95));
+            if (cut < 40) cut = rest.lastIndexOf(' ', 95);
+            if (cut < 40) break;
+            paced.push(rest.slice(0, cut + 1).trim());
+            rest = rest.slice(cut + 1).trim();
+        }
+        if (rest) paced.push(rest);
+    }
+    return paced.length ? paced : [clean];
+}
+// Clearer speech (Gregory Dec 24): say chess notation out loud properly —
+// arrows become "to", squares get a space ("e 4"), symbols become words.
+// Display text is unchanged; only what the voice says is adjusted.
+function spokenNarrationText(text) {
+    return String(text || '')
+        .replace(/O-O-O/g, 'castle queenside')
+        .replace(/O-O/g, 'castle kingside')
+        .replace(/\s*→\s*/g, ' to ')
+        .replace(/\s*×\s*/g, ' captures ')
+        .replace(/\b([KQRBN])x?([a-h])([1-8])\b/g, '$1 $2 $3')
+        .replace(/\b([a-h])([1-8])\b/g, '$1 $2')
+        .replace(/\+/g, ' check')
+        .replace(/#/g, ' checkmate')
+        .replace(/\s+/g, ' ').trim();
 }
 function narrate(text, forceSpeak = false) {
     lastSpokenText = text;
@@ -1368,14 +1398,14 @@ function narrate(text, forceSpeak = false) {
     try {
         window.speechSynthesis.cancel();
         const voice = pickNarratorVoice();
-        const sentences = splitNarrationSentences(text);
+        const sentences = splitNarrationSentences(spokenNarrationText(text));
         const bars = document.getElementById('speakBars');
         sentences.forEach((sentence, i) => {
             const utt = new SpeechSynthesisUtterance(sentence);
             if (voice) { utt.voice = voice; utt.lang = voice.lang || 'en-US'; }
             else if (narratorVoicePref !== 'default') utt.lang = 'en-US';
-            utt.rate = 0.98; // near-natural pace; slower reads as robotic
-            utt.pitch = 1.0; // no pitch shifting — it adds the robot sound
+            utt.rate = learningMode ? 0.82 : 0.90; // clearer + slower; slowest in Learning Mode
+            utt.pitch = 0.98; // a touch lower reads calmer and clearer
             utt.volume = 1;
             const isLast = i === sentences.length - 1;
             utt.onstart = () => bars && bars.classList.remove('hidden');
@@ -1391,13 +1421,13 @@ function narrate(text, forceSpeak = false) {
 
 // ==================== LESSON PACING ====================
 // Auto-play / auto-reply wait long enough to read (or hear) the narrator's
-// explanation of the move just played: ~320ms per word, 3s-9s, scaled by Pace.
+// explanation of the move just played: ~385ms per word, scaled by Pace.
 const PACE_MULTIPLIERS = { Slow: 1.5, Normal: 1, Fast: 0.55 };
 function narrationDelayMs(text, initial = false) {
     const mult = PACE_MULTIPLIERS[paceMode] || 1;
     if (initial) return Math.max(400, Math.round(900 * mult));
     const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
-    const base = Math.min(9000, Math.max(3000, words * 320));
+    const base = Math.min(11000, Math.max(3200, words * 385)); // matches slower narrator
     return Math.max(1500, Math.round(base * mult));
 }
 function isSpeaking() {
@@ -5362,7 +5392,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.9.6';
+const APP_VERSION = 'v1.9.7';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7355,7 +7385,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.9.6 -->
+<!-- PopMash Support & Suggest popup v1.9.7 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7383,7 +7413,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.9.6', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.9.7', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7765,7 +7795,7 @@ function clean(t){
  return t.replace(/\s+([.,!?;:])/g,'$1').replace(/\.{2,}/g,'.').trim();
 }
 function chunks(t){
- var MAX=140,parts=t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[],out=[],cur='';
+ var MAX=110,parts=t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[],out=[],cur='';
  parts.forEach(function(p){p=p.trim();if(!p)return;
   while(p.length>MAX){var cut=p.lastIndexOf(' ',MAX);if(cut<50)cut=MAX;
    if(cur){out.push(cur);cur=''}out.push(p.slice(0,cut).trim());p=p.slice(cut).trim();}
@@ -7850,7 +7880,7 @@ function start(btn,el){
  utterances=parts.map(function(p){
   var u=new SpeechSynthesisUtterance(p);
   if(voice){u.voice=voice;u.lang=voice.lang;}
-  u.rate=0.98;u.pitch=1;u.volume=1;
+  u.rate=0.88;u.pitch=0.98;u.volume=1; /* clearer, slower */
   u.onend=function(){if(speaking&&sess===session&&currentUtterance===u){currentUtterance=null;speakNext(sess);}};
   u.onerror=function(ev){
    var err=(ev&&ev.error)||'';

@@ -1,5 +1,7 @@
 # luminachess
 
+**v1.9.7:** 🎙 **Narrator clearer + slower in Learning Mode** — Coach Narrator speech drops to 0.82× in Learning Mode (0.90× in a normal game, was 0.98×), long sentences split at commas for natural pauses, and chess notation is spoken clearly ("e2 → e4" becomes "e 2 to e 4", castling/check/checkmate said as words; on-screen text unchanged). Lesson pacing waits longer per word to match. The welcome/How-to Narrate voice is slower too (0.88×, shorter chunks).
+
 **v1.9.6:** 🎙 **Coach Narrator under the Opening Book** — the 🎙 Coach Narrator card now sits below the Opening Book / study banner (and above the Openings/Mates/Puzzles/History tabs), so the book guidance reads first and the coach explanation follows under it.
 
 **v1.9.5:** 🎓 **Learning Mode explained separately + smaller yellow arrows + violet previous-move border** — the welcome slides and welcome tour now have their own Learning Mode step, separate from the 💡 Moves helpers: it starts OFF on the open board/vs the bot, lessons turn it ON, a small yellow arrow + glowing squares show the lesson/book move, and the toggle lives in ⚙️ Settings → 🎓 Lessons. The yellow Learning arrow is about half as thick with a smaller head. The previous-move (Highlight last move) border is now violet instead of yellow, so it can never be confused with Learning Mode.
