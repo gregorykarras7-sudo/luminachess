@@ -384,7 +384,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.1.5 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.1.6 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -572,7 +572,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.1.5</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.1.6</span>
             </div>
 
             <details class="set-cat">
@@ -5897,7 +5897,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.1.5';
+const APP_VERSION = 'v2.1.6';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7934,7 +7934,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.1.5 -->
+<!-- PopMash Support & Suggest popup v2.1.6 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7962,7 +7962,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.1.5', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v2.1.6', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -8258,7 +8258,7 @@ else addButton();
 <script>
 (function(){
 if(window.PMNarrate)return;
-var speaking=false,activeBtn=null,queue=[],utterances=[],currentUtterance=null,watchers=[],keepAlive=null,quietChecks=0;session=0;
+var speaking=false,activeBtn=null,queue=[],utterances=[],currentUtterance=null,watchers=[],keepAlive=null,quietChecks=0,session=0;
 function clean(t){
  t=(t||'')
   .replace(/Q\s*♠\uFE0F?/g,'Queen of spades').replace(/A\s*♠\uFE0F?/g,'Ace of spades')
@@ -8333,7 +8333,7 @@ function stop(){
 function speakNext(sess){
  if(!speaking||sess!==session)return;
  if(!queue.length){finish();return;}
- var u=queue.shift();currentUtterance=u;
+ var u=queue.shift();currentUtterance=u;quietChecks=0;
  try{speechSynthesis.speak(u);}catch(e){stop();}
 }
 function panelText(el){
@@ -8343,6 +8343,62 @@ function panelText(el){
  return clean(c.textContent||c.innerText||'');
 }
 function welcomeText(el){try{var sl=window.LuminaWelcomeSlides||[];var out=[];var start=-1;try{var t=el&&el.querySelector?el.querySelector('.lw-title'):null;var title=t?(t.textContent||'').trim():'';if(title)sl.forEach(function(s,j){if(start<0&&(s.title||'').trim()===title)start=j;});}catch(e){}if(start>=0){sl.slice(start).forEach(function(s){out.push(s.title+'. '+s.subtitle+' '+s.points.map(function(p){return p[0]+': '+p[1];}).join(' '));});}return clean(out.join('\n'));}catch(e){return '';}}
+function startKeepAlive(sess){
+ clearKeepAlive();
+ keepAlive=setInterval(function(){
+  if(!speaking||sess!==session){clearKeepAlive();return;}
+  try{
+   speechSynthesis.resume();
+   if(currentUtterance&&!speechSynthesis.speaking&&!speechSynthesis.pending){
+    if(++quietChecks>=2){currentUtterance=null;speakNext(sess);}
+   }else quietChecks=0;
+  }catch(e){}
+ },4000);
+}
+function start(btn,el){
+ if(speaking){stop();return;}
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
+  flash(btn,'🔇 Narrate unavailable');
+  return;
+ }
+ var isWelcome=!!(el&&el.querySelector&&el.querySelector('.lw-title'));
+ var text=isWelcome?(welcomeText(el)||panelText(el)):panelText(el);
+ var parts=text?chunks(text):[];
+ if(!parts.length){flash(btn,'🔇 Nothing to read');return;}
+ activeBtn=btn;setBtn(true);
+ var sess=++session;
+ var voice=pickVoice();
+ utterances=parts.map(function(part){
+  var u=new SpeechSynthesisUtterance(part);
+  if(voice){u.voice=voice;u.lang=voice.lang;}
+  u.rate=0.88;u.pitch=0.98;u.volume=1;
+  u.onend=function(){if(speaking&&sess===session&&currentUtterance===u){currentUtterance=null;speakNext(sess);}};
+  u.onerror=function(ev){
+   var err=ev&&ev.error;
+   if(err==='canceled'||err==='interrupted')return;
+   if(speaking&&sess===session&&currentUtterance===u){currentUtterance=null;speakNext(sess);}
+  };
+  return u;
+ });
+ queue=utterances.slice();
+ speaking=true;quietChecks=0;
+ try{
+  var mo=new MutationObserver(function(){
+   if(!document.contains(el)){stop();return;}
+   var n=el;
+   while(n&&n!==document.body){
+    if(n.classList&&n.classList.contains('hidden')){stop();return;}
+    if(n.style&&n.style.display==='none'){stop();return;}
+    n=n.parentElement;
+   }
+  });
+  mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
+  watchers.push(mo);
+ }catch(e){}
+ try{speechSynthesis.resume();}catch(e){}
+ speakNext(sess);
+ startKeepAlive(sess);
+}
 function narrateClick(btn,el){
  return function(ev){
   if(ev){if(ev.preventDefault)ev.preventDefault();if(ev.stopPropagation)ev.stopPropagation();}
