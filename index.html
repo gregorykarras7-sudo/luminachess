@@ -358,7 +358,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.0.8 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.0.9 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -514,7 +514,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.0.8</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.0.9</span>
             </div>
 
             <details class="set-cat">
@@ -612,7 +612,7 @@
                 <summary class="text-amber-300">🎓 Lessons</summary>
                 <div class="set-body">
                     <div class="set-row"><button id="toggleLearning" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Guide Lines: OFF</button><span class="set-desc">A small yellow arrow and glowing squares show the suggested lesson or book move. They start OFF; lessons turn them ON.</span></div>
-                    <div class="set-row"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="set-desc">Watch, or move pieces yourself.</span></div>
+                    <div class="set-row"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="set-desc">Watch, or move pieces yourself. 🤖 Learn Bot in the lesson banner makes the exact lesson move for you.</span></div>
                     <div class="set-row"><button id="setStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button><span class="set-desc">Auto-play speed.</span></div>
                     <div class="set-row"><button id="setStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button><span class="set-desc">Opponent reply plays itself.</span></div>
                 </div>
@@ -694,6 +694,7 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button id="btnPlayStudyStep" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">▶ Play Step</button>
+                        <button id="btnLearnBot" title="Learn Bot makes the exact move this lesson is teaching, so you can watch and learn. It only ever plays that lesson move." class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">🤖 Learn Bot</button>
                         <button id="btnAutoPlayStudy" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Play Study</button>
                         <button id="btnUndoRetry" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">↺ Undo &amp; Retry</button>
                         <button id="btnStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button>
@@ -1784,6 +1785,72 @@ function pauseAutoPlayForExploration() {
     renderStudyCoach();
     return true;
 }
+
+// ==================== LEARN BOT ====================
+// Gregory (Dec 25): a bot that makes the move in the lesson for the user
+// to learn. It is lesson-aware and STRICT: it only ever plays the exact
+// next move of the active lesson (activeStudy.moves at the current step,
+// with the played history matching the lesson line so far), or the exact
+// next solution move of a mating-pattern lesson. It never uses the
+// off-book suggested-move fallback, never plays another book line, and
+// never guesses: off the lesson line it explains and plays nothing.
+function learnBotLessonMove() {
+    if (online) {
+        narrate('Learn Bot works inside a lesson — leave the online room first.');
+        return false;
+    }
+    cancelLessonIntro();
+    stopAutoPlay();
+    autoPlayPaused = false;
+    if (handsOnChoice) {
+        narrate('Retry the highlighted move, or keep exploring — pick one in the lesson banner. Learn Bot only plays the lesson move once you are back on the lesson line.');
+        return false;
+    }
+    if (modeState === 'pattern' && currentPattern) {
+        if (currentPattern.ply >= currentPattern.puzzle.solution.length) {
+            narrate('That pattern lesson is finished — Learn Bot has no lesson move left to play.');
+            return false;
+        }
+        clearHandsOnPrompt();
+        cancelHandsOnTimer();
+        return patternStep(); // plays exactly puzzle.solution[ply]
+    }
+    if (modeState !== 'game' || !activeStudy) {
+        narrate('Learn Bot works inside a lesson. Pick an Opening or Mate lesson below, then tap 🤖 Learn Bot and it will make the move the lesson is teaching.');
+        return false;
+    }
+    if (lessonContinuation && (lessonContinuation.phase === 'playing' || lessonContinuation.phase === 'complete')) {
+        narrate('The lesson is finished, so Learn Bot has no lesson move to play. Restart the lesson or pick another one.');
+        return false;
+    }
+    if (viewIndex !== moveHistoryUCI.length) {
+        narrate('You are looking back at an earlier move. Return to Live first — Learn Bot only plays the lesson move from the live lesson position.');
+        return false;
+    }
+    if (viewIndex >= activeStudy.moves.length) {
+        narrate(`That lesson is complete — Learn Bot has no lesson move left to play in ${activeStudy.name}.`);
+        return false;
+    }
+    const onLessonLine = moveHistoryUCI.every((m, i) => uciMatches(m, activeStudy.moves[i]));
+    if (!onLessonLine) {
+        narrate(`You are off the ${activeStudy.name} lesson line, so Learn Bot will not guess a move. It only plays the exact move the lesson is teaching — use Undo & Retry or restart the lesson to get back on the line.`);
+        return false;
+    }
+    const lessonUCI = activeStudy.moves[viewIndex];
+    const legal = getLegalMoves(state);
+    const m = legal.find(mv => uciMatches(moveUCI(mv), lessonUCI));
+    if (!m || !uciMatches(moveUCI(m), lessonUCI)) {
+        narrate('Learn Bot could not find the exact lesson move in this position, so it played nothing.');
+        return false;
+    }
+    clearHandsOnPrompt();
+    cancelHandsOnTimer();
+    cancelStudyAutoReply();
+    cancelAITimer();
+    executeMove(m, legal);
+    return true;
+}
+
 function startAutoPlayStudy() {
     autoPlayPaused = false;
     const apBtn = document.getElementById('btnAutoPlayStudy');
@@ -2817,6 +2884,14 @@ function renderStudyCoach() {
     updateLessonModeButton();
     const playStepBtn = document.getElementById('btnPlayStudyStep');
     if (playStepBtn) playStepBtn.textContent = lessonHandsOn ? '👀 Show me' : '▶ Play Step';
+    const learnBotBtn = document.getElementById('btnLearnBot');
+    if (learnBotBtn) {
+        const inPatternLesson = modeState === 'pattern' && currentPattern &&
+            currentPattern.ply < currentPattern.puzzle.solution.length;
+        const inStudyLesson = modeState === 'game' && activeStudy && !isStudyComplete() &&
+            !(lessonContinuation && (lessonContinuation.phase === 'playing' || lessonContinuation.phase === 'complete'));
+        learnBotBtn.classList.toggle('hidden', !(inPatternLesson || inStudyLesson));
+    }
     const retryBtn = document.getElementById('btnHandsOnRetry');
     if (retryBtn) retryBtn.classList.toggle('hidden', !handsOnChoice);
     const exploreBtn = document.getElementById('btnHandsOnExplore');
@@ -4546,7 +4621,7 @@ function startPattern(puzzle) {
     if (lessonHandsOn && presentHandsOnPrompt(true)) return;
     narrate(`${puzzle.pattern} — ${patternSignature(puzzle.pattern)} ` +
         `Mate in ${puzzle.mateIn}. Gold shows the mating move; red is the mated king, ` +
-        `purple its blocked escapes, cyan the covering pieces. Press Play Step or Auto-Play, ` +
+        `purple its blocked escapes, cyan the covering pieces. Press Play Step, 🤖 Learn Bot or Auto-Play, ` +
         `or switch the lesson to Hands-On and move the pieces yourself.`);
 }
 function patternStep() {
@@ -5014,7 +5089,7 @@ const ONBOARD_CARDS = [
     },
     {
         title: "📚 Learn — Lessons, Openings & Mates",
-        body: "Below the board are four tabs: Openings, Mates, Puzzles and History. Search finds openings, mates and patterns by name, and ☆ Favorites shows only the ones you starred. Openings has 55 opening lessons and Mates has 16 mate lines plus the mating-pattern gallery. Tap any card to start learning. The coach banner explains the idea, where the name came from, why it works and the takeaway. ▶ Play Step moves one step, Auto-Play Study plays the lesson through, and Pace changes the speed. Lesson: Watch lets it play for you; Hands-On explains the move, lights it with Guide Lines and lets you move the piece yourself, with a gentle redirect if you go wrong. Auto-Reply plays the opponent's reply for you. At the end you can keep playing the position against the computer, restart, or pick another lesson."
+        body: "Below the board are four tabs: Openings, Mates, Puzzles and History. Search finds openings, mates and patterns by name, and ☆ Favorites shows only the ones you starred. Openings has 55 opening lessons and Mates has 16 mate lines plus the mating-pattern gallery. Tap any card to start learning. The coach banner explains the idea, where the name came from, why it works and the takeaway. ▶ Play Step moves one step, Auto-Play Study plays the lesson through, and Pace changes the speed. Lesson: Watch lets it play for you; Hands-On explains the move, lights it with Guide Lines and lets you move the piece yourself, with a gentle redirect if you go wrong. 🤖 Learn Bot in the lesson banner makes the exact move the lesson is teaching for you, so you can watch it and learn — it only ever plays that lesson move, never a different move, and if you wander off the lesson line it will not guess: Undo & Retry or restart to get back on the line. Auto-Reply plays the opponent's reply for you. At the end you can keep playing the position against the computer, restart, or pick another lesson."
     },
     {
         title: "🎙 Coach Narrator & voice",
@@ -5461,7 +5536,7 @@ function openTutorialVideo() {
                 <li>🌐 Play a Friend: create a room and share the invite, or join with a code. Book hint, draw offers, resign, rematch, and resume within 7 days.</li>
                 <li>💡 Moves bar: Legal-move lighting, Piece colors, Arrows / lines and Highlight last move — all OFF to start. Filter Piece narrows them to one piece type.</li>
                 <li>🎓 Guide Lines: small yellow arrow and glowing squares show the lesson or book move. OFF to start, lessons turn them ON; toggle in ⚙️ Settings → 🎓 Lessons.</li>
-                <li>Openings (55), Mates (16 lines plus pattern gallery), search and ☆ Favorites. Watch or Hands-On, Play Step, Auto-Play, Pace, Auto-Reply, then keep playing vs the computer.</li>
+                <li>Openings (55), Mates (16 lines plus pattern gallery), search and ☆ Favorites. Watch or Hands-On, Play Step, 🤖 Learn Bot (it makes the exact move the lesson is teaching for you — only that lesson move, never a guess), Auto-Play, Pace, Auto-Reply, then keep playing vs the computer.</li>
                 <li>🎙 Coach Narrator explains moves under the Opening Book. Read Aloud speaks slower and clearer; choose the voice, Replay, or use 🎤 Voice to say your moves.</li>
                 <li>Puzzles: 58 mates, Daily Puzzle with streak and reminder, Mate in 1/2/3 filters, Hint, Reveal Solution, Name That Mate, and the Endgame Trainer.</li>
                 <li>History lists every move; step back and forth under the board, Reset beside Live, and 🔍 Review game finds blunders and best moves. Your game resumes after a refresh.</li>
@@ -5592,7 +5667,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.0.8';
+const APP_VERSION = 'v2.0.9';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7113,6 +7188,7 @@ function init() {
         const m = legal.find(mv => uciMatches(moveUCI(mv), uci));
         if (m) executeMove(m, legal);
     });
+    document.getElementById('btnLearnBot').addEventListener('click', () => learnBotLessonMove());
     document.getElementById('btnAutoPlayStudy').addEventListener('click', () => {
         if (autoPlayTimer || handsOnAutoPlay) { stopAutoPlay(); renderStudyCoach(); return; }
         startAutoPlayStudy();
@@ -7598,7 +7674,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.0.8 -->
+<!-- PopMash Support & Suggest popup v2.0.9 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7626,7 +7702,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.0.8', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v2.0.9', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7764,7 +7840,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 <!-- PM-WELCOME-SLIDES -->
 <script>
 (function(){
-var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["You start on an open board, playing yourself — you move both White and Black. White is at the bottom and moves first.", "Tap a piece to see where it can move, then tap a highlighted square. When a pawn reaches the last row, pick Queen, Rook, Bishop or Knight.", "Use the ‹ Back and Next › arrows below, swipe, or tap the dots to move through this welcome. Skip ✕ takes you straight to the board."]], ["🎮 Modes — how you play", ["The Mode drop-down above the board chooses the game: Play Yourself moves both sides, or pick a bot from First Steps at about 400 Elo up to Expert at about 1900 Elo. Picking a bot starts that game — a good way to practise what a lesson taught you, starting at First Steps and moving up as you improve.", "You play ⚪ White / ⚫ Black puts your pieces at the bottom. As Black against the bot, the bot plays White first. The small header under the filters always says whose turn it is.", "🌐 Play a Friend opens above the board: enter your name, choose Random, White or Black, then Create Room and copy or share the invite — or enter a friend's room code and tap Join. In a room you can use Book hint, offer a draw, resign, rematch, leave, and resume a saved room within 7 days."]], ["💡 Moves, filters & Guide Lines", ["The 💡 Moves bar sits above the board and every helper starts OFF. Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type. Arrows / lines draws a line from a tapped or hovered piece to each of its moves. Highlight last move puts a violet border on the squares the previous move came from and went to.", "Filter Piece is under the Moves bar: All, Pawn, Knight, Bishop, Rook, Queen or King narrows the lighting and colours to that one piece type. Tapping a piece always shows that piece's own moves.", "Guide Lines are the small yellow arrow and glowing squares that show the suggested lesson or book move. They start OFF on the open board and against the computer, lessons turn them ON, and you can toggle them any time in ⚙️ Settings → 🎓 Lessons → Guide Lines."]], ["📚 Learn — Lessons, Openings & Mates", ["Below the board are four tabs: Openings, Mates, Puzzles and History. Search finds openings, mates and patterns by name, and ☆ Favorites shows only the ones you starred.", "Openings has 55 opening lessons and Mates has 16 mate lines plus the mating-pattern gallery. Tap any card to start learning. The coach banner explains the idea, where the name came from, why it works and the takeaway.", "▶ Play Step moves one step, Auto-Play Study plays the lesson through, and Pace changes the speed. Lesson: Watch lets it play for you; Hands-On explains the move, lights it with Guide Lines and lets you move the piece yourself, with a gentle redirect if you go wrong. Auto-Reply plays the opponent's reply for you. At the end you can keep playing the position against the computer, restart, or pick another lesson."]], ["🎙 Coach Narrator & voice", ["The 🎙 Coach Narrator card sits under the Opening Book banner and explains moves and lessons in text as you play.", "Tap Read Aloud to hear it spoken, slower and clearer, and slowest while Guide Lines are on. Replay says it again, and you can choose a female, male or default voice there or in ⚙️ Settings → 🔊 Sound & Voice. Narrator: ON/OFF in Settings turns the coach text on or off.", "🎤 Voice in Settings listens for spoken moves like “e2 to e4” or “knight to f3”, and “undo”. The 🔊 Narrate button on this welcome reads from the slide you are on and keeps going; tap it again to stop."]], ["🧩 Puzzles & Endgame Trainer", ["The Puzzles tab holds 58 mate puzzles. Daily Puzzle gives you today's puzzle and keeps your streak, and the reminder button can nudge you when a new one is ready.", "Next Puzzle cycles through them without repeats until you have seen them all. Filter by Mate in 1, Mate in 2 or Mate in 3, use Hint when stuck, Reveal Solution to see the answer, and Reset Progress to start your record over.", "Name That Mate shows a finished mate and asks which pattern it is. Under the puzzles, the Endgame Trainer teaches King and Queen, King and Rook, King and Pawn, and Two Bishops finishes, each with a goal, a Hint and Restart. Back to game returns you to your game."]], ["🕘 History, review & your game", ["Under the board, |<, < Back, Next > and >| step through the moves you have played, Live shows where you are, and ↺ Reset board beside Live starts the board over. Captured pieces show above and below the board.", "The History tab lists every move. Tap Starting Position or any move to look at that position, then return to Live to keep playing.", "🔍 Review game checks your finished moves and points out blunders and best moves. Your game and lesson are saved on this device, so refreshing or coming back resumes where you left off; New Game starts fresh."]], ["⚙️ Settings — make it yours", ["⚙️ Settings above the board opens six categories. ♟️ Board changes the theme — Classic, Wood, Ocean, Midnight or High-contrast — the board size, and the a–h and 1–8 coordinates.", "♞ Pieces changes the piece style and how much of each square the pieces fill. 🤖 Bot strength picks the same six Elo tiers as the Mode drop-down.", "🔊 Sound & Voice controls move sounds, music on or off, Switch track to change the song, the narrator and its voice, and 🎤 Voice moves. Music gets quieter while the narrator speaks. 🎓 Lessons holds Guide Lines, Watch or Hands-On, Pace and Auto-Reply. 📱 App holds the daily puzzle reminder, replaying this welcome tour, the tutorial video and Support & Feedback."]], ["⭐ More in the app", ["📲 Install adds LuminaChess to your home screen for full-screen, offline play, and ↗ Share sends the app to a friend. 🍿🏠 PopMash Home at the top and bottom takes you back to the other PopMash games.", "🏆 Community Leaderboard is optional: add a username and turn on “Show me on the community board” to appear; wins against the bot and friends count, with a crown for first place. No email and no account.", "💬 Support & Feedback and 💡 Suggest a Game open a short form with a Send button. ❤️ Donate is at the very bottom. ⭐ Pro — Coming soon sits at the bottom too. Tap 👋 Welcome & Rules at the top any time to read this again, and the optional tutorial video at the end of this welcome explains everything."]], ["📖 Rules — have fun", ["White moves first, then players take turns. Win by checkmating the other king: it is in check and has no legal move to escape. If the side to move has no legal move and is not in check, it is stalemate and the game is a draw.", "Castling moves the king two squares toward a rook and the rook beside it, when neither has moved and the way is safe. A pawn that reaches the last row promotes to the piece you pick. En passant and the usual draw rules are handled for you.", "Use the helpers when you want them, turn them off when you don't, try a lesson, a puzzle, the bot or a friend — and have fun. ♟️"]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null,wasSeen=false;
+var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["You start on an open board, playing yourself — you move both White and Black. White is at the bottom and moves first.", "Tap a piece to see where it can move, then tap a highlighted square. When a pawn reaches the last row, pick Queen, Rook, Bishop or Knight.", "Use the ‹ Back and Next › arrows below, swipe, or tap the dots to move through this welcome. Skip ✕ takes you straight to the board."]], ["🎮 Modes — how you play", ["The Mode drop-down above the board chooses the game: Play Yourself moves both sides, or pick a bot from First Steps at about 400 Elo up to Expert at about 1900 Elo. Picking a bot starts that game — a good way to practise what a lesson taught you, starting at First Steps and moving up as you improve.", "You play ⚪ White / ⚫ Black puts your pieces at the bottom. As Black against the bot, the bot plays White first. The small header under the filters always says whose turn it is.", "🌐 Play a Friend opens above the board: enter your name, choose Random, White or Black, then Create Room and copy or share the invite — or enter a friend's room code and tap Join. In a room you can use Book hint, offer a draw, resign, rematch, leave, and resume a saved room within 7 days."]], ["💡 Moves, filters & Guide Lines", ["The 💡 Moves bar sits above the board and every helper starts OFF. Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type. Arrows / lines draws a line from a tapped or hovered piece to each of its moves. Highlight last move puts a violet border on the squares the previous move came from and went to.", "Filter Piece is under the Moves bar: All, Pawn, Knight, Bishop, Rook, Queen or King narrows the lighting and colours to that one piece type. Tapping a piece always shows that piece's own moves.", "Guide Lines are the small yellow arrow and glowing squares that show the suggested lesson or book move. They start OFF on the open board and against the computer, lessons turn them ON, and you can toggle them any time in ⚙️ Settings → 🎓 Lessons → Guide Lines."]], ["📚 Learn — Lessons, Openings & Mates", ["Below the board are four tabs: Openings, Mates, Puzzles and History. Search finds openings, mates and patterns by name, and ☆ Favorites shows only the ones you starred.", "Openings has 55 opening lessons and Mates has 16 mate lines plus the mating-pattern gallery. Tap any card to start learning. The coach banner explains the idea, where the name came from, why it works and the takeaway.", "▶ Play Step moves one step, Auto-Play Study plays the lesson through, and Pace changes the speed. Lesson: Watch lets it play for you; Hands-On explains the move, lights it with Guide Lines and lets you move the piece yourself, with a gentle redirect if you go wrong. 🤖 Learn Bot in the lesson banner makes the exact move the lesson is teaching for you, so you can watch it and learn — it only ever plays that lesson move, never a different move, and if you wander off the lesson line it will not guess: Undo & Retry or restart to get back on the line. Auto-Reply plays the opponent's reply for you. At the end you can keep playing the position against the computer, restart, or pick another lesson."]], ["🎙 Coach Narrator & voice", ["The 🎙 Coach Narrator card sits under the Opening Book banner and explains moves and lessons in text as you play.", "Tap Read Aloud to hear it spoken, slower and clearer, and slowest while Guide Lines are on. Replay says it again, and you can choose a female, male or default voice there or in ⚙️ Settings → 🔊 Sound & Voice. Narrator: ON/OFF in Settings turns the coach text on or off.", "🎤 Voice in Settings listens for spoken moves like “e2 to e4” or “knight to f3”, and “undo”. The 🔊 Narrate button on this welcome reads from the slide you are on and keeps going; tap it again to stop."]], ["🧩 Puzzles & Endgame Trainer", ["The Puzzles tab holds 58 mate puzzles. Daily Puzzle gives you today's puzzle and keeps your streak, and the reminder button can nudge you when a new one is ready.", "Next Puzzle cycles through them without repeats until you have seen them all. Filter by Mate in 1, Mate in 2 or Mate in 3, use Hint when stuck, Reveal Solution to see the answer, and Reset Progress to start your record over.", "Name That Mate shows a finished mate and asks which pattern it is. Under the puzzles, the Endgame Trainer teaches King and Queen, King and Rook, King and Pawn, and Two Bishops finishes, each with a goal, a Hint and Restart. Back to game returns you to your game."]], ["🕘 History, review & your game", ["Under the board, |<, < Back, Next > and >| step through the moves you have played, Live shows where you are, and ↺ Reset board beside Live starts the board over. Captured pieces show above and below the board.", "The History tab lists every move. Tap Starting Position or any move to look at that position, then return to Live to keep playing.", "🔍 Review game checks your finished moves and points out blunders and best moves. Your game and lesson are saved on this device, so refreshing or coming back resumes where you left off; New Game starts fresh."]], ["⚙️ Settings — make it yours", ["⚙️ Settings above the board opens six categories. ♟️ Board changes the theme — Classic, Wood, Ocean, Midnight or High-contrast — the board size, and the a–h and 1–8 coordinates.", "♞ Pieces changes the piece style and how much of each square the pieces fill. 🤖 Bot strength picks the same six Elo tiers as the Mode drop-down.", "🔊 Sound & Voice controls move sounds, music on or off, Switch track to change the song, the narrator and its voice, and 🎤 Voice moves. Music gets quieter while the narrator speaks. 🎓 Lessons holds Guide Lines, Watch or Hands-On, Pace and Auto-Reply. 📱 App holds the daily puzzle reminder, replaying this welcome tour, the tutorial video and Support & Feedback."]], ["⭐ More in the app", ["📲 Install adds LuminaChess to your home screen for full-screen, offline play, and ↗ Share sends the app to a friend. 🍿🏠 PopMash Home at the top and bottom takes you back to the other PopMash games.", "🏆 Community Leaderboard is optional: add a username and turn on “Show me on the community board” to appear; wins against the bot and friends count, with a crown for first place. No email and no account.", "💬 Support & Feedback and 💡 Suggest a Game open a short form with a Send button. ❤️ Donate is at the very bottom. ⭐ Pro — Coming soon sits at the bottom too. Tap 👋 Welcome & Rules at the top any time to read this again, and the optional tutorial video at the end of this welcome explains everything."]], ["📖 Rules — have fun", ["White moves first, then players take turns. Win by checkmating the other king: it is in check and has no legal move to escape. If the side to move has no legal move and is not in check, it is stalemate and the game is a draw.", "Castling moves the king two squares toward a rook and the rook beside it, when neither has moved and the way is safe. A pawn that reaches the last row promotes to the piece you pick. En passant and the usual draw rules are handled for you.", "Use the helpers when you want them, turn them off when you don't, try a lesson, a puzzle, the bot or a friend — and have fun. ♟️"]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null,wasSeen=false;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
