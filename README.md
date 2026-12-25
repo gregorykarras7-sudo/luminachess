@@ -1,3 +1,5 @@
+**v2.1.8:** 🛠️ **Blank board fixed** — the Moves helpers summary (v2.1.4) referenced undefined `showPieceColors` instead of `usePieceColors`; `updateToggleButtons()` threw during init before `renderAll()`, so no squares/pieces ever rendered. One-word fix in both files, verified headless (64 squares, 32 pieces).
+
 **v2.1.7:** ♟️ **Pieces always visible + slides removed** — board pieces are now drawn SVG shapes instead of font glyphs (invisible on phones whose font lacks chess glyphs), all 7 piece styles kept. The 8 welcome slides are gone: the top button opens the tutorial video directly, with ‹ Back / Next › jumping between its 8 sections and no timestamp in the video header. First run lands straight on the open board.
 
 **v2.1.6:** 🔊 **Welcome Narrate fixed** — the rebuilt welcome's Narrate button called a missing `start()` function, so tapping it did nothing. Restored the speech starter (reads from the step on screen through the remaining steps at the slower welcome pace, tap again to stop, closing the welcome stops it) with the stall watchdog, in both files.
