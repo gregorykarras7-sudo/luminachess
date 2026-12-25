@@ -1,3 +1,4 @@
+**v2.2.1:** 📧 Support & Suggest forms also send a backup copy to the PopMash backup folder.
 **v2.2.0:** 🎨 **Fill pieces** — new option in Settings → ♞ Pieces. Turn it on and each piece is filled whole with its own colour (pawn green, knight purple, bishop cyan, rook amber, queen rose, king gold); white outline for White, black outline for Black. Default OFF, remembered.
 
 **v2.1.9:** 💡 **All helpers default OFF** — Guide Lines, Legal-move lighting, Piece colors, Arrows / lines, Highlight last move and the Engine bar all start OFF. A one-time reset clears older saved helper choices (including the Engine bar's previous ON default); after that, whatever the player taps is remembered. Starting a lesson still turns Guide Lines ON.
