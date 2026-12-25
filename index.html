@@ -368,6 +368,7 @@
 </head>
 <body class="p-3 sm:p-5">
 <nav class="popmash-home-nav popmash-home-nav-top" aria-label="PopMash" style="display:flex;justify-content:center;align-items:center;padding:12px 16px;margin:0 auto;box-sizing:border-box"><a id="popmash-home-top" class="popmash-home-link" href="https://popmash.pages.dev/?src=luminachess-home" aria-label="PopMash home" title="PopMash home" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.85)">🍿🏠 PopMash Home</a></nav>
+    <div style="display:flex;justify-content:center;margin:0 auto 14px"><button id="btnWelcomeRules" type="button" style="padding:12px 20px;border-radius:999px;border:2px solid #facc15;background:#17172a;color:#fff8ec;font-weight:850;font-size:15px;cursor:pointer">👋 Welcome &amp; Rules</button></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
         <linearGradient id="lcGoldW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7d6"/><stop offset="0.55" stop-color="#fcd34d"/><stop offset="1" stop-color="#d97706"/></linearGradient>
         <linearGradient id="lcGoldB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57534e"/><stop offset="0.5" stop-color="#1c1917"/><stop offset="1" stop-color="#000000"/></linearGradient>
@@ -383,7 +384,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.1.4 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.1.5 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -571,7 +572,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.1.4</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.1.5</span>
             </div>
 
             <details class="set-cat">
@@ -657,8 +658,8 @@
                 <summary class="text-slate-300">📱 App</summary>
                 <div class="set-body">
                     <div class="set-row"><button id="btnDailyNotifySettings" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🔔 Daily puzzle reminder: Off</button><span class="set-desc">Daily new-puzzle nudge.</span></div>
-                    <div class="set-row"><button id="btnReplayOnboarding" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">▶ Replay welcome tour</button><span class="set-desc">See the first-run guide again.</span></div>
-                    <div class="set-row"><button id="btnWatchTutorial" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🎬 Watch tutorial video</button><span class="set-desc">3-minute video explaining everything in the app.</span></div>
+                    <div class="set-row"><button id="btnReplayWelcome" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">▶ Replay welcome tour</button><span class="set-desc">See the welcome tutorial again.</span></div>
+                    <div class="set-row"><button id="btnWatchTutorial" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🎬 Watch tutorial video</button><span class="set-desc">2:52 video explaining everything in the app.</span></div>
                     <div class="set-row"><button type="button" data-support-feedback class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">💬 Support &amp; Feedback</button><span class="set-desc">Bugs, help, ideas.</span></div>
                 </div>
             </details>
@@ -880,25 +881,65 @@
         </form>
     </div>
 
-    <!-- First-run welcome tour -->
-    <div id="onboardingOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
-        <div class="relative w-full max-w-md bg-gradient-to-b from-slate-900 to-slate-950 border border-emerald-500/40 rounded-3xl p-6 shadow-2xl space-y-4 text-center">
-            <button id="btnOnboardSkip" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" title="Skip">✕</button>
-            <img src="icon-192.png" alt="LuminaChess logo" class="w-16 h-16 rounded-2xl mx-auto shadow-lg" />
-            <div id="onboardCard" class="space-y-2 min-h-[110px]"></div>
-            <div id="onboardDots" class="flex justify-center gap-1.5"></div>
-            <div class="flex gap-2">
-                <button id="btnOnboardBack" class="px-4 py-2.5 rounded-2xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Back</button>
-                <button id="btnOnboardNext" class="flex-1 py-2.5 rounded-2xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 text-white transition">Next</button>
+
+    <!-- LuminaChess welcome tutorial: one clean first-run guide.
+         Rebuilt from scratch Dec 25, 2026; replaces the old onboarding
+         overlay and the injected PM welcome slides. -->
+    <style>
+        .lw-overlay{position:fixed;inset:0;z-index:90000;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:radial-gradient(circle at 50% 0%,rgba(16,185,129,.22),transparent 42%),rgba(3,7,18,.9);backdrop-filter:blur(8px)}
+        .lw-overlay.hidden{display:none}
+        .lw-card{width:min(560px,100%);max-height:94dvh;overflow-y:auto;box-sizing:border-box;padding:20px;border:2px solid rgba(250,204,21,.85);border-radius:26px;background:linear-gradient(180deg,#172033,#0b1220 58%,#111827);color:#fff8ec;box-shadow:0 24px 70px rgba(0,0,0,.65);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+        .lw-top{display:flex;align-items:center;gap:12px}
+        .lw-logo{width:52px;height:52px;border-radius:15px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+        .lw-brand{flex:1;min-width:0}
+        .lw-brand strong{display:block;font-size:19px;line-height:1.1}
+        .lw-brand span{display:block;margin-top:3px;color:#a7f3d0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+        .lw-skip{flex:0 0 auto;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 13px;background:rgba(255,255,255,.07);color:#fff8ec;font-weight:850;cursor:pointer}
+        .lw-progress{height:8px;margin:18px 0 8px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.13)}
+        .lw-progress-bar{height:100%;width:12.5%;border-radius:inherit;background:linear-gradient(90deg,#34d399,#facc15);transition:width .25s ease}
+        .lw-step{color:#cbd5e1;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+        .lw-icon{margin-top:16px;font-size:42px;line-height:1}
+        .lw-title{margin:8px 0 4px;font-size:31px;line-height:1.08;letter-spacing:-.02em}
+        .lw-subtitle{margin:0 0 16px;color:#a7f3d0;font-size:16px;font-weight:750;line-height:1.35}
+        .lw-body{display:grid;gap:10px}
+        .lw-point{display:grid;grid-template-columns:12px 1fr;gap:10px;align-items:start;padding:12px 13px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.055)}
+        .lw-point::before{content:"";width:9px;height:9px;margin-top:7px;border-radius:50%;background:#facc15;box-shadow:0 0 0 4px rgba(250,204,21,.14)}
+        .lw-point strong{color:#fff}
+        .lw-point span{color:#e2e8f0;line-height:1.45}
+        .lw-dots{display:flex;justify-content:center;gap:7px;margin:18px 0 12px}
+        .lw-dot{width:11px;height:11px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.28);cursor:pointer;transition:width .2s,background .2s}
+        .lw-dot[aria-current="true"]{width:28px;background:#facc15}
+        .lw-nav{display:flex;gap:10px}
+        .lw-back,.lw-next{min-height:52px;border-radius:16px;font-size:16px;font-weight:900;cursor:pointer}
+        .lw-back{flex:1;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff8ec}
+        .lw-back:disabled{opacity:.35;cursor:default}
+        .lw-next{flex:2;border:0;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#231400;box-shadow:0 10px 24px rgba(245,158,11,.25)}
+        .lw-video{display:none;width:100%;min-height:52px;margin-top:10px;border:0;border-radius:16px;background:#0891b2;color:#fff;font-size:16px;font-weight:900;cursor:pointer}
+        .lw-video.lw-show{display:block}
+        .lw-hint{margin:12px 0 0;text-align:center;color:#94a3b8;font-size:12px;font-weight:700}
+        @media (max-width:420px){.lw-card{padding:16px;border-radius:22px}.lw-title{font-size:27px}.lw-icon{font-size:36px}.lw-point{padding:10px 11px}}
+    </style>
+    <div id="luminaWelcomeOverlay" class="lw-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="luminaWelcomeTitle">
+        <section class="lw-card" aria-label="LuminaChess welcome tutorial">
+            <div class="lw-top">
+                <img class="lw-logo" src="icon-192.png" alt="" />
+                <div class="lw-brand"><strong>LuminaChess</strong><span>Welcome tutorial</span></div>
+                <button id="btnWelcomeSkip" class="lw-skip" type="button">Skip ✕</button>
             </div>
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Play yourself as</div>
-            <div class="grid grid-cols-2 gap-2">
-                <button id="btnOnboardWhite" class="py-2.5 rounded-2xl font-extrabold text-sm bg-slate-100 hover:bg-white text-slate-950 transition">⚪ White</button>
-                <button id="btnOnboardBlack" class="py-2.5 rounded-2xl font-extrabold text-sm bg-slate-950 hover:bg-black text-white border border-slate-500 transition">⚫ Black</button>
+            <div class="lw-progress" aria-hidden="true"><div id="luminaWelcomeProgress" class="lw-progress-bar"></div></div>
+            <div id="luminaWelcomeStep" class="lw-step">Step 1 of 8</div>
+            <div id="luminaWelcomeIcon" class="lw-icon" aria-hidden="true">👋</div>
+            <h2 id="luminaWelcomeTitle" class="lw-title">Get Started</h2>
+            <p id="luminaWelcomeSubtitle" class="lw-subtitle">Your board is ready.</p>
+            <div id="luminaWelcomeBody" class="lw-body"></div>
+            <div id="luminaWelcomeDots" class="lw-dots" aria-label="Welcome steps"></div>
+            <div class="lw-nav">
+                <button id="btnWelcomeBack" class="lw-back" type="button">‹ Back</button>
+                <button id="btnWelcomeNext" class="lw-next" type="button">Next ›</button>
             </div>
-            <button id="btnOnboardTutorial" class="hidden w-full py-2.5 rounded-2xl font-extrabold text-sm bg-cyan-600 hover:bg-cyan-500 text-white transition">🎬 Watch the tutorial — everything explained (3 min, optional)</button>
-            <button id="btnOnboardStart" class="w-full py-2.5 rounded-2xl font-extrabold text-sm bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 transition">Start learning instead</button>
-        </div>
+            <button id="btnWelcomeTutorial" class="lw-video" type="button">🎬 Watch the tutorial video (optional)</button>
+            <p class="lw-hint">Use ‹ Back and Next ›, swipe, or tap a dot.</p>
+        </section>
     </div>
 
     <!-- LuminaChess Pro Paywall Modal -->
@@ -5186,82 +5227,175 @@ function applyStudyFilter() {
     if (chip) chip.textContent = favoritesOnly ? '★ Favorites' : '☆ Favorites';
 }
 
-// ==================== ONBOARDING ====================
-const ONBOARD_CARDS = [
+// ==================== WELCOME TUTORIAL ====================
+// One clean welcome, rebuilt from scratch. The order is deliberate:
+// get started, choose how to play, board tools, lessons, puzzles,
+// history/settings, extras, then the rules at the end.
+const WELCOME_SLIDES = [
     {
-        title: "👋 Get Started",
-        body: "First, how to get started. You start on an open board, playing yourself — you move both White and Black. White is at the bottom and moves first. Tap a piece to see where it can move, then tap a highlighted square. When a pawn reaches the last row, pick Queen, Rook, Bishop or Knight. Use the ‹ Back and Next › arrows below, swipe, or tap the dots to move through this welcome. Skip ✕ takes you straight to the board. Then we walk through the tools and buttons in order: Bot Mode first, then the Moves · Filter · Guide Lines button, then Lessons, and finally Puzzles."
+        icon: '👋', title: 'Get Started', subtitle: 'Your board is ready.',
+        points: [
+            ['Open board', 'You start playing yourself, moving both White and Black. White is at the bottom and moves first.'],
+            ['Make a move', 'Tap a piece to see where it can move, then tap a highlighted square.'],
+            ['Promotion', 'When a pawn reaches the last row, choose Queen, Rook, Bishop or Knight.'],
+            ['This welcome', 'Use the arrows, swipe or tap the dots. Skip takes you straight to the board. 🔊 Narrate reads from the step you are on.']
+        ]
     },
     {
-        title: "🤖 Bot Mode — how you play",
-        body: "Tap 🤖 Bot Mode above the board to open it: Play Yourself moves both sides, or pick a bot from First Steps at about 400 Elo up to Expert at about 1900 Elo. Picking a bot starts that game and closes Bot Mode — a good way to practise what a lesson taught you, starting at First Steps and moving up as you improve. You play ⚪ White / ⚫ Black puts your pieces at the bottom. As Black against the bot, the bot plays White first. The small header under that button always says whose turn it is. 🌐 Play a Friend opens above the board: enter your name, choose Random, White or Black, then Create Room and copy or share the invite — or enter a friend's room code and tap Join. In a room you can use Book hint, offer a draw, resign, rematch, leave, and resume a saved room within 7 days."
+        icon: '🤖', title: 'Bot Mode', subtitle: 'Choose who you play.',
+        points: [
+            ['Bot Mode', 'Tap 🤖 Bot Mode above the board. Choose Play Yourself, or a bot from First Steps at about 400 Elo to Expert at about 1900 Elo.'],
+            ['Your colour', 'You play ⚪ White / ⚫ Black puts your pieces at the bottom. Against the bot as Black, the bot moves White first.'],
+            ['Turn header', 'The small header above the board starts with “White moves first,” then keeps track of whose turn it is.'],
+            ['Play a Friend', '🌐 Play a Friend is above Bot Mode. Create a room and share the invite, or join with a friend’s code. Rooms include Book hint, draw offers, resign, rematch and resume within 7 days.']
+        ]
     },
     {
-        title: "💡 Moves, filters & Guide Lines",
-        body: "Tap the 💡 Moves · Filter · Guide Lines button above the board to open it — every helper inside starts OFF. Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type. Arrows / lines draws a line from a tapped or hovered piece to each of its moves. Highlight last move puts a violet border on the squares the previous move came from and went to. Engine bar shows who is winning in the bar beside the board. Filter Piece is inside that same button, under the Moves helpers: All, Pawn, Knight, Bishop, Rook, Queen or King narrows the lighting and colours to that one piece type. Tapping a piece always shows that piece's own moves. Guide Lines are the small yellow arrow and glowing squares that show the suggested lesson or book move. They start OFF on the open board and against the computer, lessons turn them ON, and you can toggle them any time inside that same 💡 Moves · Filter · Guide Lines button above the board."
+        icon: '💡', title: 'Moves, Filter & Guide Lines', subtitle: 'Help only when you want it.',
+        points: [
+            ['One button', 'Tap 💡 Moves · Filter · Guide Lines above the board to open the tools. The move helpers start OFF.'],
+            ['Move helpers', 'Legal-move lighting dots reachable squares. Piece colors colour-codes them. Arrows / lines connects a piece to its moves. Highlight last move marks the previous move with a violet border.'],
+            ['Engine bar', 'The bar beside the board shows who is winning. It starts ON and can be turned off in the same button.'],
+            ['Filter Piece', 'Choose All, Pawn, Knight, Bishop, Rook, Queen or King to narrow the helpers to one piece type.'],
+            ['Guide Lines', 'A small yellow arrow and glowing squares show the suggested lesson or book move. They start OFF, lessons turn them ON, and you can toggle them in this same button.']
+        ]
     },
     {
-        title: "📚 Learn — Lessons, Openings & Mates",
-        body: "Below the board are four tabs: Openings, Mates, Puzzles and History. Search finds openings, mates and patterns by name, and ☆ Favorites shows only the ones you starred. Openings has 55 opening lessons and Mates has 16 mate lines plus the mating-pattern gallery. Tap any card to start learning. The coach banner explains the idea, where the name came from, why it works and the takeaway. ▶ Play Step moves one step, Auto-Play Study plays the lesson through, and Pace changes the speed. Lesson: Watch lets it play for you; Hands-On explains the move, lights it with Guide Lines and lets you move the piece yourself, with a gentle redirect if you go wrong. 🤖 Learn Bot in the lesson banner makes the exact move the lesson is teaching for you, so you can watch it and learn — it only ever plays that lesson move, never a different move, and if you wander off the lesson line it will not guess: Undo & Retry or restart to get back on the line. Auto-Reply plays the opponent's reply for you. At the end you can keep playing the position against the computer, restart, or pick another lesson."
+        icon: '📚', title: 'Lessons', subtitle: 'Learn one move at a time.',
+        points: [
+            ['Openings and Mates', 'Below the board are 55 opening lessons, 16 mate lines and a mating-pattern gallery. Search by name or tap ☆ Favorites.'],
+            ['Watch or Hands-On', 'Watch plays the lesson for you. Hands-On explains the move and lets you play it yourself. Use Play Step, Auto-Play, Pace and Auto-Reply to control the lesson.'],
+            ['Learn Bot', '🤖 Learn Bot makes the exact move the lesson is teaching, so you can watch and learn. It never guesses a different move; if you leave the lesson line, Undo & Retry or restart.'],
+            ['Coach Narrator', 'The coach sits under the Opening Book and explains moves and lessons. Read Aloud speaks clearly and a little slower, Replay says it again, and 🎤 Voice lets you say moves such as “knight to f3.”']
+        ]
     },
     {
-        title: "🧩 Puzzles & Endgame Trainer",
-        body: "The Puzzles tab holds 58 mate puzzles. Daily Puzzle gives you today's puzzle and keeps your streak, and the reminder button can nudge you when a new one is ready. Next Puzzle cycles through them without repeats until you have seen them all. Filter by Mate in 1, Mate in 2 or Mate in 3, use Hint when stuck, Reveal Solution to see the answer, and Reset Progress to start your record over. Name That Mate shows a finished mate and asks which pattern it is. Under the puzzles, the Endgame Trainer teaches King and Queen, King and Rook, King and Pawn, and Two Bishops finishes, each with a goal, a Hint and Restart. Back to game returns you to your game."
+        icon: '🧩', title: 'Puzzles', subtitle: 'Practice finishing the game.',
+        points: [
+            ['Mate puzzles', 'The Puzzles tab has 58 puzzles. Filter by Mate in 1, Mate in 2 or Mate in 3.'],
+            ['Daily Puzzle', 'Play today’s puzzle, keep your streak, and turn on the reminder if you want a nudge.'],
+            ['Help when stuck', 'Use Hint, Reveal Solution, Next Puzzle without repeats, or Reset Progress.'],
+            ['More practice', 'Name That Mate tests pattern recognition. The Endgame Trainer teaches King and Queen, King and Rook, King and Pawn, and Two Bishops finishes.']
+        ]
     },
     {
-        title: "🎙 Coach Narrator & voice",
-        body: "The 🎙 Coach Narrator card sits under the Opening Book banner and explains moves and lessons in text as you play. Tap Read Aloud to hear it spoken, slower and clearer, and slowest while Guide Lines are on. Replay says it again. Narrator: ON/OFF in Settings turns the coach text on or off. 🎤 Voice in Settings listens for spoken moves like “e2 to e4” or “knight to f3”, and “undo”. The 🔊 Narrate button on this welcome reads from the slide you are on and keeps going; tap it again to stop."
+        icon: '🕘', title: 'History & Settings', subtitle: 'Review your game and make it yours.',
+        points: [
+            ['Move history', 'Step backward and forward under the board. Live returns to the current position, and ↺ Reset board beside Live starts over.'],
+            ['Review', 'The History tab lists every move. 🔍 Review game points out blunders and best moves. Your game resumes after a refresh.'],
+            ['Settings', '⚙️ Settings is collapsed until tapped. Inside are board theme and size, coordinates, piece style and size, sounds, music and Switch track, narrator and voice moves, lesson options, and app options.']
+        ]
     },
     {
-        title: "🕘 History, review & your game",
-        body: "Under the board, |<, < Back, Next > and >| step through the moves you have played, Live shows where you are, and ↺ Reset board beside Live starts the board over. Captured pieces show above and below the board. The History tab lists every move. Tap Starting Position or any move to look at that position, then return to Live to keep playing. 🔍 Review game checks your finished moves and points out blunders and best moves. Your game and lesson are saved on this device, so refreshing or coming back resumes where you left off; New Game starts fresh."
+        icon: '⭐', title: 'More in the App', subtitle: 'Keep LuminaChess handy.',
+        points: [
+            ['Install and Share', 'Install adds LuminaChess to your home screen for full-screen, offline play. Share sends it to a friend.'],
+            ['PopMash Home', '🍿🏠 PopMash Home at the top and bottom returns to the other PopMash games.'],
+            ['Leaderboard', 'The Community Leaderboard is optional and uses only a username. First place gets a crown.'],
+            ['Support', 'Support & Feedback and Suggest a Game open a short form. ❤️ Donate and ⭐ Pro — Coming soon are at the bottom. 👋 Welcome & Rules at the top replays this guide.']
+        ]
     },
     {
-        title: "⚙️ Settings — make it yours",
-        body: "⚙️ Settings above the board is collapsed until you tap it, then opens five categories. ♟️ Board changes the theme — Classic, Wood, Ocean, Midnight or High-contrast — the board size, and the a–h and 1–8 coordinates. ♞ Pieces changes the piece style and how much of each square the pieces fill. 🔊 Sound & Voice controls move sounds, music on or off, Switch track to change the song, the narrator, and 🎤 Voice moves. Music gets quieter while the narrator speaks. 🎓 Lessons holds Watch or Hands-On, Pace and Auto-Reply. 📱 App holds the daily puzzle reminder, replaying this welcome tour, the tutorial video and Support & Feedback."
-    },
-    {
-        title: "⭐ More in the app",
-        body: "📲 Install adds LuminaChess to your home screen for full-screen, offline play, and ↗ Share sends the app to a friend. 🍿🏠 PopMash Home at the top and bottom takes you back to the other PopMash games. 🏆 Community Leaderboard is optional: add a username and turn on “Show me on the community board” to appear; wins against the bot and friends count, with a crown for first place. No email and no account. 💬 Support & Feedback and 💡 Suggest a Game open a short form with a Send button. ❤️ Donate is at the very bottom. ⭐ Pro — Coming soon sits at the bottom too. Tap 👋 Welcome & Rules at the top any time to read this again, and the optional tutorial video at the end of this welcome explains everything."
-    },
-    {
-        title: "📖 Rules — have fun",
-        body: "White moves first, then players take turns. Win by checkmating the other king: it is in check and has no legal move to escape. If the side to move has no legal move and is not in check, it is stalemate and the game is a draw. Castling moves the king two squares toward a rook and the rook beside it, when neither has moved and the way is safe. A pawn that reaches the last row promotes to the piece you pick. En passant and the usual draw rules are handled for you. Use the helpers when you want them, turn them off when you don't, try a lesson, a puzzle, the bot or a friend — and have fun. ♟️"
+        icon: '📖', title: 'Rules — Have Fun', subtitle: 'Learn, play, and enjoy the game.',
+        points: [
+            ['Goal', 'White moves first, then players take turns. Win by checkmating the other king.'],
+            ['Draws', 'If the side to move has no legal move and is not in check, it is stalemate and the game is a draw. The usual draw rules are handled for you.'],
+            ['Special moves', 'Castling, promotion and en passant are included.'],
+            ['Have fun', 'Use the helpers when you want them and turn them off when you don’t. Try a lesson, a puzzle, the bot or a friend — and have fun learning and playing. ♟️']
+        ]
     }
 ];
-let onboardStep = 0;
-let onboardFirstRun = false; // skipping a first-run welcome lands on the open self-play board; replaying it never resets a game
-function renderOnboarding() {
-    const card = document.getElementById('onboardCard');
-    const dots = document.getElementById('onboardDots');
-    if (!card) return;
-    const c = ONBOARD_CARDS[onboardStep];
-    card.innerHTML = `<div class="text-lg font-extrabold text-white">${c.title}</div>` +
-        `<p class="text-sm text-slate-300 leading-relaxed">${c.body}</p>`;
-    if (dots) dots.innerHTML = ONBOARD_CARDS.map((_, i) =>
-        `<span class="w-2 h-2 rounded-full ${i === onboardStep ? 'bg-emerald-400' : 'bg-slate-600'}"></span>`).join('');
-    const next = document.getElementById('btnOnboardNext');
-    if (next) next.textContent = onboardStep === ONBOARD_CARDS.length - 1 ? 'Done' : 'Next';
-    const tut = document.getElementById('btnOnboardTutorial');
-    if (tut) tut.classList.toggle('hidden', onboardStep !== ONBOARD_CARDS.length - 1);
+window.LuminaWelcomeSlides = WELCOME_SLIDES;
+let welcomeStep = 0;
+let welcomeFirstRun = false;
+const WELCOME_SEEN_KEY = 'luminachess_welcome_v2_seen';
+
+function welcomeSeen() {
+    try {
+        return localStorage.getItem(WELCOME_SEEN_KEY) === '1' ||
+            localStorage.getItem('luminachess_onboarded') === 'true' ||
+            localStorage.getItem('pm_welcome_luminachess_v1') === '1';
+    } catch (_) { return false; }
 }
-function showOnboarding(firstRun = false) {
-    onboardFirstRun = !!firstRun;
-    onboardStep = 0;
-    renderOnboarding();
-    const overlay = document.getElementById('onboardingOverlay');
+function markWelcomeSeen() {
+    try {
+        localStorage.setItem(WELCOME_SEEN_KEY, '1');
+        localStorage.setItem('luminachess_onboarded', 'true');
+        localStorage.setItem('pm_welcome_luminachess_v1', '1');
+    } catch (_) {}
+}
+function renderWelcome() {
+    const slide = WELCOME_SLIDES[welcomeStep];
+    if (!slide) return;
+    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    setText('luminaWelcomeStep', `Step ${welcomeStep + 1} of ${WELCOME_SLIDES.length}`);
+    setText('luminaWelcomeIcon', slide.icon);
+    setText('luminaWelcomeTitle', slide.title);
+    setText('luminaWelcomeSubtitle', slide.subtitle);
+    const progress = document.getElementById('luminaWelcomeProgress');
+    if (progress) progress.style.width = `${((welcomeStep + 1) / WELCOME_SLIDES.length) * 100}%`;
+    const body = document.getElementById('luminaWelcomeBody');
+    if (body) {
+        body.innerHTML = '';
+        slide.points.forEach(([label, text]) => {
+            const row = document.createElement('div');
+            row.className = 'lw-point';
+            const copy = document.createElement('span');
+            const strong = document.createElement('strong');
+            strong.textContent = `${label}: `;
+            copy.appendChild(strong);
+            copy.appendChild(document.createTextNode(text));
+            row.appendChild(copy);
+            body.appendChild(row);
+        });
+    }
+    const dots = document.getElementById('luminaWelcomeDots');
+    if (dots) {
+        dots.innerHTML = '';
+        WELCOME_SLIDES.forEach((item, index) => {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'lw-dot';
+            dot.setAttribute('aria-label', `Step ${index + 1}: ${item.title}`);
+            dot.setAttribute('aria-current', index === welcomeStep ? 'true' : 'false');
+            dot.addEventListener('click', () => { welcomeStep = index; renderWelcome(); });
+            dots.appendChild(dot);
+        });
+    }
+    const back = document.getElementById('btnWelcomeBack');
+    if (back) back.disabled = welcomeStep === 0;
+    const next = document.getElementById('btnWelcomeNext');
+    if (next) next.textContent = welcomeStep === WELCOME_SLIDES.length - 1 ? '▶ Start Playing' : 'Next ›';
+    const video = document.getElementById('btnWelcomeTutorial');
+    if (video) video.classList.toggle('lw-show', welcomeStep === WELCOME_SLIDES.length - 1);
+    const card = document.querySelector('#luminaWelcomeOverlay .lw-card');
+    if (card) card.scrollTop = 0;
+}
+function showWelcome(firstRun = false) {
+    welcomeFirstRun = !!firstRun;
+    welcomeStep = 0;
+    renderWelcome();
+    const overlay = document.getElementById('luminaWelcomeOverlay');
     if (overlay) overlay.classList.remove('hidden');
+    const next = document.getElementById('btnWelcomeNext');
+    if (next) setTimeout(() => next.focus(), 30);
 }
-function hideOnboarding() {
-    try { localStorage.setItem('luminachess_onboarded', 'true'); } catch (_) {}
-    const overlay = document.getElementById('onboardingOverlay');
+function hideWelcome() {
+    markWelcomeSeen();
+    const overlay = document.getElementById('luminaWelcomeOverlay');
     if (overlay) overlay.classList.add('hidden');
 }
-function maybeShowOnboarding() {
-    let seen = false;
-    try { seen = localStorage.getItem('luminachess_onboarded') === 'true'; } catch (_) {}
-    if (!seen) showOnboarding(true);
+function closeWelcome() {
+    const first = welcomeFirstRun;
+    welcomeFirstRun = false;
+    hideWelcome();
+    if (first) startSelfGame('w');
 }
+function maybeShowWelcome() {
+    const invite = /[?&#](room|invite|join)=/i.test(location.search + location.hash);
+    if (!invite && !welcomeSeen()) showWelcome(true);
+}
+window.showWelcome = showWelcome;
 
 // ==================== CONTINUE WHERE YOU LEFT OFF ====================
 const RESUME_KEY = 'luminachess_resume';
@@ -5636,7 +5770,7 @@ function openTutorialVideo() {
         ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(5,8,18,.92);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
         ov.innerHTML = `<div style="width:min(440px,100%);max-height:94dvh;overflow-y:auto;background:#17172a;color:#fff8ec;border:2px solid #ffd23f;border-radius:22px;padding:18px;box-sizing:border-box">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-              <strong style="font-size:18px">🎬 Tutorial · everything explained · 3:04</strong>
+              <strong style="font-size:18px">🎬 Tutorial · everything explained · 2:52</strong>
               <button type="button" id="btnCloseTutorial" aria-label="Close tutorial" style="background:none;border:1px solid rgba(255,255,255,.4);color:#fff8ec;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer">✕ Close</button>
             </div>
             <video id="tutorialVideo" controls playsinline preload="auto" style="width:100%;border-radius:14px;margin-top:12px;background:#000"></video>
@@ -5644,17 +5778,14 @@ function openTutorialVideo() {
             <div style="font-size:14px;line-height:1.55;margin-top:10px">
               <strong>The breakdown:</strong>
               <ul style="margin:6px 0 0;padding-left:20px">
-                <li>Get Started: open board, you move both sides. Tap a piece, then a highlighted square. Pawns promote to Queen, Rook, Bishop or Knight — your pick.</li>
-                <li>🤖 Bot Mode: tap to open — Play Yourself, or a bot from about 400 to 1900 Elo. You play ⚪ White / ⚫ Black puts your pieces at the bottom.</li>
-                <li>🌐 Play a Friend: create a room and share the invite, or join with a code. Book hint, draw offers, resign, rematch, and resume within 7 days.</li>
-                <li>💡 Moves · Filter · Guide Lines: one button above the board — tap to open. Legal-move lighting, Piece colors, Arrows / lines and Highlight last move all OFF to start; Filter Piece narrows them to one piece type.</li>
-                <li>🎓 Guide Lines: small yellow arrow and glowing squares show the lesson or book move. OFF to start, lessons turn them ON; toggle inside that same 💡 Moves · Filter · Guide Lines button.</li>
-                <li>Openings (55), Mates (16 lines plus pattern gallery), search and ☆ Favorites. Watch or Hands-On, Play Step, 🤖 Learn Bot (it makes the exact move the lesson is teaching for you — only that lesson move, never a guess), Auto-Play, Pace, Auto-Reply, then keep playing vs the computer. 🎙 Coach Narrator explains moves under the Opening Book; Read Aloud speaks slower and clearer, Replay says it again, or use 🎤 Voice to say your moves.</li>
-                <li>Puzzles: 58 mates, Daily Puzzle with streak and reminder, Mate in 1/2/3 filters, Hint, Reveal Solution, Name That Mate, and the Endgame Trainer.</li>
-                <li>History lists every move; step back and forth under the board, Reset beside Live, and 🔍 Review game finds blunders and best moves. Your game resumes after a refresh.</li>
-                <li>⚙️ Settings (collapsed until tapped): board theme/size/coordinates, piece style/size, sounds, music and Switch track, narrator, voice moves, lessons and app options.</li>
-                <li>Install, Share, PopMash Home, optional Community Leaderboard, Support & Feedback, Suggest a Game, Donate, and ⭐ Pro — Coming soon.</li>
-                <li>Rules: White first, checkmate wins, stalemate draws, castling and promotion included — have fun. ♟️</li>
+                <li><strong>Get Started:</strong> open board, you move both sides; tap a piece, then a highlighted square; choose the promotion piece.</li>
+                <li><strong>Bot Mode:</strong> Play Yourself or a bot from about 400 to 1900 Elo; You play White/Black; Play a Friend rooms above Bot Mode.</li>
+                <li><strong>Moves, Filter &amp; Guide Lines:</strong> one button above the board for legal-move lighting, Piece colors, Arrows / lines, Highlight last move, Filter Piece, Guide Lines and the Engine bar.</li>
+                <li><strong>Lessons:</strong> 55 openings, 16 mate lines and patterns; Watch or Hands-On; Learn Bot makes the exact lesson move; Coach Narrator and Read Aloud explain it.</li>
+                <li><strong>Puzzles:</strong> 58 mates, Daily Puzzle and streak, filters, Hint, Reveal Solution, Name That Mate and the Endgame Trainer.</li>
+                <li><strong>History &amp; Settings:</strong> step through moves, Reset beside Live, review blunders and best moves; Settings covers board, pieces, sound, music, narrator, voice, lessons and app options.</li>
+                <li><strong>More:</strong> Install, Share, PopMash Home, optional Leaderboard, Support &amp; Feedback, Suggest a Game, Donate and Pro — Coming soon.</li>
+                <li><strong>Rules — have fun:</strong> White first, checkmate wins, stalemate draws, castling, promotion and en passant included.</li>
               </ul>
             </div>
           </div>`;
@@ -5708,7 +5839,7 @@ function renderPlayerColorChooser() {
 }
 function startSelfGame(color) {
     if (online) { narrate('Online game in progress — leave the room to play yourself.'); return; }
-    hideOnboarding();
+    hideWelcome();
     gameMode = 'human';
     const sel = document.getElementById('gameModeSelect');
     if (sel) sel.value = 'human';
@@ -5792,7 +5923,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.1.4';
+const APP_VERSION = 'v2.1.5';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7442,33 +7573,45 @@ function init() {
         applyStudyFilter();
     });
 
-    // Onboarding
-    document.getElementById('btnOnboardNext').addEventListener('click', () => {
-        if (onboardStep >= ONBOARD_CARDS.length - 1) {
-            const first = onboardFirstRun; hideOnboarding();
-            if (first) startSelfGame('w'); // default: open board, play yourself as White
-        }
-        else { onboardStep++; renderOnboarding(); }
+    // Welcome tutorial
+    document.getElementById('btnWelcomeNext').addEventListener('click', () => {
+        if (welcomeStep >= WELCOME_SLIDES.length - 1) closeWelcome();
+        else { welcomeStep++; renderWelcome(); }
     });
-    document.getElementById('btnOnboardBack').addEventListener('click', () => {
-        if (onboardStep > 0) { onboardStep--; renderOnboarding(); }
+    document.getElementById('btnWelcomeBack').addEventListener('click', () => {
+        if (welcomeStep > 0) { welcomeStep--; renderWelcome(); }
     });
-    document.getElementById('btnOnboardSkip').addEventListener('click', () => {
-        const first = onboardFirstRun; hideOnboarding();
-        if (first) startSelfGame('w');
-    });
-    document.getElementById('btnOnboardWhite').addEventListener('click', () => startSelfGame('w'));
-    document.getElementById('btnOnboardBlack').addEventListener('click', () => startSelfGame('b'));
-    document.getElementById('btnPlayWhite').addEventListener('click', () => choosePlayerColor('w'));
-    document.getElementById('btnPlayBlack').addEventListener('click', () => choosePlayerColor('b'));
-    document.getElementById('btnOnboardStart').addEventListener('click', () => {
-        hideOnboarding();
-        setLessonHandsOn(true);
-        loadStudy(OPENINGS.find(o => o.id === 'italian') || OPENINGS[0]);
-    });
-    document.getElementById('btnReplayOnboarding').addEventListener('click', () => showOnboarding(false));
-    document.getElementById('btnOnboardTutorial').addEventListener('click', openTutorialVideo);
+    document.getElementById('btnWelcomeSkip').addEventListener('click', closeWelcome);
+    document.getElementById('btnWelcomeRules').addEventListener('click', () => showWelcome(false));
+    document.getElementById('btnReplayWelcome').addEventListener('click', () => showWelcome(false));
+    document.getElementById('btnWelcomeTutorial').addEventListener('click', openTutorialVideo);
     document.getElementById('btnWatchTutorial').addEventListener('click', openTutorialVideo);
+    const welcomeOverlay = document.getElementById('luminaWelcomeOverlay');
+    if (welcomeOverlay) {
+        welcomeOverlay.addEventListener('click', event => {
+            if (event.target === welcomeOverlay) closeWelcome();
+        });
+        let welcomeTouchX = null;
+        welcomeOverlay.addEventListener('touchstart', event => {
+            welcomeTouchX = event.touches[0].clientX;
+        }, { passive: true });
+        welcomeOverlay.addEventListener('touchend', event => {
+            if (welcomeTouchX == null) return;
+            const dx = event.changedTouches[0].clientX - welcomeTouchX;
+            welcomeTouchX = null;
+            if (dx < -45) {
+                if (welcomeStep < WELCOME_SLIDES.length - 1) { welcomeStep++; renderWelcome(); }
+            } else if (dx > 45 && welcomeStep > 0) {
+                welcomeStep--; renderWelcome();
+            }
+        }, { passive: true });
+        document.addEventListener('keydown', event => {
+            if (welcomeOverlay.classList.contains('hidden')) return;
+            if (event.key === 'Escape') closeWelcome();
+            else if (event.key === 'ArrowRight' && welcomeStep < WELCOME_SLIDES.length - 1) { welcomeStep++; renderWelcome(); }
+            else if (event.key === 'ArrowLeft' && welcomeStep > 0) { welcomeStep--; renderWelcome(); }
+        });
+    }
 
     // Resume / endgame / review
     document.getElementById('btnResumeGame').addEventListener('click', resumeSavedGame);
@@ -7494,7 +7637,7 @@ function init() {
     renderPuzzleTab();
     const autoResumedOnline = initOnline(); // online wins over local
     if (!onlinePendingInvite && !autoResumedOnline && !autoRestoreResume())
-        maybeShowOnboarding();
+        maybeShowWelcome();
 }
 
 if (document.readyState === 'loading') {
@@ -7826,7 +7969,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.1.4 -->
+<!-- PopMash Support & Suggest popup v2.1.5 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7854,7 +7997,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.1.4', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v2.1.5', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7989,67 +8132,6 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </script>
 
 
-<!-- PM-WELCOME-SLIDES -->
-<script>
-(function(){
-var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Get Started", ["First, how to get started. You start on an open board, playing yourself — you move both White and Black. White is at the bottom and moves first.", "Tap a piece to see where it can move, then tap a highlighted square. When a pawn reaches the last row, pick Queen, Rook, Bishop or Knight.", "Use the ‹ Back and Next › arrows below, swipe, or tap the dots to move through this welcome. Skip ✕ takes you straight to the board. Then we walk through the tools and buttons in order: Bot Mode first, then the Moves · Filter · Guide Lines button, then Lessons, and finally Puzzles. Then we walk through the tools and buttons in order: Bot Mode first, then the Moves · Filter · Guide Lines button, then Lessons, and finally Puzzles."]], ["🤖 Bot Mode — how you play", ["Tap 🤖 Bot Mode above the board to open it: Play Yourself moves both sides, or pick a bot from First Steps at about 400 Elo up to Expert at about 1900 Elo. Picking a bot starts that game and closes Bot Mode — a good way to practise what a lesson taught you, starting at First Steps and moving up as you improve.", "You play ⚪ White / ⚫ Black puts your pieces at the bottom. As Black against the bot, the bot plays White first. The small header under that button always says whose turn it is.", "🌐 Play a Friend opens above the board: enter your name, choose Random, White or Black, then Create Room and copy or share the invite — or enter a friend's room code and tap Join. In a room you can use Book hint, offer a draw, resign, rematch, leave, and resume a saved room within 7 days."]], ["💡 Moves, filters & Guide Lines", ["Tap the 💡 Moves · Filter · Guide Lines button above the board to open it — every helper inside starts OFF. Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type. Arrows / lines draws a line from a tapped or hovered piece to each of its moves. Highlight last move puts a violet border on the squares the previous move came from and went to. Engine bar shows who is winning in the bar beside the board.", "Filter Piece is inside that same button, under the Moves helpers: All, Pawn, Knight, Bishop, Rook, Queen or King narrows the lighting and colours to that one piece type. Tapping a piece always shows that piece's own moves.", "Guide Lines are the small yellow arrow and glowing squares that show the suggested lesson or book move. They start OFF on the open board and against the computer, lessons turn them ON, and you can toggle them any time inside that same 💡 Moves · Filter · Guide Lines button above the board."]], ["📚 Learn — Lessons, Openings & Mates", ["Below the board are four tabs: Openings, Mates, Puzzles and History. Search finds openings, mates and patterns by name, and ☆ Favorites shows only the ones you starred.", "Openings has 55 opening lessons and Mates has 16 mate lines plus the mating-pattern gallery. Tap any card to start learning. The coach banner explains the idea, where the name came from, why it works and the takeaway.", "▶ Play Step moves one step, Auto-Play Study plays the lesson through, and Pace changes the speed. Lesson: Watch lets it play for you; Hands-On explains the move, lights it with Guide Lines and lets you move the piece yourself, with a gentle redirect if you go wrong. 🤖 Learn Bot in the lesson banner makes the exact move the lesson is teaching for you, so you can watch it and learn — it only ever plays that lesson move, never a different move, and if you wander off the lesson line it will not guess: Undo & Retry or restart to get back on the line. Auto-Reply plays the opponent's reply for you. At the end you can keep playing the position against the computer, restart, or pick another lesson."]], ["🧩 Puzzles & Endgame Trainer", ["The Puzzles tab holds 58 mate puzzles. Daily Puzzle gives you today's puzzle and keeps your streak, and the reminder button can nudge you when a new one is ready.", "Next Puzzle cycles through them without repeats until you have seen them all. Filter by Mate in 1, Mate in 2 or Mate in 3, use Hint when stuck, Reveal Solution to see the answer, and Reset Progress to start your record over.", "Name That Mate shows a finished mate and asks which pattern it is. Under the puzzles, the Endgame Trainer teaches King and Queen, King and Rook, King and Pawn, and Two Bishops finishes, each with a goal, a Hint and Restart. Back to game returns you to your game."]], ["🎙 Coach Narrator & voice", ["The 🎙 Coach Narrator card sits under the Opening Book banner and explains moves and lessons in text as you play.", "Tap Read Aloud to hear it spoken, slower and clearer, and slowest while Guide Lines are on. Replay says it again. Narrator: ON/OFF in Settings turns the coach text on or off.", "🎤 Voice in Settings listens for spoken moves like “e2 to e4” or “knight to f3”, and “undo”. The 🔊 Narrate button on this welcome reads from the slide you are on and keeps going; tap it again to stop."]], ["🕘 History, review & your game", ["Under the board, |<, < Back, Next > and >| step through the moves you have played, Live shows where you are, and ↺ Reset board beside Live starts the board over. Captured pieces show above and below the board.", "The History tab lists every move. Tap Starting Position or any move to look at that position, then return to Live to keep playing.", "🔍 Review game checks your finished moves and points out blunders and best moves. Your game and lesson are saved on this device, so refreshing or coming back resumes where you left off; New Game starts fresh."]], ["⚙️ Settings — make it yours", ["⚙️ Settings above the board is collapsed until you tap it, then opens five categories. ♟️ Board changes the theme — Classic, Wood, Ocean, Midnight or High-contrast — the board size, and the a–h and 1–8 coordinates.", "♞ Pieces changes the piece style and how much of each square the pieces fill.", "🔊 Sound & Voice controls move sounds, music on or off, Switch track to change the song, the narrator, and 🎤 Voice moves. Music gets quieter while the narrator speaks. 🎓 Lessons holds Watch or Hands-On, Pace and Auto-Reply. 📱 App holds the daily puzzle reminder, replaying this welcome tour, the tutorial video and Support & Feedback."]], ["⭐ More in the app", ["📲 Install adds LuminaChess to your home screen for full-screen, offline play, and ↗ Share sends the app to a friend. 🍿🏠 PopMash Home at the top and bottom takes you back to the other PopMash games.", "🏆 Community Leaderboard is optional: add a username and turn on “Show me on the community board” to appear; wins against the bot and friends count, with a crown for first place. No email and no account.", "💬 Support & Feedback and 💡 Suggest a Game open a short form with a Send button. ❤️ Donate is at the very bottom. ⭐ Pro — Coming soon sits at the bottom too. Tap 👋 Welcome & Rules at the top any time to read this again, and the optional tutorial video at the end of this welcome explains everything."]], ["📖 Rules — have fun", ["White moves first, then players take turns. Win by checkmating the other king: it is in check and has no legal move to escape. If the side to move has no legal move and is not in check, it is stalemate and the game is a draw.", "Castling moves the king two squares toward a rook and the rook beside it, when neither has moved and the way is safe. A pawn that reaches the last row promotes to the piece you pick. En passant and the usual draw rules are handled for you.", "Use the helpers when you want them, turn them off when you don't, try a lesson, a puzzle, the bot or a friend — and have fun. ♟️"]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null,wasSeen=false;
-function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
-function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
-function close(){var first=!wasSeen;mark();if(ov){ov.remove();ov=null}document.removeEventListener('keydown',keys);if(first&&window.startSelfGame)window.startSelfGame('w')}
-function show(n){i=Math.max(0,Math.min(D.slides.length-1,n));var s=D.slides[i];
- ov.querySelector('.pmw-kick').textContent='👋 Welcome · 🎮 How to Play · 📖 Rules';
- ov.querySelector('.pmw-title').textContent=s[0];
- var b=ov.querySelector('.pmw-body');b.innerHTML='';
- s[1].forEach(function(t){var p=el('p',null,t);p.style.cssText='margin:0 0 10px;line-height:1.5;font-size:16px';b.appendChild(p)});
- ov.querySelectorAll('.pmw-dot').forEach(function(d,j){d.style.background=j===i?'#ffd23f':'rgba(255,255,255,.3)';d.style.width=j===i?'26px':'11px'});
- ov.querySelector('.pmw-back').style.visibility=i===0?'hidden':'visible';
- ov.querySelector('.pmw-next').textContent=i===D.slides.length-1?'▶ Start Playing':'Next ›';
- ov.querySelector('.pmw-count').textContent=(i+1)+' / '+D.slides.length;
- var tb=ov.querySelector('.pmw-tutorial');if(tb)tb.style.display=(i===D.slides.length-1)?'block':'none';}
-function keys(e){if(!ov)return;if(e.key==='Escape')close();else if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')show(i-1)}
-function next(){if(i>=D.slides.length-1)close();else show(i+1)}
-function open(){if(ov)return;wasSeen=seen();
- var old=document.getElementById('welcomeModal');if(old)old.classList.add('hidden');
- try{localStorage.setItem('cribclash_welcome_seen_v1','1')}catch(e){}
- ov=el('div');ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Welcome, how to play and rules');
- ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(8,8,18,.82);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
- var card=el('div');card.style.cssText='width:min(520px,100%);max-height:92dvh;overflow-y:auto;background:#17172a;color:#fff8ec;border:2px solid #ffd23f;border-radius:22px;padding:20px;box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.6);font-family:inherit;text-align:left';
- var top=el('div');top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px';
- var kick=el('div','pmw-kick');kick.style.cssText='font-size:12px;font-weight:800;letter-spacing:.04em;opacity:.85';
- var skip=el('button',null,'Skip ✕');skip.type='button';skip.style.cssText='background:none;border:1px solid rgba(255,255,255,.4);color:#fff8ec;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer;font-size:14px';
- skip.onclick=close;top.appendChild(kick);top.appendChild(skip);card.appendChild(top);
- var title=el('h2','pmw-title');title.style.cssText='margin:14px 0 12px;font-size:26px;line-height:1.2';card.appendChild(title);
- card.appendChild(el('div','pmw-body'));
- var dots=el('div');dots.style.cssText='display:flex;gap:7px;justify-content:center;margin:16px 0 6px';
- D.slides.forEach(function(s,j){var d=el('button','pmw-dot');d.type='button';d.setAttribute('aria-label','Slide '+(j+1)+': '+s[0]);d.style.cssText='height:11px;border:none;border-radius:999px;cursor:pointer;padding:0;transition:width .2s';d.onclick=function(){show(j)};dots.appendChild(d)});
- card.appendChild(dots);
- var count=el('div','pmw-count');count.style.cssText='text-align:center;font-size:13px;opacity:.8;margin-bottom:12px';card.appendChild(count);
- var row=el('div');row.style.cssText='display:flex;gap:10px';
- var back=el('button','pmw-back','‹ Back');back.type='button';back.style.cssText='flex:1;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff8ec;font-weight:800;font-size:16px;cursor:pointer';
- back.onclick=function(){show(i-1)};
- var nxt=el('button','pmw-next','Next ›');nxt.type='button';nxt.style.cssText='flex:2;padding:14px;border-radius:14px;border:none;background:#ffd23f;color:#231a00;font-weight:900;font-size:16px;cursor:pointer';
- nxt.onclick=next;row.appendChild(back);row.appendChild(nxt);card.appendChild(row);
- var tut=el('button','pmw-tutorial','🎬 Watch the tutorial — everything explained (3 min, optional)');tut.type='button';
- tut.style.cssText='display:none;width:100%;margin-top:12px;padding:14px;border-radius:14px;border:none;background:#0891b2;color:#fff;font-weight:900;font-size:16px;cursor:pointer';
- tut.onclick=function(){if(window.openTutorialVideo)window.openTutorialVideo()};
- card.appendChild(tut);
- ov.appendChild(card);
- ov.addEventListener('click',function(e){if(e.target===ov)close()});
- var tx=null;card.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
- card.addEventListener('touchend',function(e){if(tx==null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;if(dx<-45)next();else if(dx>45)show(i-1)},{passive:true});
- document.body.appendChild(ov);document.addEventListener('keydown',keys);show(0);nxt.focus();}
-var btn=el('button',null,'👋 Welcome & Rules');btn.type='button';
-btn.style.cssText='display:block;margin:6px auto 14px;padding:12px 20px;border-radius:999px;border:2px solid #ffd23f;background:#17172a;color:#fff8ec;font-weight:800;font-size:15px;cursor:pointer';
-btn.onclick=open;
-function boot(){var nav=document.querySelector('.popmash-home-nav-top');if(nav&&nav.parentNode)nav.parentNode.insertBefore(btn,nav.nextSibling);else document.body.insertBefore(btn,document.body.firstChild);
- var invite=/[?&#](room|invite|join)=/i.test(location.search+location.hash);
- if(!seen()&&!invite)setTimeout(open,350);}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-window.PMWelcome={open:open};
-})();
-</script>
-<!-- /PM-WELCOME-SLIDES -->
 
 <!-- PM-DONATE -->
 <style>
@@ -8291,70 +8373,11 @@ function speakNext(sess){
 }
 function panelText(el){
  var c=el.cloneNode(true);
- c.querySelectorAll('.pm-narrate-wrap,button,script,style,select,input,textarea,.pmw-dot,.pmw-count,.pmw-kick').forEach(function(n){n.remove();});
+ c.querySelectorAll('.pm-narrate-wrap,button,script,style,select,input,textarea,.lw-dots,.lw-step,.lw-progress,.lw-hint').forEach(function(n){n.remove();});
  c.querySelectorAll('h1,h2,h3,h4,p,li,div,tr').forEach(function(n){n.appendChild(document.createTextNode('\n'));});
  return clean(c.textContent||c.innerText||'');
 }
-function welcomeText(el){try{var sl=window.PMWelcomeSlides||[];var out=[];var start=-1;try{var t=el&&el.querySelector?el.querySelector('.pmw-title'):null;var title=t?(t.textContent||'').trim():'';if(title)sl.forEach(function(s,j){if(start<0&&(s[0]||'').trim()===title)start=j;});}catch(e){}if(start>=0){sl.slice(start).forEach(function(s){out.push(s[0]+'. '+((s[1]||[]).join(' ')));});}else{sl.forEach(function(s){if(/how to play|rules|good to know/i.test(s[0]||''))out.push(s[0]+'. '+((s[1]||[]).join(' ')));});}return clean(out.join('\n'));}catch(e){return '';}}
-/* Tapping Narrate on the welcome starts reading from the slide on
-   screen (for example the Move helpers / arrows slide) and continues
-   through the slides after it. Help panels speak their own text;
-   a 'More details' panel gets the basics first, then the details. */
-function narrationText(el){var isWelcome=!!(el.querySelector&&el.querySelector('.pmw-title'));var wt=welcomeText(isWelcome?el:null);if(isWelcome&&wt)return wt;var pt=panelText(el);if(wt&&(!pt||/^More details\b/i.test(pt)))return wt+(pt?' More details. '+pt.replace(/^More details\.?\s*/i,''):'');return pt||wt;}
-function start(btn,el){
- if(speaking){stop();return;}
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
-  flash(btn,'🔇 Narrate unavailable');return;}
- var text=narrationText(el);if(!text){flash(btn,'🔇 Nothing to read');return;}
- var parts=chunks(text);if(!parts.length){flash(btn,'🔇 Nothing to read');return;}
- session++;var sess=session;
- var voice=pickVoice();
- /* Pre-build and RETAIN every utterance: an unreferenced utterance
-    can be garbage-collected mid-speech on Android Chrome. */
- utterances=parts.map(function(p){
-  var u=new SpeechSynthesisUtterance(p);
-  if(voice){u.voice=voice;u.lang=voice.lang;}
-  u.rate=0.88;u.pitch=0.98;u.volume=1; /* clearer, slower */
-  u.onend=function(){if(speaking&&sess===session&&currentUtterance===u){currentUtterance=null;speakNext(sess);}};
-  u.onerror=function(ev){
-   var err=(ev&&ev.error)||'';
-   /* canceled/interrupted = our own stop() or the engine settling;
-      ignoring it stops a dead utterance eating the rest of the queue. */
-   if(/cancel|interrupt/i.test(err))return;
-   if(speaking&&sess===session&&currentUtterance===u){currentUtterance=null;speakNext(sess);}
-  };
-  return u;
- });
- queue=utterances.slice();currentUtterance=null;
- speaking=true;activeBtn=btn;setBtn(true);
- // Stop if the panel/sheet/welcome is closed or hidden, or the slide changes.
- try{
-  var mo=new MutationObserver(function(){
-   if(!document.contains(el)){stop();return;}
-   var n=el;
-   while(n&&n!==document.body){
-    if(n.classList&&n.classList.contains('hidden')){stop();return;}
-    if(n.style&&n.style.display==='none'){stop();return;}
-    n=n.parentElement;
-   }
-  });
-  mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
-  watchers.push(mo);
- }catch(e){}
- /* Un-pause a stuck engine, then speak SYNCHRONOUSLY in the tap
-    handler — no cancel() before this (see stop()). */
- try{speechSynthesis.resume();}catch(e){}
- clearKeepAlive();
- keepAlive=setInterval(function(){
-  if(!speaking||sess!==session){clearKeepAlive();return;}
-  try{speechSynthesis.resume();
-   if(currentUtterance&&!speechSynthesis.speaking&&!speechSynthesis.pending){
-    if(++quietChecks>=2){quietChecks=0;currentUtterance=null;speakNext(sess);}
-   }else quietChecks=0;
-  }catch(e){}
- },4000);
- speakNext(sess);
-}
+function welcomeText(el){try{var sl=window.LuminaWelcomeSlides||[];var out=[];var start=-1;try{var t=el&&el.querySelector?el.querySelector('.lw-title'):null;var title=t?(t.textContent||'').trim():'';if(title)sl.forEach(function(s,j){if(start<0&&(s.title||'').trim()===title)start=j;});}catch(e){}if(start>=0){sl.slice(start).forEach(function(s){out.push(s.title+'. '+s.subtitle+' '+s.points.map(function(p){return p[0]+': '+p[1];}).join(' '));});}return clean(out.join('\n'));}catch(e){return '';}}
 function narrateClick(btn,el){
  return function(ev){
   if(ev){if(ev.preventDefault)ev.preventDefault();if(ev.stopPropagation)ev.stopPropagation();}
@@ -8387,18 +8410,18 @@ function scan(){
   var h=sheet.querySelector('h2,h3');
   if(h&&/how to play|rules/i.test(h.textContent||''))addButton(sheet);
  }
- // Welcome slides overlay (every game; LuminaChess's How to lives here)
- document.querySelectorAll('div[aria-label="Welcome, how to play and rules"]').forEach(function(ov){
-  var card=ov.firstElementChild;if(!card||card.querySelector('.pm-narrate-wrap'))return;
+ // LuminaChess welcome tutorial: Narrate starts on the current step.
+ var welcomeCard=document.querySelector('#luminaWelcomeOverlay .lw-card');
+ if(welcomeCard&&!welcomeCard.querySelector('.pm-narrate-wrap')){
   var wrap=document.createElement('div');wrap.className='pm-narrate-wrap';
   var btn=document.createElement('button');btn.type='button';btn.className='pm-narrate-btn';
   btn.textContent='🔊 Narrate';btn.setAttribute('aria-pressed','false');
-  btn.setAttribute('aria-label','Narrate — hear How to Play and Rules read aloud. Tap again to stop.');
-  btn.addEventListener('click',narrateClick(btn,card));
+  btn.setAttribute('aria-label','Narrate — hear this welcome step and the steps after it. Tap again to stop.');
+  btn.addEventListener('click',narrateClick(btn,welcomeCard));
   wrap.appendChild(btn);
-  var body=card.querySelector('.pmw-body');
-  if(body)card.insertBefore(wrap,body);else card.appendChild(wrap);
- });
+  var body=welcomeCard.querySelector('.lw-body');
+  if(body)welcomeCard.insertBefore(wrap,body);else welcomeCard.appendChild(wrap);
+ }
 }
 function boot(){
  scan();
