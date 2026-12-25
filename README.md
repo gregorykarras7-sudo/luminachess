@@ -1,5 +1,7 @@
 # luminachess
 
+**v1.9.8:** ⚪ **White/Black-to-move pill removed** — the top "⚪ White to move / ⚫ Black to move" pill is gone entirely, so there's no button-looking element to confuse with the **You play ⚪ White / ⚫ Black** side chooser. The ⚪ White moves first header below the filters stays.
+
 **v1.9.7:** 🎙 **Narrator clearer + slower in Learning Mode** — Coach Narrator speech drops to 0.82× in Learning Mode (0.90× in a normal game, was 0.98×), long sentences split at commas for natural pauses, and chess notation is spoken clearly ("e2 → e4" becomes "e 2 to e 4", castling/check/checkmate said as words; on-screen text unchanged). Lesson pacing waits longer per word to match. The welcome/How-to Narrate voice is slower too (0.88×, shorter chunks).
 
 **v1.9.6:** 🎙 **Coach Narrator under the Opening Book** — the 🎙 Coach Narrator card now sits below the Opening Book / study banner (and above the Openings/Mates/Puzzles/History tabs), so the book guidance reads first and the coach explanation follows under it.

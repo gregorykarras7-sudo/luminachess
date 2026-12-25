@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v1.9.7 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v1.9.8 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -331,11 +331,6 @@
                 <button id="btnInstallApp" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg transition" title="Install this app to your home screen">
                     📲 Install
                 </button>
-                <!-- Turn indicator only (not a button): whose move it is.
-                     Your side is chosen with the "You play" buttons below. -->
-                <span id="statusBadge" role="status" aria-live="polite" title="Whose turn it is" style="background:#f8fafc;color:#0f172a;border-color:#cbd5e1" class="px-4 py-1.5 rounded-full text-sm font-bold bg-slate-100 border border-slate-300 text-slate-900">
-                    <span id="statusBadgeText">⚪ White to move</span>
-                </span>
             </div>
         </header>
 
@@ -483,7 +478,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.9.7</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.9.8</span>
             </div>
 
             <details class="set-cat">
@@ -5366,7 +5361,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.9.7';
+const APP_VERSION = 'v1.9.8';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7350,7 +7345,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.9.7 -->
+<!-- PopMash Support & Suggest popup v1.9.8 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7378,7 +7373,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.9.7', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.9.8', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
