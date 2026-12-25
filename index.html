@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.8.8 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.8.9 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -358,7 +358,7 @@
         <!-- Controls Toolbar: clean default view; everything else lives in Settings -->
         <div class="flex flex-wrap items-center gap-2 bg-slate-900/75 border border-slate-700/60 rounded-2xl px-4 py-2.5">
             <select id="gameModeSelect" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-100" title="Who you play against">
-                <option value="human">Mode: Pass &amp; Play</option>
+                <option value="human">Mode: Play Yourself (both sides)</option>
                 <option value="ai-400">Mode: vs Bot · First Steps (~400 Elo)</option>
                 <option value="ai-700">Mode: vs Bot · Casual (~700 Elo)</option>
                 <option value="ai-1000">Mode: vs Bot · Improver (~1000 Elo)</option>
@@ -366,20 +366,35 @@
                 <option value="ai-1600">Mode: vs Bot · Strong Club (~1600 Elo)</option>
                 <option value="ai-1900">Mode: vs Bot · Expert (~1900 Elo)</option>
             </select>
+            <div id="playerColorChooser" class="flex items-center gap-1.5" role="group" aria-label="Choose whether you play White or Black">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">You play</span>
+                <button type="button" id="btnPlayWhite" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition" style="background:#f8fafc;color:#0f172a;border-color:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.55)">⚪ White</button>
+                <button type="button" id="btnPlayBlack" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition" style="background:#020617;color:#ffffff;border-color:#475569;opacity:.65">⚫ Black</button>
+            </div>
             <div class="ml-auto flex items-center gap-2">
-                <button id="btnSettings" class="relative px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="Legal-move lighting, arrows/lines, board themes & more live here" aria-label="Settings — legal-move lighting, arrows and lines, board themes">⚙️ Settings<span id="settingsBadge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-px rounded-full text-[9px] font-extrabold bg-amber-400 text-slate-950 shadow">NEW</span></button>
+                <button id="btnSettings" class="relative px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="Board themes, piece style and size, bot strength, sound and lessons" aria-label="Settings — board themes, pieces, bot strength, sound and lessons">⚙️ Settings<span id="settingsBadge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-px rounded-full text-[9px] font-extrabold bg-amber-400 text-slate-950 shadow">NEW</span></button>
                 <button id="btnFlip" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition" title="Switch sides (White ⇄ Black)">⇅ Flip</button>
                 <button id="btnReset" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-600 transition">↺ Reset</button>
             </div>
         </div>
 
+<!-- Move helpers: out of Settings, right above the board. All default OFF. -->
+        <div id="movesBar" class="flex flex-wrap items-center gap-2 bg-slate-900/75 border border-cyan-500/30 rounded-2xl px-4 py-2.5" aria-label="Move helpers">
+            <span class="text-xs font-extrabold text-cyan-200">💡 Moves</span>
+            <button id="toggleAllLegal" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition opacity-60" title="Dots on every square the side to move can reach">Legal-move lighting: OFF</button>
+            <button id="togglePieceColors" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition opacity-60" title="Colour-code the move dots by piece type">Piece colors: OFF</button>
+            <button id="togglePieceLines" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition opacity-60" title="Lines from a tapped or hovered piece to its moves">Arrows / lines: OFF</button>
+            <button id="toggleLastMove" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition opacity-60" title="Tint the squares the last move came from and went to">Highlight last move: OFF</button>
+            <span class="text-[11px] text-slate-400">All start OFF — tap one to turn it on.</span>
+        </div>
+
 <!-- First-run hint: where the board toggles live (once, dismissible) -->
         <div id="settingsHint" class="hidden flex flex-wrap items-center gap-2 bg-amber-950/70 border border-amber-500/50 text-amber-100 rounded-2xl px-4 py-2.5 text-xs font-semibold" role="note">
-            <span>💡 Legal-move lighting, arrows/lines &amp; board themes live in <strong>⚙️ Settings</strong> (top toolbar) — tap to customize your board.</span>
+            <span>💡 Move helpers are in the <strong>💡 Moves</strong> bar above the board (all OFF to start). Board themes &amp; pieces live in <strong>⚙️ Settings</strong>.</span>
             <button id="btnSettingsHintOpen" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold transition">Open Settings</button>
             <button id="btnSettingsHintDismiss" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold transition" aria-label="Dismiss tip">✕ Got it</button>
         </div>
-        <div id="settingsTipToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-50 px-4 py-2.5 rounded-full text-xs font-bold bg-slate-800 text-amber-200 shadow-2xl border border-amber-500/50">💡 Tip: toggle move lighting &amp; lines in ⚙️ Settings</div>
+        <div id="settingsTipToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-50 px-4 py-2.5 rounded-full text-xs font-bold bg-slate-800 text-amber-200 shadow-2xl border border-amber-500/50">💡 Tip: move helpers live in the 💡 Moves bar above the board — all OFF until you tap one</div>
 
 <!-- Online rooms -->
         <div id="onlineUpdateBanner" class="hidden cursor-pointer bg-amber-400 text-slate-950 rounded-2xl px-4 py-2.5 text-xs font-extrabold text-center shadow-lg" role="button" tabindex="0"></div>
@@ -447,7 +462,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.8.8</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.8.9</span>
             </div>
 
             <details class="set-cat">
@@ -526,15 +541,6 @@
                 </div>
             </details>
 
-            <details class="set-cat">
-                <summary class="text-cyan-300">💡 Moves</summary>
-                <div class="set-body">
-                    <div class="set-row"><button id="toggleAllLegal" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition">Legal-move lighting: ON</button><span class="set-desc">Light up every legal move.</span></div>
-                    <div class="set-row"><button id="togglePieceColors" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition">Piece colors: ON</button><span class="set-desc">A color per piece type.</span></div>
-                    <div class="set-row"><button id="togglePieceLines" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition">Arrows / lines: ON</button><span class="set-desc">Lines to where a piece can go.</span></div>
-                    <div class="set-row"><button id="toggleLastMove" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Highlight last move: ON</button><span class="set-desc">Tint where the last move went.</span></div>
-                </div>
-            </details>
 
             <details class="set-cat">
                 <summary class="text-sky-300">🔊 Sound &amp; Voice</summary>
@@ -649,7 +655,7 @@
                     </div>
                                         <p id="narratorVoiceHint" class="text-[11px] text-slate-500">Tip: install Google Text-to-Speech voices in phone Settings for the most natural narrator.</p>
                     <p id="narratorText" class="text-sm text-slate-200 leading-relaxed">
-                        Welcome to LuminaChess! Select a piece to see its color-coded legal moves, or pick an Opening / Mate Pattern below to learn step by step.
+                        Open board — play yourself, moving both sides. Choose ⚪ White or ⚫ Black above; move helpers start OFF in the 💡 Moves bar. Or pick an Opening / Mate Pattern below to learn step by step.
                     </p>
                 </div>
 
@@ -798,10 +804,12 @@
                 <button id="btnOnboardBack" class="px-4 py-2.5 rounded-2xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Back</button>
                 <button id="btnOnboardNext" class="flex-1 py-2.5 rounded-2xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 text-white transition">Next</button>
             </div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Play yourself as</div>
             <div class="grid grid-cols-2 gap-2">
-                <button id="btnOnboardStart" class="py-2.5 rounded-2xl font-extrabold text-sm bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 transition">Start learning</button>
-                <button id="btnOnboardPlay" class="py-2.5 rounded-2xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-100 transition">Just play</button>
+                <button id="btnOnboardWhite" class="py-2.5 rounded-2xl font-extrabold text-sm bg-slate-100 hover:bg-white text-slate-950 transition">⚪ White</button>
+                <button id="btnOnboardBlack" class="py-2.5 rounded-2xl font-extrabold text-sm bg-slate-950 hover:bg-black text-white border border-slate-500 transition">⚫ Black</button>
             </div>
+            <button id="btnOnboardStart" class="w-full py-2.5 rounded-2xl font-extrabold text-sm bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 transition">Start learning instead</button>
         </div>
     </div>
 
@@ -1079,24 +1087,34 @@ let viewIndex = 0;
 let selectedSq = null;
 let hoveredSq = null;
 let flipped = false;
-let showAllLegal = true;
-let usePieceColors = true;
-let showPieceLines = true;
+// Move helpers all default OFF (Gregory, Dec 24). A one-time migration
+// resets them to OFF for existing players too; after that, whatever the
+// player taps in the 💡 Moves bar is remembered.
+let showAllLegal = false;
+let usePieceColors = false;
+let showPieceLines = false;
 let showCoordinates = true;
-let highlightLastMove = true;
+let highlightLastMove = false;
+let _movesPrefsMigrated = false;
 try {
     const _bp = JSON.parse(localStorage.getItem('luminachess_board_prefs') || '{}');
-    if (typeof _bp.allLegal === 'boolean') showAllLegal = _bp.allLegal;
-    if (typeof _bp.pieceColors === 'boolean') usePieceColors = _bp.pieceColors;
-    if (typeof _bp.pieceLines === 'boolean') showPieceLines = _bp.pieceLines;
     if (typeof _bp.coordinates === 'boolean') showCoordinates = _bp.coordinates;
-    if (typeof _bp.lastMove === 'boolean') highlightLastMove = _bp.lastMove;
-} catch (_) {}
+    if (_bp.movesDefaultOffV1 === true) {
+        if (typeof _bp.allLegal === 'boolean') showAllLegal = _bp.allLegal;
+        if (typeof _bp.pieceColors === 'boolean') usePieceColors = _bp.pieceColors;
+        if (typeof _bp.pieceLines === 'boolean') showPieceLines = _bp.pieceLines;
+        if (typeof _bp.lastMove === 'boolean') highlightLastMove = _bp.lastMove;
+    } else {
+        _movesPrefsMigrated = true; // first run on the new defaults: all OFF
+    }
+} catch (_) { _movesPrefsMigrated = true; }
 function saveBoardPrefs() {
     try { localStorage.setItem('luminachess_board_prefs', JSON.stringify({
         allLegal: showAllLegal, pieceColors: usePieceColors, pieceLines: showPieceLines,
-        coordinates: showCoordinates, lastMove: highlightLastMove })); } catch (_) {}
+        coordinates: showCoordinates, lastMove: highlightLastMove,
+        movesDefaultOffV1: true })); } catch (_) {}
 }
+if (_movesPrefsMigrated) saveBoardPrefs();
 let learningMode = true;
 let narratorOn = true;
 let ttsOn = false;
@@ -4765,17 +4783,20 @@ function applyStudyFilter() {
 // ==================== ONBOARDING ====================
 const ONBOARD_CARDS = [
     { title: '♟️ Welcome to LuminaChess',
-      body: 'Every legal move lights up, color-coded by piece — so you always see your options. Tap any piece to explore.' },
+      body: 'After this welcome you land on an open board, playing yourself — you move both White and Black. Choose ⚪ White or ⚫ Black below before you start; your side sits at the bottom, and White always moves first.' },
+    { title: '💡 Move helpers — all OFF to start',
+      body: 'The 💡 Moves bar sits right above the board (not in Settings). Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type. Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move tints the squares the last move came from and went to. All four start OFF — tap any one to turn it on. Tapping a piece always shows that piece\'s own moves.' },
     { title: '📚 Pick a lesson',
       body: 'Openings and mating patterns are step-by-step lessons. The narrator explains why each opening is called what it is, and why it works.' },
     { title: '👋 Hands-On mode',
       body: 'In Hands-On, the narrator explains the move, gold squares show it, and you move the piece yourself. Wrong moves get a gentle redirect, never a dead end.' },
     { title: '⚙️ Make the board yours',
-      body: 'Legal-move lighting, arrows/lines, board themes and coordinates are tucked in ⚙️ Settings (top toolbar). Tap any toggle there to turn it on or off — your choices are remembered.' },
+      body: 'Board themes, piece style and size, bot strength, sound and lesson options are in ⚙️ Settings (top toolbar). The 💡 Moves helpers stay above the board where you can reach them mid-game.' },
     { title: '🧩 Daily puzzle',
       body: 'A new mate puzzle lands every day, with streaks and a Name That Mate quiz. Turn on the reminder in the Puzzles tab so you never miss one.' }
 ];
 let onboardStep = 0;
+let onboardFirstRun = false; // skipping a first-run welcome lands on the open self-play board; replaying it never resets a game
 function renderOnboarding() {
     const card = document.getElementById('onboardCard');
     const dots = document.getElementById('onboardDots');
@@ -4788,7 +4809,8 @@ function renderOnboarding() {
     const next = document.getElementById('btnOnboardNext');
     if (next) next.textContent = onboardStep === ONBOARD_CARDS.length - 1 ? 'Done' : 'Next';
 }
-function showOnboarding() {
+function showOnboarding(firstRun = false) {
+    onboardFirstRun = !!firstRun;
     onboardStep = 0;
     renderOnboarding();
     const overlay = document.getElementById('onboardingOverlay');
@@ -4802,7 +4824,7 @@ function hideOnboarding() {
 function maybeShowOnboarding() {
     let seen = false;
     try { seen = localStorage.getItem('luminachess_onboarded') === 'true'; } catch (_) {}
-    if (!seen) showOnboarding();
+    if (!seen) showOnboarding(true);
 }
 
 // ==================== CONTINUE WHERE YOU LEFT OFF ====================
@@ -5155,9 +5177,7 @@ function maybeShowSettingsHint() {
 }
 let pieceTipTimer = null;
 function maybeShowPieceTip() {
-    if (!selectedSq || lsFlag(PIECE_TIP_KEY) || lsFlag(SETTINGS_VISITED_KEY)) return;
-    const hint = document.getElementById('settingsHint');
-    if (hint && !hint.classList.contains('hidden')) return; // coach mark already says it
+    if (!selectedSq || lsFlag(PIECE_TIP_KEY)) return;
     setLsFlag(PIECE_TIP_KEY);
     const toast = document.getElementById('settingsTipToast');
     if (!toast) return;
@@ -5167,6 +5187,50 @@ function maybeShowPieceTip() {
 }
 
 // ==================== UI WIRING ====================
+// "You play ⚪ White / ⚫ Black" chooser (toolbar) + the default landing:
+// an open board where you play yourself, moving both sides.
+function renderPlayerColorChooser() {
+    const w = document.getElementById('btnPlayWhite');
+    const b = document.getElementById('btnPlayBlack');
+    if (!w || !b) return;
+    const youBlack = !!flipped;
+    w.setAttribute('aria-pressed', youBlack ? 'false' : 'true');
+    b.setAttribute('aria-pressed', youBlack ? 'true' : 'false');
+    w.style.boxShadow = youBlack ? 'none' : '0 0 0 2px rgba(52,211,153,.55)';
+    b.style.boxShadow = youBlack ? '0 0 0 2px rgba(52,211,153,.55)' : 'none';
+    w.style.opacity = youBlack ? '.65' : '1';
+    b.style.opacity = youBlack ? '1' : '.65';
+    w.disabled = !!online; b.disabled = !!online;
+}
+function startSelfGame(color) {
+    if (online) { narrate('Online game in progress — leave the room to play yourself.'); return; }
+    hideOnboarding();
+    gameMode = 'human';
+    const sel = document.getElementById('gameModeSelect');
+    if (sel) sel.value = 'human';
+    activeStudy = null;
+    flipped = color === 'b';
+    studySide = color === 'b' ? 'b' : 'w';
+    resetGame();
+    renderPlayerColorChooser();
+    narrate(`Open board — play yourself as ${color === 'b' ? 'Black' : 'White'}. White moves first; you move both sides. Move helpers start OFF in the 💡 Moves bar above the board.`);
+    const board = document.getElementById('boardGrid');
+    if (board) setTimeout(() => board.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+}
+window.startSelfGame = startSelfGame;
+function choosePlayerColor(color) {
+    if (online) { narrate('Online game — your colour is set by the room.'); return; }
+    if ((color === 'b') === !!flipped) {
+        narrate(`You are already playing ${color === 'b' ? 'Black' : 'White'}.`);
+        renderPlayerColorChooser();
+        return;
+    }
+    // Reuse Flip: it switches your side vs the bot / in a lesson and
+    // cancels any pending bot move so it can't steal your new colour.
+    const flipBtn = document.getElementById('btnFlip');
+    if (flipBtn) flipBtn.click();
+    renderPlayerColorChooser();
+}
 function updateToggleButtons() {
     const _setTgl = (id, label, on) => { const b = document.getElementById(id); if (!b) return;
         b.textContent = `${label}: ${on ? 'ON' : 'OFF'}`; b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -5179,6 +5243,7 @@ function updateToggleButtons() {
     document.getElementById('toggleLearning').textContent = `Learning Mode: ${learningMode ? 'ON' : 'OFF'}`;
     document.getElementById('toggleNarrator').textContent = `Narrator: ${narratorOn ? 'ON' : 'OFF'}`;
     document.getElementById('btnTTS').textContent = `Read Aloud: ${ttsOn ? 'ON' : 'OFF'}`;
+    renderPlayerColorChooser();
 }
 
 function populateStudyLists() {
@@ -5211,7 +5276,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.8.8';
+const APP_VERSION = 'v1.8.9';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6821,20 +6886,29 @@ function init() {
 
     // Onboarding
     document.getElementById('btnOnboardNext').addEventListener('click', () => {
-        if (onboardStep >= ONBOARD_CARDS.length - 1) hideOnboarding();
+        if (onboardStep >= ONBOARD_CARDS.length - 1) {
+            const first = onboardFirstRun; hideOnboarding();
+            if (first) startSelfGame('w'); // default: open board, play yourself as White
+        }
         else { onboardStep++; renderOnboarding(); }
     });
     document.getElementById('btnOnboardBack').addEventListener('click', () => {
         if (onboardStep > 0) { onboardStep--; renderOnboarding(); }
     });
-    document.getElementById('btnOnboardSkip').addEventListener('click', hideOnboarding);
-    document.getElementById('btnOnboardPlay').addEventListener('click', hideOnboarding);
+    document.getElementById('btnOnboardSkip').addEventListener('click', () => {
+        const first = onboardFirstRun; hideOnboarding();
+        if (first) startSelfGame('w');
+    });
+    document.getElementById('btnOnboardWhite').addEventListener('click', () => startSelfGame('w'));
+    document.getElementById('btnOnboardBlack').addEventListener('click', () => startSelfGame('b'));
+    document.getElementById('btnPlayWhite').addEventListener('click', () => choosePlayerColor('w'));
+    document.getElementById('btnPlayBlack').addEventListener('click', () => choosePlayerColor('b'));
     document.getElementById('btnOnboardStart').addEventListener('click', () => {
         hideOnboarding();
         setLessonHandsOn(true);
         loadStudy(OPENINGS.find(o => o.id === 'italian') || OPENINGS[0]);
     });
-    document.getElementById('btnReplayOnboarding').addEventListener('click', showOnboarding);
+    document.getElementById('btnReplayOnboarding').addEventListener('click', () => showOnboarding(false));
 
     // Resume / endgame / review
     document.getElementById('btnResumeGame').addEventListener('click', resumeSavedGame);
@@ -7192,7 +7266,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.8.8 -->
+<!-- PopMash Support & Suggest popup v1.8.9 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7220,7 +7294,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.8.8', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.8.9', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7358,11 +7432,11 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 <!-- PM-WELCOME-SLIDES -->
 <script>
 (function(){
-var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["Learn chess by seeing every legal move in colour.", "Lessons, openings, mates, puzzles — and full games."]], ["🎮 How to Play", ["Tap a piece to see where it can move.", "Tap a highlighted square to move there.", "Play the computer, or send a room link to a friend."]], ["📖 Rules", ["Win by checkmating the other king.", "The narrator talks you through lessons, move by move.", "Stuck in a lesson? It keeps going against the computer."]], ["⭐ Good to Know", ["Pick your board size, piece style and bot strength in Settings.", "Tap 👋 Welcome & Rules at the bottom to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null;
+var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["You land on an open board, playing yourself — you move both White and Black.", "Pick your side below before you start. Your side sits at the bottom; White always moves first."]], ["🎮 How to Play", ["Tap a piece to see where it can move, then tap a highlighted square to move there.", "Playing yourself, you move both sides. Or switch the mode above the board to play the computer, or send a room link to a friend."]], ["🎮 How to Play — Move helpers", ["The 💡 Moves bar sits right above the board, not in Settings — and every helper starts OFF.", "Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type.", "Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move tints the squares the last move came from and went to.", "Tap any helper to turn it on. Tapping a piece always shows that piece's own moves."]], ["📖 Rules", ["Win by checkmating the other king.", "The narrator talks you through lessons, move by move.", "Stuck in a lesson? It keeps going against the computer."]], ["⭐ Good to Know", ["Board size, piece style and bot strength are in Settings. Move helpers stay in the 💡 Moves bar above the board.", "Tap 👋 Welcome & Rules at the bottom to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null,wasSeen=false;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
-function close(){mark();if(ov){ov.remove();ov=null}document.removeEventListener('keydown',keys)}
+function close(){var first=!wasSeen;mark();if(ov){ov.remove();ov=null}document.removeEventListener('keydown',keys);if(first&&window.startSelfGame)window.startSelfGame('w')}
 function show(n){i=Math.max(0,Math.min(D.slides.length-1,n));var s=D.slides[i];
  ov.querySelector('.pmw-kick').textContent='👋 Welcome · 🎮 How to Play · 📖 Rules';
  ov.querySelector('.pmw-title').textContent=s[0];
@@ -7374,7 +7448,7 @@ function show(n){i=Math.max(0,Math.min(D.slides.length-1,n));var s=D.slides[i];
  ov.querySelector('.pmw-count').textContent=(i+1)+' / '+D.slides.length;}
 function keys(e){if(!ov)return;if(e.key==='Escape')close();else if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')show(i-1)}
 function next(){if(i>=D.slides.length-1)close();else show(i+1)}
-function open(){if(ov)return;
+function open(){if(ov)return;wasSeen=seen();
  var old=document.getElementById('welcomeModal');if(old)old.classList.add('hidden');
  try{localStorage.setItem('cribclash_welcome_seen_v1','1')}catch(e){}
  ov=el('div');ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Welcome, how to play and rules');
@@ -7395,6 +7469,13 @@ function open(){if(ov)return;
  back.onclick=function(){show(i-1)};
  var nxt=el('button','pmw-next','Next ›');nxt.type='button';nxt.style.cssText='flex:2;padding:14px;border-radius:14px;border:none;background:#ffd23f;color:#231a00;font-weight:900;font-size:16px;cursor:pointer';
  nxt.onclick=next;row.appendChild(back);row.appendChild(nxt);card.appendChild(row);
+ var pick=el('div',null,'Play yourself as');pick.style.cssText='margin:16px 0 8px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.8';card.appendChild(pick);
+ var crow=el('div');crow.style.cssText='display:flex;gap:10px';
+ var bw=el('button',null,'⚪ White');bw.type='button';bw.style.cssText='flex:1;padding:14px;border-radius:14px;border:2px solid #fff;background:#f8fafc;color:#0f172a;font-weight:900;font-size:16px;cursor:pointer';
+ var bb=el('button',null,'⚫ Black');bb.type='button';bb.style.cssText='flex:1;padding:14px;border-radius:14px;border:2px solid rgba(255,255,255,.55);background:#020617;color:#fff;font-weight:900;font-size:16px;cursor:pointer';
+ bw.onclick=function(){mark();if(ov){ov.remove();ov=null}document.removeEventListener('keydown',keys);if(window.startSelfGame)window.startSelfGame('w')};
+ bb.onclick=function(){mark();if(ov){ov.remove();ov=null}document.removeEventListener('keydown',keys);if(window.startSelfGame)window.startSelfGame('b')};
+ crow.appendChild(bw);crow.appendChild(bb);card.appendChild(crow);
  ov.appendChild(card);
  ov.addEventListener('click',function(e){if(e.target===ov)close()});
  var tx=null;card.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});

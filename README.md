@@ -1,5 +1,7 @@
 # luminachess
 
+**v1.8.9:** ♟️ **Open board, play yourself** — after the welcome you land on an open board moving both sides, and you choose ⚪ White or ⚫ Black before you start (welcome buttons + a "You play" chooser in the toolbar; your side sits at the bottom, White moves first). The 💡 Moves helpers moved out of Settings into a bar right above the board, and all four (legal-move lighting, piece colors, arrows/lines, highlight last move) now default **OFF** — a one-time reset for existing players, then your taps are remembered. The welcome slides explain how each helper works.
+
 **v1.8.8:** ⚪⚫ **Turn badge switches sides for real** — tapping ⚪ White to move (or ⇅ Flip) now makes you Black vs the bot: the bot plays White first, then the badge flips to ⚫ Black to move and inverts to a black badge with white text (White to move = white badge, black text). Reset as Black also lets the bot move first.
 
 
