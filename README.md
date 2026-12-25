@@ -1,3 +1,4 @@
+**v2.2.2:** 🏆 **Leaderboard win prompt** — after a win the game asks if you want to save your score to the leaderboard; Yes lets you fill in your username (prefilled if you have one), saves it and puts you on the board; No thanks and nothing is published. Asked every win, even if you're already on the board.
 **v2.2.1:** 📧 Support & Suggest forms also send a backup copy to the PopMash backup folder.
 **v2.2.0:** 🎨 **Fill pieces** — new option in Settings → ♞ Pieces. Turn it on and each piece is filled whole with its own colour (pawn green, knight purple, bishop cyan, rook amber, queen rose, king gold); white outline for White, black outline for Black. Default OFF, remembered.
 

@@ -402,7 +402,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.2.1 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.2.2 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -590,7 +590,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.2.1</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.2.2</span>
             </div>
 
             <details class="set-cat">
@@ -5772,7 +5772,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.2.1';
+const APP_VERSION = 'v2.2.2';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7734,9 +7734,64 @@ var lastEvent="",lastAt=0;
 function record(win,points,eventId){var now=Date.now();
  var id=eventId||(GAME+":"+(win?"w":"l")+":"+Math.floor(now/10000));
  if(id===lastEvent||id===S.lastEvent)return; if(!eventId&&now-lastAt<8000)return;
- lastEvent=id;lastAt=now;S.lastEvent=id;S.games=(S.games|0)+1;
- if(win){S.wins=(S.wins|0)+1;S.points=(S.points|0)+Math.max(1,Math.min(1000,points|0||100))}
- save(S);publish(false);renderMine()}
+ /* Mark the event consumed up front so re-render/resume/replay can never
+    re-ask or double-count, whatever the player answers. */
+ lastEvent=id;lastAt=now;S.lastEvent=id;save(S);
+ if(win){askSaveScore(Math.max(1,Math.min(1000,points|0||100)));return}
+ S.games=(S.games|0)+1;save(S);publish(false);renderMine()}
+/* Win prompt (Gregory, Dec 25 2026): after a win ask whether to save the
+   score to the leaderboard; Yes -> username (prefilled), save/opt-in and
+   publish so it shows; No -> the win is not counted or published. Asked
+   every win, including when already opted in. */
+var lbPending=[],lbPromptOpen=false;
+function askSaveScore(points){lbPending.push(points);if(!lbPromptOpen)showWinPrompt()}
+function showWinPrompt(){
+ if(!lbPending.length){lbPromptOpen=false;return}
+ if(!document.body){document.addEventListener("DOMContentLoaded",showWinPrompt);return}
+ lbPromptOpen=true;var points=lbPending[0];
+ var ov=document.createElement("div");ov.id="pmlb-winprompt";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
+ ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999998;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+ var btn="flex:1;padding:12px;border-radius:999px;border:0;font-weight:800;font-size:16px;cursor:pointer";
+ ov.innerHTML='<div style="background:#171238;color:#fff;border:2px solid #ffd94d;border-radius:18px;padding:20px;width:100%;max-width:420px;box-sizing:border-box;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)">'+
+ '<h3 style="margin:0 0 6px;font-size:22px">\u{1F3C6} You won!</h3>'+
+ '<p id="pmlb-wp-msg" style="margin:0 0 14px;opacity:.92">Save your score ('+points+' pts) to the '+TITLE+' leaderboard?</p>'+
+ '<div id="pmlb-wp-namewrap" style="display:none;text-align:left;margin-bottom:12px">'+
+ '<label style="display:block;font-size:14px">Username (shown on the board — no email, no account)<br>'+
+ '<input id="pmlb-wp-name" maxlength="16" placeholder="e.g. PopcornPro" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #888;font-size:16px;margin-top:4px"></label>'+
+ '<div id="pmlb-wp-err" style="display:none;color:#ffb3b3;font-size:14px;margin-top:6px"></div></div>'+
+ '<div style="display:flex;gap:8px"><button id="pmlb-wp-yes" type="button" style="'+btn+';background:linear-gradient(180deg,#ffd94d,#f5a623);color:#241a00">Yes, save it</button>'+
+ '<button id="pmlb-wp-no" type="button" style="'+btn+';background:rgba(255,255,255,.14);color:#fff">No thanks</button></div></div>';
+ document.body.appendChild(ov);
+ var msg=ov.querySelector("#pmlb-wp-msg"),nameWrap=ov.querySelector("#pmlb-wp-namewrap"),
+     nameIn=ov.querySelector("#pmlb-wp-name"),err=ov.querySelector("#pmlb-wp-err"),
+     yes=ov.querySelector("#pmlb-wp-yes"),no=ov.querySelector("#pmlb-wp-no"),step=1,done=false;
+ nameIn.value=S.name||"";
+ function close(){if(done)return;done=true;ov.remove();document.removeEventListener("keydown",onKey);
+  lbPending.shift();lbPromptOpen=false;showWinPrompt()}
+ function onKey(e){if(e.key==="Escape")close()}
+ document.addEventListener("keydown",onKey);
+ no.onclick=close;
+ yes.onclick=function(){
+  if(step===1){step=2;msg.textContent="Pick the username to show on the leaderboard:";
+   nameWrap.style.display="block";yes.textContent="Save score";no.textContent="Cancel";
+   try{nameIn.focus();nameIn.select()}catch(e){}return}
+  var name=cleanName(nameIn.value);
+  if(name.length<2){err.textContent="Pick a username with at least 2 characters.";err.style.display="block";nameIn.focus();return}
+  yes.disabled=true;no.disabled=true;
+  S.name=name;try{localStorage.setItem(NAMEKEY,name)}catch(e){}
+  S.optIn=true;S.games=(S.games|0)+1;S.wins=(S.wins|0)+1;S.points=(S.points|0)+points;
+  save(S);publish(false);renderMine();
+  var pn=document.getElementById("pmlb-name"),po=document.getElementById("pmlb-opt");
+  if(pn)pn.value=name;if(po)po.checked=true;
+  step=3;nameWrap.style.display="none";
+  msg.innerHTML="\u2705 Saved! You're on the leaderboard as <b>"+name.replace(/</g,"&lt;")+"</b> — "+(S.wins|0)+" wins \u00B7 "+(S.points|0)+" pts.";
+  yes.disabled=false;no.disabled=false;yes.textContent="View leaderboard";no.textContent="Done";
+  yes.onclick=function(){close();var panel=document.getElementById("pmlb-panel");
+   if(panel){panel.style.display="block";try{panel.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}
+    setTimeout(refresh,900)}};
+ };
+ nameIn.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();yes.onclick()}});
+}
 function readBoard(cb){var found={},done=0;
  mqttLib(function(err){if(err)return cb([]);
   BROKERS.forEach(function(url){var finished=false;
@@ -7784,7 +7839,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.2.1 -->
+<!-- PopMash Support & Suggest popup v2.2.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7812,7 +7867,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.2.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.2.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
