@@ -358,7 +358,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.0.3 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.0.4 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -514,7 +514,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.0.3</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.0.4</span>
             </div>
 
             <details class="set-cat">
@@ -599,7 +599,7 @@
                 <div class="set-body">
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
                     <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks.</span></div>
-                    <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">Coach explains moves in text. Read Aloud speaks slower and clearer, slowest in Learning Mode.</span></div>
+                    <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">Coach explains moves in text. Read Aloud speaks slower and clearer, slowest with Guide Lines on.</span></div>
                     <div class="set-row"><span class="text-xs font-semibold text-slate-200">Narrator voice</span>
                         <span class="flex flex-wrap items-center gap-2"><select id="setNarratorVoiceSelect" title="Narrator voice" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 border border-slate-600 text-slate-100">
                             <option value="female">Female voice</option><option value="male">Male voice</option><option value="default">Default voice</option>
@@ -611,7 +611,7 @@
             <details class="set-cat">
                 <summary class="text-amber-300">🎓 Lessons</summary>
                 <div class="set-body">
-                    <div class="set-row"><button id="toggleLearning" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Learning Mode: OFF</button><span class="set-desc">Separate from the 💡 Moves helpers. Small yellow arrow + glowing squares show the lesson/book move. OFF to start; lessons turn it ON.</span></div>
+                    <div class="set-row"><button id="toggleLearning" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Guide Lines: OFF</button><span class="set-desc">Separate from the 💡 Moves helpers. Small yellow arrow + glowing squares show the lesson/book move. OFF to start; lessons turn them ON.</span></div>
                     <div class="set-row"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="set-desc">Watch, or move pieces yourself.</span></div>
                     <div class="set-row"><button id="setStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button><span class="set-desc">Auto-play speed.</span></div>
                     <div class="set-row"><button id="setStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button><span class="set-desc">Opponent reply plays itself.</span></div>
@@ -1162,7 +1162,7 @@ function saveBoardPrefs() {
 if (_movesPrefsMigrated || _yellowLinesMigrated) saveBoardPrefs();
 // Yellow/gold guidance lines default OFF (Gregory Dec 24): no gold arrow
 // or glowing squares on the open board / vs bot. Starting a lesson turns
-// Learning Mode on; the Settings toggle can turn it on any time.
+// Guide Lines on; the Settings toggle can turn it on any time.
 let learningMode = false;
 let narratorOn = true;
 let ttsOn = false;
@@ -1433,7 +1433,7 @@ function narrate(text, forceSpeak = false) {
             const utt = new SpeechSynthesisUtterance(sentence);
             if (voice) { utt.voice = voice; utt.lang = voice.lang || 'en-US'; }
             else if (narratorVoicePref !== 'default') utt.lang = 'en-US';
-            utt.rate = learningMode ? 0.82 : 0.90; // clearer + slower; slowest in Learning Mode
+            utt.rate = learningMode ? 0.82 : 0.90; // clearer + slower; slowest with Guide Lines on
             utt.pitch = 0.98; // a touch lower reads calmer and clearer
             utt.volume = 1;
             const isLast = i === sentences.length - 1;
@@ -1751,7 +1751,7 @@ function exploreHandsOnMove() {
         savedGame = null;
         clearHandsOnPrompt();
         if (m) executeMove(m, legal);
-        narrate('Keep exploring — guided mode stays on and keeps suggesting strong moves from here.');
+        narrate('Keep exploring — guide lines stay on and keep suggesting strong moves from here.');
         renderAll();
         if (!scheduleHandsOnPrompt()) { maybeTriggerAI(); maybeAutoStudyReply(); }
         return;
@@ -2852,8 +2852,8 @@ function renderStudyCoach() {
             desc.textContent = `Next book move: ${guidance.uci.slice(0,2)} → ${guidance.uci.slice(2,4)} (${guidance.line.name} line). Pick it below to study step by step.`;
             undoBtn.classList.add('hidden');
         } else {
-            title.textContent = 'Guided Mode';
-            badge.textContent = 'Off-book — guided';
+            title.textContent = 'Guide Lines';
+            badge.textContent = 'Off-book — guide lines';
             desc.textContent = `Suggested: ${guidance.uci.slice(0,2)} → ${guidance.uci.slice(2,4)}. ${guidance.note}`;
             undoBtn.classList.remove('hidden');
         }
@@ -2894,7 +2894,7 @@ function renderStudyCoach() {
         desc.textContent = `This transposed into the ${guidance.line.name} line. Next book move: ${guidance.uci.slice(0,2)} → ${guidance.uci.slice(2,4)}. ${guidance.note || ''}`;
         undoBtn.classList.remove('hidden');
     } else if (guidance) {
-        badge.textContent = 'Off-book — guided';
+        badge.textContent = 'Off-book — guide lines';
         desc.textContent = `Suggested: ${guidance.uci.slice(0,2)} → ${guidance.uci.slice(2,4)}. ${guidance.note} Undo & Retry is there if you want the book line back.`;
         undoBtn.classList.remove('hidden');
     } else {
@@ -4977,9 +4977,9 @@ const ONBOARD_CARDS = [
     { title: '♟️ Welcome to LuminaChess',
       body: 'After this welcome you land on an open board, playing yourself — you move both White and Black. White sits at the bottom and always moves first; switch sides any time with You play ⚪ White / ⚫ Black above the board.' },
     { title: '💡 Move helpers — all OFF to start',
-      body: 'The 💡 Moves bar sits right above the board (not in Settings). Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type. Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move puts a violet border on the previous move\u2019s squares (violet, so it never looks like the yellow Learning arrow). All four start OFF — tap any one to turn it on. Tapping a piece always shows that piece\'s own moves.' },
-    { title: '🎓 Learning Mode — separate from Move helpers',
-      body: 'Learning Mode is its own thing — it is NOT one of the four 💡 Moves helpers, and turning helpers on or off never changes it. When Learning Mode is ON, a small yellow arrow and glowing squares show the suggested lesson/book move, and the coach explains it. It starts OFF on the open board and vs the bot, so a normal game has no yellow arrows. Starting a lesson turns it ON for you. You can turn it on or off any time in ⚙️ Settings → 🎓 Lessons → Learning Mode. The violet border is different again — that just marks the previous move (Highlight last move).' },
+      body: 'The 💡 Moves bar sits right above the board (not in Settings). Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type. Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move puts a violet border on the previous move\u2019s squares (violet, so it never looks like the yellow guide line). All four start OFF — tap any one to turn it on. Tapping a piece always shows that piece\'s own moves.' },
+    { title: '🎓 Guide Lines — separate from Move helpers',
+      body: 'Guide Lines are their own thing — they are NOT one of the four 💡 Moves helpers, and turning helpers on or off never changes them. When Guide Lines are ON, a small yellow arrow and glowing squares show the suggested lesson/book move, and the coach explains it. It starts OFF on the open board and vs the bot, so a normal game has no yellow arrows. Starting a lesson turns them ON for you. You can turn them on or off any time in ⚙️ Settings → 🎓 Lessons → Guide Lines. The violet border is different again — that just marks the previous move (Highlight last move).' },
     { title: '📚 Pick a lesson',
       body: 'Openings and mating patterns are step-by-step lessons. The narrator explains why each opening is called what it is, and why it works.' },
     { title: '👋 Hands-On mode',
@@ -5404,13 +5404,13 @@ function openTutorialVideo() {
             <div style="font-size:14px;line-height:1.55;margin-top:10px">
               <strong>The breakdown:</strong>
               <ul style="margin:6px 0 0;padding-left:20px">
-                <li>Open board — you play yourself, both sides. Pick ⚪ White or ⚫ Black first.</li>
+                <li>Open board — you play yourself, both sides. Switch sides with You play ⚪ White / ⚫ Black above the board.</li>
                 <li>💡 Moves bar above the board — all four helpers start <strong>OFF</strong>.</li>
                 <li><strong>Legal-move lighting</strong> — a dot on every square the side to move can reach.</li>
                 <li><strong>Piece colors</strong> — dots colour-coded by piece type.</li>
                 <li><strong>Arrows / lines</strong> — a line from a tapped piece to each move.</li>
                 <li><strong>Highlight last move</strong> — violet border on the previous move\u2019s squares.</li>
-                <li><strong>🎓 Learning Mode (separate)</strong> — not a Moves helper. OFF to start; lessons turn it ON and a small yellow arrow + glowing squares show the lesson/book move. Toggle it in ⚙️ Settings → 🎓 Lessons.</li>
+                <li><strong>🎓 Guide Lines (separate)</strong> — not a Moves helper. OFF to start; lessons turn them ON and a small yellow arrow + glowing squares show the lesson/book move. Toggle it in ⚙️ Settings → 🎓 Lessons.</li>
                 <li>Tapping a piece always shows its own moves, helpers on or off.</li>
               </ul>
             </div>
@@ -5500,7 +5500,7 @@ function updateToggleButtons() {
     _setTgl('togglePieceLines', 'Arrows / lines', showPieceLines);
     _setTgl('toggleCoordinates', 'Coordinates', showCoordinates);
     _setTgl('toggleLastMove', 'Highlight last move', highlightLastMove);
-    document.getElementById('toggleLearning').textContent = `Learning Mode: ${learningMode ? 'ON' : 'OFF'}`;
+    document.getElementById('toggleLearning').textContent = `Guide Lines: ${learningMode ? 'ON' : 'OFF'}`;
     document.getElementById('toggleNarrator').textContent = `Narrator: ${narratorOn ? 'ON' : 'OFF'}`;
     document.getElementById('btnTTS').textContent = `Read Aloud: ${ttsOn ? 'ON' : 'OFF'}`;
     renderPlayerColorChooser();
@@ -5536,7 +5536,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.0.3';
+const APP_VERSION = 'v2.0.4';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7533,7 +7533,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.0.3 -->
+<!-- PopMash Support & Suggest popup v2.0.4 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7561,7 +7561,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.0.3', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v2.0.4', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7699,7 +7699,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 <!-- PM-WELCOME-SLIDES -->
 <script>
 (function(){
-var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["You land on an open board, playing yourself — you move both White and Black.", "White sits at the bottom and always moves first. Switch sides any time with You play ⚪ White / ⚫ Black above the board."]], ["🎮 How to Play", ["Tap a piece to see where it can move, then tap a highlighted square to move there.", "When a pawn reaches the last row, you pick what it becomes: Queen, Rook, Bishop or Knight.", "Playing yourself, you move both sides. Or switch the mode above the board to play the computer, or send a room link to a friend."]], ["🎮 How to Play — Move helpers", ["The 💡 Moves bar sits right above the board, not in Settings — and every helper starts OFF.", "Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type.", "Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move puts a violet border on the previous move\u2019s squares (violet, so it never looks like the yellow Learning arrow).", "Tap any helper to turn it on. Tapping a piece always shows that piece's own moves."]], ["🎓 How to Play — Learning Mode (separate)", ["Learning Mode is separate — it is NOT one of the four 💡 Moves helpers, and the helpers never turn it on or off.", "When it is ON, a small yellow arrow and glowing squares show the suggested lesson/book move.", "It starts OFF on the open board and vs the bot, so normal games have no yellow arrows. Starting a lesson turns it ON for you.", "Turn it on or off any time: ⚙️ Settings → 🎓 Lessons → Learning Mode.", "Different again: the violet border marks the previous move — that is Highlight last move, not Learning Mode."]], ["📖 Rules", ["Win by checkmating the other king.", "The narrator talks you through lessons, move by move.", "Stuck in a lesson? It keeps going against the computer."]], ["⭐ Good to Know", ["Board size, piece style and bot strength are in Settings. Move helpers stay in the 💡 Moves bar above the board.", "Tap 👋 Welcome & Rules at the top to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null,wasSeen=false;
+var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["You land on an open board, playing yourself — you move both White and Black.", "White sits at the bottom and always moves first. Switch sides any time with You play ⚪ White / ⚫ Black above the board."]], ["🎮 How to Play", ["Tap a piece to see where it can move, then tap a highlighted square to move there.", "When a pawn reaches the last row, you pick what it becomes: Queen, Rook, Bishop or Knight.", "Playing yourself, you move both sides. Or switch the mode above the board to play the computer, or send a room link to a friend."]], ["🎮 How to Play — Move helpers", ["The 💡 Moves bar sits right above the board, not in Settings — and every helper starts OFF.", "Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type.", "Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move puts a violet border on the previous move\u2019s squares (violet, so it never looks like the yellow guide line).", "Tap any helper to turn it on. Tapping a piece always shows that piece's own moves."]], ["🎓 How to Play — Guide Lines (separate)", ["Guide Lines are separate — they are NOT one of the four 💡 Moves helpers, and the helpers never turn them on or off.", "When they are ON, a small yellow arrow and glowing squares show the suggested lesson/book move.", "They start OFF on the open board and vs the bot, so normal games have no yellow arrows. Starting a lesson turns them ON for you.", "Turn them on or off any time: ⚙️ Settings → 🎓 Lessons → Guide Lines.", "Different again: the violet border marks the previous move — that is Highlight last move, not Guide Lines."]], ["📖 Rules", ["Win by checkmating the other king.", "The narrator talks you through lessons, move by move.", "Stuck in a lesson? It keeps going against the computer."]], ["⭐ Good to Know", ["Board size, piece style and bot strength are in Settings. Move helpers stay in the 💡 Moves bar above the board.", "Tap 👋 Welcome & Rules at the top to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null,wasSeen=false;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}

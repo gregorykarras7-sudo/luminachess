@@ -1,3 +1,5 @@
+**v2.0.4:** 🟡 **Guide Lines** — Learning Mode is now called **Guide Lines** everywhere players see it: the ⚙️ Settings → 🎓 Lessons toggle ("Guide Lines: OFF/ON"), welcome and onboarding slides, tutorial breakdown and the coach banner. Same behaviour: separate from the 💡 Moves helpers, OFF to start, lessons turn them ON, small yellow arrow + glowing squares show the lesson/book move.
+
 **v2.0.3:** ♕♖♗♘ **Promotion picker + Reset beside Live** — a pawn reaching the last row now offers **Queen / Rook / Bishop / Knight** (tap, keyboard Q/R/B/N, or say the piece name); it never auto-queens, in normal games, lessons, puzzles and Play a Friend. Underpromotions are recorded properly (=N, =R, =B in history, resume and online sync). The ↺ Reset board button moved from the 💡 Moves bar to beside the **Live • n/n** badge under the board, and the ⚪ White / ⚫ Black side buttons were removed from the welcome screen (side choice stays in the **You play** toolbar above the board).
 
 **v2.0.2:** 👋 **Welcome & Rules at the top** — the 👋 Welcome & Rules button moved from the bottom of the page to the top, right under PopMash Home, so it is easy to find and replay any time.
