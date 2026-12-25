@@ -169,6 +169,43 @@
         body[data-piece-style="frost"] .cap-b { color: #7dd3fc; text-shadow: 0 1px 2px #0c1a33; }
 
 
+
+        /* Promotion picker: Queen / Rook / Bishop / Knight — never auto-queen */
+        .promo-overlay {
+            position: fixed; inset: 0; z-index: 99990;
+            background: rgba(2, 6, 23, 0.72);
+            display: flex; align-items: center; justify-content: center;
+            padding: 16px; box-sizing: border-box;
+        }
+        .promo-sheet {
+            background: #0f172a; border: 1px solid rgba(148,163,184,0.35);
+            border-radius: 20px; padding: 18px; width: min(440px, 100%);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.65); text-align: center;
+            box-sizing: border-box;
+        }
+        .promo-title { font-size: 20px; font-weight: 800; color: #f8fafc; margin: 0 0 4px; }
+        .promo-sub { font-size: 13px; color: #94a3b8; margin: 0 0 14px; }
+        .promo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .promo-btn {
+            background: #1e293b; border: 2px solid rgba(148,163,184,0.35);
+            border-radius: 16px; padding: 10px 4px 8px; cursor: pointer;
+            color: #f8fafc; font-family: inherit; min-height: 96px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        }
+        .promo-btn:hover, .promo-btn:focus-visible { border-color: #34d399; background: rgba(52,211,153,0.16); outline: none; }
+        .promo-btn .chess-piece { width: 56px; height: 56px; }
+        .promo-btn span { font-size: 13px; font-weight: 700; }
+        .promo-cancel {
+            margin-top: 14px; background: transparent; border: 1px solid rgba(148,163,184,0.4);
+            color: #cbd5e1; border-radius: 999px; padding: 8px 18px;
+            font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+        }
+        .promo-cancel:hover, .promo-cancel:focus-visible { border-color: #f8fafc; color: #f8fafc; outline: none; }
+        @media (max-width: 420px) {
+            .promo-grid { grid-template-columns: repeat(2, 1fr); }
+            .promo-btn { min-height: 104px; }
+        }
+
         /* Legal move indicators */
         .all-legal-dot {
             position: absolute;
@@ -321,7 +358,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.0.2 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.0.3 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -443,7 +480,6 @@
             <button id="togglePieceColors" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition opacity-60" title="Colour-code the move dots by piece type">Piece colors: OFF</button>
             <button id="togglePieceLines" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition opacity-60" title="Lines from a tapped or hovered piece to its moves">Arrows / lines: OFF</button>
             <button id="toggleLastMove" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition opacity-60" title="Violet border on the squares the previous move came from and went to">Highlight last move: OFF</button>
-            <button id="btnReset" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-600 transition" title="Reset the board to the starting position">↺ Reset board</button>
             <span class="text-[11px] text-slate-400">All start OFF — tap one to turn it on.</span>
         </div>
 
@@ -478,7 +514,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.0.2</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.0.3</span>
             </div>
 
             <details class="set-cat">
@@ -630,6 +666,7 @@
                     <button id="navStartBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition" title="Start">|&lt;</button>
                     <button id="navBackBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition">&lt; Back</button>
                     <span id="navPositionBadge" class="px-4 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono font-bold text-cyan-300">Live • 0/0</span>
+                    <button id="btnReset" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-600 transition" title="Reset the board to the starting position">↺ Reset board</button>
                     <button id="navForwardBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition">Next &gt;</button>
                     <button id="navEndBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition" title="Latest">&gt;|</button>
                 </div>
@@ -993,7 +1030,12 @@ function getPseudoMoves(s) {
                 const startR = col === 'w' ? 6 : 1;
                 const promoR = col === 'w' ? 0 : 7;
                 if (inBounds(r + dir, c) && !s.board[r + dir][c]) {
-                    moves.push({ fr: r, fc: c, tr: r + dir, tc: c, promo: r + dir === promoR ? 'Q' : null });
+                    if (r + dir === promoR) {
+                        for (const pr of ['Q', 'R', 'B', 'N'])
+                            moves.push({ fr: r, fc: c, tr: r + dir, tc: c, promo: pr });
+                    } else {
+                        moves.push({ fr: r, fc: c, tr: r + dir, tc: c, promo: null });
+                    }
                     if (r === startR && !s.board[r + 2 * dir][c]) {
                         moves.push({ fr: r, fc: c, tr: r + 2 * dir, tc: c });
                     }
@@ -1002,7 +1044,12 @@ function getPseudoMoves(s) {
                     const nr = r + dir, nc = c + dc;
                     if (!inBounds(nr, nc)) continue;
                     if (s.board[nr][nc] && s.board[nr][nc][0] === opp) {
-                        moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true, promo: nr === promoR ? 'Q' : null });
+                        if (nr === promoR) {
+                            for (const pr of ['Q', 'R', 'B', 'N'])
+                                moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true, promo: pr });
+                        } else {
+                            moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true, promo: null });
+                        }
                     } else if (s.enPassant && s.enPassant.r === nr && s.enPassant.c === nc) {
                         moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true, enPassant: true });
                     }
@@ -1545,8 +1592,9 @@ function updateLessonModeButton() {
         if (btn) btn.textContent = label;
     });
 }
-// UCI comparison that understands promotion suffixes: a tapped f7->f8
-// (auto-queen) matches the lesson's f7f8q, and vice versa.
+// UCI comparison that understands promotion suffixes: a legacy f7f8
+// (no suffix, from before the picker) means queen, so it matches f7f8q;
+// f7f8n only matches a knight promotion.
 function uciMatches(a, b) {
     if (!a || !b) return false;
     if (a.slice(0, 4) !== b.slice(0, 4)) return false;
@@ -1588,7 +1636,7 @@ function currentHandsOnTarget() {
     const guidance = getLearningGuidance();
     if (!guidance) return null;
     const legal = getLegalMoves(state);
-    const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === guidance.uci);
+    const m = legal.find(mv => uciMatches(moveUCI(mv), guidance.uci));
     if (!m) return null;
     return { uci: guidance.uci,
              note: guidance.note || explainSuggestedMove(state, m),
@@ -1709,7 +1757,7 @@ function exploreHandsOnMove() {
     if (choice.pattern) {
         // Keep exploring from the pattern position in guided free play.
         const legal = getLegalMoves(state);
-        const m = legal.find(mv => uciMatches(coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) + (mv.promo ? mv.promo.toLowerCase() : ''), choice.wrongUCI));
+        const m = legal.find(mv => uciMatches(moveUCI(mv), choice.wrongUCI));
         modeState = 'game';
         currentPattern = null;
         activeStudy = null;
@@ -1760,7 +1808,7 @@ function startAutoPlayStudy() {
             const uci = getRecommendedBookArrow();
             if (uci) {
                 const legal = getLegalMoves(state);
-                const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+                const m = legal.find(mv => uciMatches(moveUCI(mv), uci));
                 if (m) { executeMove(m, legal); advanced = !!getRecommendedBookArrow(); }
             }
         }
@@ -1797,9 +1845,84 @@ function getFallbackExplanation(prevS, m, san) {
     const pName = { P:'Pawn', N:'Knight', B:'Bishop', R:'Rook', Q:'Queen', K:'King' }[prevS.board[m.fr][m.fc][1]];
     if (san.includes('#')) return `${san} — Checkmate! The game is over.`;
     if (m.castle) return `${san} — Castling tucks the King safely away and activates the Rook.`;
+    if (m.promo) return `${san} — Pawn promotes to a ${{ Q:'Queen', R:'Rook', B:'Bishop', N:'Knight' }[m.promo]}.`;
     if (san.includes('+')) return `${san} — Check! Putting immediate pressure on the opponent's King.`;
     if (m.capture) return `${san} — ${pName} captures material on ${coordsToSq(m.tr, m.tc)}.`;
     return `${san} — Develops the ${pName} to ${coordsToSq(m.tr, m.tc)}, fighting for active squares.`;
+}
+
+
+// ==================== PROMOTION PICKER ====================
+// A pawn reaching the last rank NEVER auto-queens: the player picks
+// Queen, Rook, Bishop or Knight (Gregory, Dec 25). Cancel keeps the
+// pawn selected so another move can be tapped instead.
+let pendingPromotion = null;
+function promotionVariants(legalMoves, fromSq, toSq) {
+    return legalMoves.filter(m => m.promo &&
+        coordsToSq(m.fr, m.fc) === fromSq && coordsToSq(m.tr, m.tc) === toSq);
+}
+function closePromotionPicker() {
+    if (!pendingPromotion) return;
+    document.removeEventListener('keydown', pendingPromotion.onKey, true);
+    pendingPromotion.overlay.remove();
+    pendingPromotion = null;
+}
+function choosePromotion(piece) {
+    if (!pendingPromotion) return;
+    const chosen = pendingPromotion.variants.find(m => m.promo === piece);
+    const onPick = pendingPromotion.onPick;
+    closePromotionPicker();
+    if (chosen && onPick) onPick(chosen);
+}
+function showPromotionPicker(variants, onPick) {
+    if (!variants || variants.length < 2) { if (variants && variants[0]) onPick(variants[0]); return; }
+    closePromotionPicker();
+    const color = state.board[variants[0].fr][variants[0].fc][0];
+    const order = ['Q', 'R', 'B', 'N'];
+    const names = { Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight' };
+    const overlay = document.createElement('div');
+    overlay.className = 'promo-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Choose your promotion piece');
+    const sheet = document.createElement('div');
+    sheet.className = 'promo-sheet';
+    sheet.innerHTML = '<p class="promo-title">Promote to:</p>' +
+        '<p class="promo-sub">Pick a piece for your pawn</p>';
+    const grid = document.createElement('div');
+    grid.className = 'promo-grid';
+    order.forEach(piece => {
+        if (!variants.some(m => m.promo === piece)) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'promo-btn';
+        btn.dataset.promo = piece;
+        btn.setAttribute('aria-label', 'Promote to ' + names[piece]);
+        btn.innerHTML = PIECE_SVGS[color + piece] + '<span>' + names[piece] + '</span>';
+        btn.addEventListener('click', () => choosePromotion(piece));
+        grid.appendChild(btn);
+    });
+    sheet.appendChild(grid);
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'promo-cancel';
+    cancel.textContent = '\u2715 Cancel';
+    cancel.addEventListener('click', () => { closePromotionPicker(); renderBoard(); });
+    sheet.appendChild(cancel);
+    overlay.appendChild(sheet);
+    overlay.addEventListener('click', e => {
+        if (e.target === overlay) { closePromotionPicker(); renderBoard(); }
+    });
+    const onKey = e => {
+        const k = String(e.key || '').toLowerCase();
+        if (k === 'escape') { e.preventDefault(); closePromotionPicker(); renderBoard(); }
+        else if (['q', 'r', 'b', 'n'].includes(k)) { e.preventDefault(); choosePromotion(k.toUpperCase()); }
+    };
+    pendingPromotion = { variants, onPick, overlay, onKey };
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(overlay);
+    const first = grid.querySelector('.promo-btn');
+    if (first) first.focus();
 }
 
 // ==================== CORE GAME ACTIONS ====================
@@ -1829,7 +1952,7 @@ function executeMove(m, legalMoves) {
     const prevGuidance = onlineApplying ? null : getLearningGuidance();
     const prevState = cloneState(state);
     const moverColor = state.turn;
-    const uci = coordsToSq(m.fr, m.fc) + coordsToSq(m.tr, m.tc);
+    const uci = moveUCI(m);
     const san = moveToSAN(state, m);
     state = applyMoveRaw(state, m);
     moveHistoryUCI.push(uci);
@@ -1862,7 +1985,7 @@ function executeMove(m, legalMoves) {
             : `${onlineActorName || sideName} played ${san}.${san.includes('+') ? ' Check!' : ''} ${state.turn === (online ? online.myColor : '') ? 'Your move.' : ''}`.trim();
     } else if (gameOver) {
         narrationText = getFallbackExplanation(prevState, m, san);
-    } else if (prevGuidance && prevGuidance.kind === 'book' && uci === prevGuidance.uci) {
+    } else if (prevGuidance && prevGuidance.kind === 'book' && uciMatches(uci, prevGuidance.uci)) {
         if (activeStudy && prevGuidance.line === activeStudy) {
             narrationText = prevGuidance.note || getFallbackExplanation(prevState, m, san);
         } else if (activeStudy) {
@@ -1870,12 +1993,11 @@ function executeMove(m, legalMoves) {
         } else {
             narrationText = `${san} — book move (${prevGuidance.line.name} line). ${nextText}`.trim();
         }
-    } else if (prevGuidance && prevGuidance.kind === 'book' && uci !== prevGuidance.uci) {
+    } else if (prevGuidance && prevGuidance.kind === 'book' && !uciMatches(uci, prevGuidance.uci)) {
         // Deviation: explain it, flag hanging material, keep guiding.
         let hangText = '';
         if (guidance && guidance.kind === 'guided') {
-            const reply = getLegalMoves(state).find(mv =>
-                coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === guidance.uci);
+            const reply = getLegalMoves(state).find(mv => uciMatches(moveUCI(mv), guidance.uci));
             const target = reply && state.board[reply.tr][reply.tc];
             if (target && PIECE_VALUES[target[1]] >= 300) {
                 let defended = false;
@@ -1892,7 +2014,7 @@ function executeMove(m, legalMoves) {
             : `Here's a strong reply: ${guidance ? guidance.note : ''}`;
         narrationText = `${sideName} went off-book — the book move was ${prevGuidance.uci.slice(0,2)} to ${prevGuidance.uci.slice(2,4)}. ${hangText}${rejoinText}`.trim();
     } else if (prevGuidance && prevGuidance.kind === 'guided') {
-        narrationText = uci === prevGuidance.uci
+        narrationText = uciMatches(uci, prevGuidance.uci)
             ? `Good — ${san} was the suggested move. ${nextText}`.trim()
             : `${getFallbackExplanation(prevState, m, san)} ${nextText}`.trim();
     } else {
@@ -1948,7 +2070,21 @@ function handleSquareClick(sqName, legalMoves) {
     if (selectedSq) {
         const match = legalMoves.find(m => coordsToSq(m.fr, m.fc) === selectedSq && coordsToSq(m.tr, m.tc) === sqName);
         if (match) {
-            const matchUCI = coordsToSq(match.fr, match.fc) + coordsToSq(match.tr, match.tc) + (match.promo ? match.promo.toLowerCase() : '');
+            // Promotion: offer Queen / Rook / Bishop / Knight — never auto-queen.
+            if (match.promo) {
+                const variants = promotionVariants(legalMoves, selectedSq, sqName);
+                if (variants.length > 1) {
+                    const fromSq = selectedSq;
+                    showPromotionPicker(variants, chosen => {
+                        const narrowed = legalMoves.filter(mv =>
+                            !(mv.promo && coordsToSq(mv.fr, mv.fc) === fromSq &&
+                              coordsToSq(mv.tr, mv.tc) === sqName && mv.promo !== chosen.promo));
+                        handleSquareClick(sqName, narrowed);
+                    });
+                    return;
+                }
+            }
+            const matchUCI = moveUCI(match);
             if (modeState === 'puzzle') { handlePuzzleMove(match); return; }
             if (modeState === 'endgame') { handleEndgameMove(match); return; }
             if (modeState === 'pattern') {
@@ -1975,8 +2111,7 @@ function handleSquareClick(sqName, legalMoves) {
                 // Opponent auto-reply / AI wait until the user chooses. The
                 // expected move is recomputed from the live position — a
                 // stored prompt from an earlier ply must never judge this move.
-                const expected = legalMoves.find(mv =>
-                    coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === handsOnTarget.uci);
+                const expected = legalMoves.find(mv => uciMatches(moveUCI(mv), handsOnTarget.uci));
                 handsOnChoice = { pattern: false, wrongUCI: matchUCI,
                                   expectedUCI: handsOnTarget.uci,
                                   expectedSAN: expected ? moveToSAN(state, expected) : handsOnTarget.uci,
@@ -2128,7 +2263,7 @@ function getLibraryPositionMap() {
             libraryPositionMap.get(key).push({ line, ply });
             if (ply === line.moves.length) break;
             const uci = line.moves[ply];
-            const m = getLegalMoves(s).find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+            const m = getLegalMoves(s).find(mv => uciMatches(moveUCI(mv), uci));
             if (!m) break;
             s = applyMoveRaw(s, m);
         }
@@ -2187,7 +2322,7 @@ function moveSearchScore(s, m) {
     let v = 0;
     const target = s.board[m.tr][m.tc];
     if (target) v += 10 * PIECE_VALUES[target[1]] - PIECE_VALUES[s.board[m.fr][m.fc][1]] / 10;
-    if (m.promo) v += 900;
+    if (m.promo) v += PIECE_VALUES[m.promo] - 100;
     return v;
 }
 function negamax(s, depth, alpha, beta) {
@@ -2307,7 +2442,9 @@ function explainSuggestedMove(s, m) {
     const opp = piece[0] === 'w' ? 'b' : 'w';
     if (san.includes('#')) return `${san} is checkmate — the king has no escape.`;
     if (m.castle) return `${san} castles the king to safety and brings the rook into play.`;
-    if (m.promo) return `${san} promotes the pawn — a new queen usually decides the game.`;
+    if (m.promo) return m.promo === 'Q'
+        ? `${san} promotes the pawn — a new queen usually decides the game.`
+        : `${san} promotes the pawn to a ${PIECE_NAMES[m.promo]} — underpromotion, chosen on purpose.`;
     const captured = s.board[m.tr][m.tc];
     if (captured && PIECE_VALUES[captured[1]] >= 300)
         return `${san} wins the ${PIECE_NAMES[captured[1]]} on ${dest} — free material.`;
@@ -2355,7 +2492,7 @@ function getLearningGuidance() {
             !(lessonContinuation && lessonContinuation.phase === 'playing');
         if (match && !studyComplete) {
             const uci = match.line.moves[match.ply];
-            if (legal.some(m => coordsToSq(m.fr, m.fc) + coordsToSq(m.tr, m.tc) === uci)) {
+            if (legal.some(m => uciMatches(moveUCI(m), uci))) {
                 value = { uci, kind: 'book', line: match.line, ply: match.ply,
                           note: match.line.notes[match.ply] || '' };
             }
@@ -2363,7 +2500,7 @@ function getLearningGuidance() {
         if (!value && !studyComplete) {
             const found = findSuggestedMove(state);
             if (found) {
-                const uci = coordsToSq(found.move.fr, found.move.fc) + coordsToSq(found.move.tr, found.move.tc);
+                const uci = moveUCI(found.move);
                 value = { uci, kind: 'guided', line: activeStudy || null, ply: viewIndex,
                           note: explainSuggestedMove(state, found.move), san: moveToSAN(state, found.move) };
             }
@@ -2403,7 +2540,7 @@ function maybeAutoStudyReply() {
         if (!activeStudy || modeState !== 'game' || viewIndex !== moveHistoryUCI.length) return;
         if (state.turn === studySide) return;
         const legal = getLegalMoves(state);
-        const reply = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === nextUCI);
+        const reply = legal.find(mv => uciMatches(moveUCI(mv), nextUCI));
         if (reply) executeMove(reply, legal);
     }, initial);
     studyAutoTimer.onReschedule = t => { studyAutoTimer = t; };
@@ -2985,7 +3122,13 @@ function drawPieceLines(legalMoves) {
     if (!piece || piece[0] !== state.turn) return;
     const pType = piece[1];
     const color = usePieceColors ? PIECE_COLORS[pType].hex : '#34d399';
-    legalMoves.filter(m => m.fr === r && m.fc === c).forEach(m => {
+    const seenDest = new Set();
+    legalMoves.filter(m => {
+        if (m.fr !== r || m.fc !== c) return false;
+        const key = m.tr + ',' + m.tc; // one line per square (promotion = 4 moves, 1 line)
+        if (seenDest.has(key)) return false;
+        seenDest.add(key); return true;
+    }).forEach(m => {
         const fvr = flipped ? 7 - m.fr : m.fr, fvc = flipped ? 7 - m.fc : m.fc;
         const tvr = flipped ? 7 - m.tr : m.tr, tvc = flipped ? 7 - m.tc : m.tc;
         const x1 = fvc * 100 + 50, y1 = fvr * 100 + 50;
@@ -3072,6 +3215,12 @@ function setupVoice() {
     };
 }
 function handleVoiceCommand(text) {
+    if (pendingPromotion) {
+        const pick = { queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', night: 'N' };
+        for (const word of Object.keys(pick))
+            if (text.includes(word)) { choosePromotion(pick[word]); return; }
+        if (text.includes('cancel')) { closePromotionPicker(); renderBoard(); return; }
+    }
     if (text.includes('undo') || text.includes('back')) return stepHistory(-1);
     if (text.includes('next') || text.includes('forward')) return stepHistory(1);
     if (text.includes('reset')) return resetGame();
@@ -4852,7 +5001,7 @@ function applyStudyFilter() {
 // ==================== ONBOARDING ====================
 const ONBOARD_CARDS = [
     { title: '♟️ Welcome to LuminaChess',
-      body: 'After this welcome you land on an open board, playing yourself — you move both White and Black. Choose ⚪ White or ⚫ Black below before you start; your side sits at the bottom, and White always moves first.' },
+      body: 'After this welcome you land on an open board, playing yourself — you move both White and Black. White sits at the bottom and always moves first; switch sides any time with You play ⚪ White / ⚫ Black above the board.' },
     { title: '💡 Move helpers — all OFF to start',
       body: 'The 💡 Moves bar sits right above the board (not in Settings). Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type. Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move puts a violet border on the previous move\u2019s squares (violet, so it never looks like the yellow Learning arrow). All four start OFF — tap any one to turn it on. Tapping a piece always shows that piece\'s own moves.' },
     { title: '🎓 Learning Mode — separate from Move helpers',
@@ -4973,11 +5122,11 @@ function resumeSavedGame() {
     // Replay silently to the saved position.
     for (const uci of data.moves) {
         const legal = getLegalMoves(state);
-        const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+        const m = legal.find(mv => uciMatches(moveUCI(mv), uci));
         if (!m) break;
         moveHistorySAN.push(moveToSAN(state, m));
         state = applyMoveRaw(state, m);
-        moveHistoryUCI.push(uci);
+        moveHistoryUCI.push(moveUCI(m));
         stateSnapshots.push(cloneState(state));
     }
     resumeRestoring = false;
@@ -5177,7 +5326,7 @@ function reviewGame() {
         for (let i = 0; i < moveHistoryUCI.length; i++) {
             const uci = moveHistoryUCI[i];
             const legal = getLegalMoves(s);
-            const played = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+            const played = legal.find(mv => uciMatches(moveUCI(mv), uci));
             if (!played) break;
             const san = moveHistorySAN[i] || moveToSAN(s, played);
             const best = reviewBestMove(s);
@@ -5185,7 +5334,7 @@ function reviewGame() {
             const loss = Math.max(0, (best ? best.score : playedScore) - playedScore);
             const flag = loss >= 300 ? 'blunder' : loss >= 150 ? 'mistake' : loss >= 70 ? 'inaccuracy' : 'good';
             if (counts[flag] !== undefined) counts[flag]++;
-            const bestUCI = best ? coordsToSq(best.move.fr, best.move.fc) + coordsToSq(best.move.tr, best.move.tc) : uci;
+            const bestUCI = best ? moveUCI(best.move) : uci;
             results.push({ ply: i, san, flag, loss: Math.round(loss),
                 bestUCI, bestSAN: best ? moveToSAN(s, best.move) : san,
                 note: flag === 'good' ? '' :
@@ -5413,7 +5562,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.0.2';
+const APP_VERSION = 'v2.0.3';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5841,8 +5990,9 @@ function onlApplyAuthoritativeMove(uci, actorName) {
 // Called from executeMove after an online move lands.
 function onlAfterMove(uci, san) {
     if (!online) return;
-    if (san && san.includes('=Q') && uci.length === 4) {
-        uci = uci + 'q';
+    const promoSan = san && san.match(/=([QRBN])/);
+    if (promoSan && uci.length === 4) {
+        uci = uci + promoSan[1].toLowerCase();
         if (moveHistoryUCI.length) moveHistoryUCI[moveHistoryUCI.length - 1] = uci;
     }
     if (online.role === 'host') {
@@ -5886,7 +6036,19 @@ function onlHandleClick(sqName, legalMoves) {
     const piece = state.board[r][c];
     if (selectedSq) {
         const match = legalMoves.find(m => coordsToSq(m.fr, m.fc) === selectedSq && coordsToSq(m.tr, m.tc) === sqName);
-        if (match) { selectedSq = null; onlSubmitMove(moveUCI(match)); return; }
+        if (match) {
+            // Promotion online too: pick Queen / Rook / Bishop / Knight first.
+            if (match.promo) {
+                const variants = promotionVariants(legalMoves, selectedSq, sqName);
+                if (variants.length > 1) {
+                    showPromotionPicker(variants, chosen => {
+                        selectedSq = null; onlSubmitMove(moveUCI(chosen));
+                    });
+                    return;
+                }
+            }
+            selectedSq = null; onlSubmitMove(moveUCI(match)); return;
+        }
     }
     if (piece && piece[0] === online.myColor) {
         selectedSq = (selectedSq === sqName) ? null : sqName;
@@ -6918,7 +7080,7 @@ function init() {
         const uci = getRecommendedBookArrow();
         if (!uci) return;
         const legal = getLegalMoves(state);
-        const m = legal.find(mv => coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc) === uci);
+        const m = legal.find(mv => uciMatches(moveUCI(mv), uci));
         if (m) executeMove(m, legal);
     });
     document.getElementById('btnAutoPlayStudy').addEventListener('click', () => {
@@ -7406,7 +7568,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.0.2 -->
+<!-- PopMash Support & Suggest popup v2.0.3 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7434,7 +7596,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.0.2', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v2.0.3', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7572,7 +7734,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 <!-- PM-WELCOME-SLIDES -->
 <script>
 (function(){
-var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["You land on an open board, playing yourself — you move both White and Black.", "Pick your side below before you start. Your side sits at the bottom; White always moves first."]], ["🎮 How to Play", ["Tap a piece to see where it can move, then tap a highlighted square to move there.", "Playing yourself, you move both sides. Or switch the mode above the board to play the computer, or send a room link to a friend."]], ["🎮 How to Play — Move helpers", ["The 💡 Moves bar sits right above the board, not in Settings — and every helper starts OFF.", "Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type.", "Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move puts a violet border on the previous move\u2019s squares (violet, so it never looks like the yellow Learning arrow).", "Tap any helper to turn it on. Tapping a piece always shows that piece's own moves."]], ["🎓 How to Play — Learning Mode (separate)", ["Learning Mode is separate — it is NOT one of the four 💡 Moves helpers, and the helpers never turn it on or off.", "When it is ON, a small yellow arrow and glowing squares show the suggested lesson/book move.", "It starts OFF on the open board and vs the bot, so normal games have no yellow arrows. Starting a lesson turns it ON for you.", "Turn it on or off any time: ⚙️ Settings → 🎓 Lessons → Learning Mode.", "Different again: the violet border marks the previous move — that is Highlight last move, not Learning Mode."]], ["📖 Rules", ["Win by checkmating the other king.", "The narrator talks you through lessons, move by move.", "Stuck in a lesson? It keeps going against the computer."]], ["⭐ Good to Know", ["Board size, piece style and bot strength are in Settings. Move helpers stay in the 💡 Moves bar above the board.", "Tap 👋 Welcome & Rules at the top to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null,wasSeen=false;
+var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["You land on an open board, playing yourself — you move both White and Black.", "White sits at the bottom and always moves first. Switch sides any time with You play ⚪ White / ⚫ Black above the board."]], ["🎮 How to Play", ["Tap a piece to see where it can move, then tap a highlighted square to move there.", "When a pawn reaches the last row, you pick what it becomes: Queen, Rook, Bishop or Knight.", "Playing yourself, you move both sides. Or switch the mode above the board to play the computer, or send a room link to a friend."]], ["🎮 How to Play — Move helpers", ["The 💡 Moves bar sits right above the board, not in Settings — and every helper starts OFF.", "Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type.", "Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move puts a violet border on the previous move\u2019s squares (violet, so it never looks like the yellow Learning arrow).", "Tap any helper to turn it on. Tapping a piece always shows that piece's own moves."]], ["🎓 How to Play — Learning Mode (separate)", ["Learning Mode is separate — it is NOT one of the four 💡 Moves helpers, and the helpers never turn it on or off.", "When it is ON, a small yellow arrow and glowing squares show the suggested lesson/book move.", "It starts OFF on the open board and vs the bot, so normal games have no yellow arrows. Starting a lesson turns it ON for you.", "Turn it on or off any time: ⚙️ Settings → 🎓 Lessons → Learning Mode.", "Different again: the violet border marks the previous move — that is Highlight last move, not Learning Mode."]], ["📖 Rules", ["Win by checkmating the other king.", "The narrator talks you through lessons, move by move.", "Stuck in a lesson? It keeps going against the computer."]], ["⭐ Good to Know", ["Board size, piece style and bot strength are in Settings. Move helpers stay in the 💡 Moves bar above the board.", "Tap 👋 Welcome & Rules at the top to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null,wasSeen=false;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
@@ -7610,13 +7772,6 @@ function open(){if(ov)return;wasSeen=seen();
  back.onclick=function(){show(i-1)};
  var nxt=el('button','pmw-next','Next ›');nxt.type='button';nxt.style.cssText='flex:2;padding:14px;border-radius:14px;border:none;background:#ffd23f;color:#231a00;font-weight:900;font-size:16px;cursor:pointer';
  nxt.onclick=next;row.appendChild(back);row.appendChild(nxt);card.appendChild(row);
- var pick=el('div',null,'Play yourself as');pick.style.cssText='margin:16px 0 8px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.8';card.appendChild(pick);
- var crow=el('div');crow.style.cssText='display:flex;gap:10px';
- var bw=el('button',null,'⚪ White');bw.type='button';bw.style.cssText='flex:1;padding:14px;border-radius:14px;border:2px solid #fff;background:#f8fafc;color:#0f172a;font-weight:900;font-size:16px;cursor:pointer';
- var bb=el('button',null,'⚫ Black');bb.type='button';bb.style.cssText='flex:1;padding:14px;border-radius:14px;border:2px solid rgba(255,255,255,.55);background:#020617;color:#fff;font-weight:900;font-size:16px;cursor:pointer';
- bw.onclick=function(){mark();if(ov){ov.remove();ov=null}document.removeEventListener('keydown',keys);if(window.startSelfGame)window.startSelfGame('w')};
- bb.onclick=function(){mark();if(ov){ov.remove();ov=null}document.removeEventListener('keydown',keys);if(window.startSelfGame)window.startSelfGame('b')};
- crow.appendChild(bw);crow.appendChild(bb);card.appendChild(crow);
  var tut=el('button','pmw-tutorial','🎬 Watch the short tutorial (54s) — optional');tut.type='button';
  tut.style.cssText='display:none;width:100%;margin-top:12px;padding:14px;border-radius:14px;border:none;background:#0891b2;color:#fff;font-weight:900;font-size:16px;cursor:pointer';
  tut.onclick=function(){if(window.openTutorialVideo)window.openTutorialVideo()};

@@ -1,3 +1,5 @@
+**v2.0.3:** ♕♖♗♘ **Promotion picker + Reset beside Live** — a pawn reaching the last row now offers **Queen / Rook / Bishop / Knight** (tap, keyboard Q/R/B/N, or say the piece name); it never auto-queens, in normal games, lessons, puzzles and Play a Friend. Underpromotions are recorded properly (=N, =R, =B in history, resume and online sync). The ↺ Reset board button moved from the 💡 Moves bar to beside the **Live • n/n** badge under the board, and the ⚪ White / ⚫ Black side buttons were removed from the welcome screen (side choice stays in the **You play** toolbar above the board).
+
 **v2.0.2:** 👋 **Welcome & Rules at the top** — the 👋 Welcome & Rules button moved from the bottom of the page to the top, right under PopMash Home, so it is easy to find and replay any time.
 
 **v2.0.1:** ↺ **Reset board beside the Moves switches** — the Reset board button moved down from the top toolbar into the 💡 Moves bar, right beside the move-helper switches above the board.
