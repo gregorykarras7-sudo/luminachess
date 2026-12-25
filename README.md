@@ -1,3 +1,5 @@
+**v2.0.8:** 🌐 **Play a Friend above Modes** — the 🌐 Play a Friend bar now sits above the Mode drop-down toolbar (order: Play a Friend → Modes / You play / Settings → 💡 Moves → Filter Piece → turn header → board).
+
 **v2.0.7:** 👋🎬 **Welcome + opt-in video explain everything** — the welcome now walks through the whole app in order: how to play, the Mode drop-down (Play Yourself, six bot tiers, Play a Friend rooms), the 💡 Moves helpers, Filter Piece and Guide Lines, Openings/Mates lessons (Watch and Hands-On), the Coach Narrator, Read Aloud and voice moves, Puzzles, Daily Puzzle, Name That Mate and the Endgame Trainer, History and game review, every Settings category, Install/Share/Leaderboard/Support/Donate/Pro — ending with the rules and “have fun”. The optional tutorial video was re-recorded to explain everything the same way, and the written breakdown under it matches.
 
 **v2.0.6:** 🔊 **Narrator starts on your slide** — tapping Narrate in the welcome now starts reading from the slide on screen (for example the Move helpers / arrows slide) and continues through the slides after it.
