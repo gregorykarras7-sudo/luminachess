@@ -1,3 +1,5 @@
+**v2.0.1:** ↺ **Reset board beside the Moves switches** — the Reset board button moved down from the top toolbar into the 💡 Moves bar, right beside the move-helper switches above the board.
+
 **v2.0.0:** ⚪⚫ **Turn header keeps track** — the small header below the piece filters reads "⚪ White moves first" at the start, then after the first move it switches to "⚫ Black to move" / "⚪ White to move" (inverting black-on-white / white-on-black, with check, checkmate and stalemate shown) so it always says whose turn it is.
 
 **v1.9.9:** Music settings copy clarified in plain words — Music turns music on/off, Switch track only changes the song, music gets quieter while the narrator speaks (no more “ducks”).
