@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.9 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.0.0 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -460,8 +460,8 @@
             <button data-filter="K" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#eab308"></span>King</button>
         </div>
 
-        <!-- Small header below the piece filters: who moves first -->
-        <div id="whiteMovesFirstHeader" class="text-center text-xs font-extrabold tracking-wide text-slate-200 bg-slate-900/60 border border-slate-700/50 rounded-full px-4 py-1.5">⚪ White moves first</div>
+        <!-- Small header below the piece filters: White moves first, then whose turn it is -->
+        <div id="whiteMovesFirstHeader" aria-live="polite" class="text-center text-xs font-extrabold tracking-wide text-slate-200 bg-slate-900/60 border border-slate-700/50 rounded-full px-4 py-1.5">⚪ White moves first</div>
 
 <!-- First-run hint: where the board toggles live (once, dismissible) -->
         <div id="settingsHint" class="hidden flex flex-wrap items-center gap-2 bg-amber-950/70 border border-amber-500/50 text-amber-100 rounded-2xl px-4 py-2.5 text-xs font-semibold" role="note">
@@ -478,7 +478,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.9.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.0.0</span>
             </div>
 
             <details class="set-cat">
@@ -2794,9 +2794,35 @@ function renderStudyCoach() {
     if (handsOnBannerText()) desc.textContent = handsOnBannerText();
 }
 
+// Turn header below the filters: "White moves first" at the start, then it
+// keeps track of whose turn it is after every move.
+function updateTurnHeader() {
+    const el = document.getElementById('whiteMovesFirstHeader');
+    if (!el || !state) return;
+    const whiteTurn = state.turn === 'w';
+    let text;
+    if (online && online.result && online.result.text) {
+        text = online.result.text;
+    } else if (viewIndex === 0 && !moveHistoryUCI.length && whiteTurn && modeState === 'game' && !activeStudy) {
+        text = '⚪ White moves first';
+    } else if (!getLegalMoves(state).length) {
+        text = isInCheck(state.board, state.turn)
+            ? `🏆 Checkmate — ${whiteTurn ? 'Black' : 'White'} wins`
+            : '🤝 Stalemate — draw';
+    } else {
+        text = `${whiteTurn ? '⚪ White' : '⚫ Black'} to move${isInCheck(state.board, state.turn) ? ' — check' : ''}`;
+    }
+    if (el.textContent !== text) el.textContent = text;
+    // Invert with the side to move so it reads at a glance (not a button).
+    el.style.background = whiteTurn ? '#f8fafc' : '#020617';
+    el.style.color = whiteTurn ? '#0f172a' : '#f8fafc';
+    el.style.borderColor = whiteTurn ? '#cbd5e1' : '#475569';
+}
+
 function renderBoard() {
     const grid = document.getElementById('boardGrid');
     if (!grid) return;
+    updateTurnHeader();
     grid.innerHTML = '';
 
     const legalMoves = (online && (online.result || state.turn !== online.myColor || viewIndex !== moveHistoryUCI.length))
@@ -5387,7 +5413,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.9.9';
+const APP_VERSION = 'v2.0.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7380,7 +7406,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.9.9 -->
+<!-- PopMash Support & Suggest popup v2.0.0 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7408,7 +7434,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.9.9', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v2.0.0', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
