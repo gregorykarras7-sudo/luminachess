@@ -1,3 +1,5 @@
+**v2.1.9:** 💡 **All helpers default OFF** — Guide Lines, Legal-move lighting, Piece colors, Arrows / lines, Highlight last move and the Engine bar all start OFF. A one-time reset clears older saved helper choices (including the Engine bar's previous ON default); after that, whatever the player taps is remembered. Starting a lesson still turns Guide Lines ON.
+
 **v2.1.8:** 🛠️ **Blank board fixed** — the Moves helpers summary (v2.1.4) referenced undefined `showPieceColors` instead of `usePieceColors`; `updateToggleButtons()` threw during init before `renderAll()`, so no squares/pieces ever rendered. One-word fix in both files, verified headless (64 squares, 32 pieces).
 
 **v2.1.7:** ♟️ **Pieces always visible + slides removed** — board pieces are now drawn SVG shapes instead of font glyphs (invisible on phones whose font lacks chess glyphs), all 7 piece styles kept. The 8 welcome slides are gone: the top button opens the tutorial video directly, with ‹ Back / Next › jumping between its 8 sections and no timestamp in the video header. First run lands straight on the open board.
