@@ -1,3 +1,5 @@
+**v2.0.6:** 🔊 **Narrator starts on your slide** — tapping Narrate in the welcome now starts reading from the slide on screen (for example the Move helpers / arrows slide) and continues through the slides after it.
+
 **v2.0.5:** 🎓 **Guide Lines** — welcome, onboarding, tutorial and Settings now simply explain how Guide Lines work: a small yellow arrow and glowing squares show the suggested lesson or book move, they start OFF, lessons turn them ON, and they can be toggled in ⚙️ Settings → 🎓 Lessons.
 
 **v2.0.4:** 🟡 **Guide Lines** — Learning Mode is now called **Guide Lines** everywhere players see it: the ⚙️ Settings → 🎓 Lessons toggle ("Guide Lines: OFF/ON"), welcome and onboarding slides, tutorial breakdown and the coach banner. Same behaviour: separate from the 💡 Moves helpers, OFF to start, lessons turn them ON, small yellow arrow + glowing squares show the lesson/book move.
