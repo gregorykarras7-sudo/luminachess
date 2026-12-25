@@ -10,3 +10,4 @@ LuminaChess — interactive chess learning studio
 
 **v1.8.0:** 📧 Support & suggestions now go to popmashgames@gmail.com.
 
+**v1.8.4:** 🔊 Narrate button in How to Play / Rules (and the welcome slides) — tap to hear the rules read aloud, tap again to stop.
