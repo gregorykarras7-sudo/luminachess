@@ -1,6 +1,8 @@
 # luminachess
 
-**v1.8.1:** 👋 Welcome slides — Welcome, How to Play and Rules, with Skip.
+
+**v1.8.2:** 💬 Support & Feedback + 💡 Suggest a Game popups fixed — real buttons (not mail links), direct tap handling, centred form that always shows; Send auto-emails popmashgames@gmail.com with thank-you.
+**v1.8.2:** 👋 Welcome slides — Welcome, How to Play and Rules, with Skip.
 
 **v1.8.0:** 💬 Support & Feedback + 💡 Suggest a Game popups with fill-out fields; Send automatically emails popmashgames@gmail.com and shows a thank-you message (email/copy fallback if auto-send fails).
 LuminaChess — interactive chess learning studio
