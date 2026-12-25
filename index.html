@@ -203,6 +203,16 @@
 
 
 
+        /* Fill pieces (v2.2.0): whole piece filled with its own colour.
+           White outline = White, black outline = Black. */
+        body.piece-fill-on .chess-piece .piece-shape { fill: var(--piece-fill); stroke-width: 3.5; }
+        body.piece-fill-on .chess-piece.piece-w .piece-shape { stroke: #ffffff; }
+        body.piece-fill-on .chess-piece.piece-b .piece-shape { stroke: #020617; }
+        body.piece-fill-on .chess-piece.piece-w .piece-detail { stroke: #ffffff; }
+        body.piece-fill-on .chess-piece.piece-b .piece-detail { stroke: #020617; }
+        body.piece-fill-on .chess-piece.piece-w .piece-detail-dot { fill: #ffffff; }
+        body.piece-fill-on .chess-piece.piece-b .piece-detail-dot { fill: #020617; }
+
         /* Promotion picker: Queen / Rook / Bishop / Knight — never auto-queen */
         .promo-overlay {
             position: fixed; inset: 0; z-index: 99990;
@@ -392,7 +402,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.1.9 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.2.0 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -580,7 +590,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.1.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.2.0</span>
             </div>
 
             <details class="set-cat">
@@ -626,6 +636,7 @@
                         </div>
                         <p class="set-desc" style="margin-top:5px">White stays light, black stays dark.</p>
                     </div>
+                    <div class="set-row"><button id="togglePieceFill" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition" title="Fill each piece with its own colour">🎨 Fill pieces: OFF</button><span class="set-desc">Each piece filled with its own colour.</span></div>
                     <div>
                         <div class="set-label">Size</div>
                         <div class="pick-grid">
@@ -919,7 +930,8 @@ const PIECE_PATHS = {
     K: '<path class="piece-shape" d="M46 6h8v10h10v8H54v10h-8V24H36v-8h10z"/><path class="piece-shape" d="M28 84l4-32c6-6 12-9 18-9s12 3 18 9l4 32z"/><path class="piece-detail" d="M35 66h30"/>'
 };
 function makePieceSVG(color, type) {
-    return `<svg class="chess-piece piece-${color}" viewBox="0 0 100 100" aria-hidden="true">${PIECE_PATHS[type]}</svg>`;
+    const fill = (PIECE_COLORS[type] && PIECE_COLORS[type].hex) || '#10b981';
+    return `<svg class="chess-piece piece-${color}" style="--piece-fill:${fill}" viewBox="0 0 100 100" aria-hidden="true">${PIECE_PATHS[type]}</svg>`;
 }
 const PIECE_SVGS = {
     wK: makePieceSVG('w','K'), wQ: makePieceSVG('w','Q'), wR: makePieceSVG('w','R'),
@@ -5041,6 +5053,19 @@ function applyPieceStyle(style) {
     });
     try { localStorage.setItem('luminachess_piece_style', style); } catch (_) {}
 }
+let pieceFillOn = false;
+try { pieceFillOn = localStorage.getItem('luminachess_piece_fill') === 'true'; } catch (_) {}
+function applyPieceFill(on) {
+    pieceFillOn = !!on;
+    document.body.classList.toggle('piece-fill-on', pieceFillOn);
+    const btn = document.getElementById('togglePieceFill');
+    if (btn) {
+        btn.textContent = pieceFillOn ? '🎨 Fill pieces: ON' : '🎨 Fill pieces: OFF';
+        btn.setAttribute('aria-pressed', pieceFillOn ? 'true' : 'false');
+        btn.classList.toggle('active', pieceFillOn);
+    }
+    try { localStorage.setItem('luminachess_piece_fill', pieceFillOn ? 'true' : 'false'); } catch (_) {}
+}
 function applyBoardTheme(theme) {
     boardTheme = theme;
     try { localStorage.setItem('luminachess_theme', theme); } catch (_) {}
@@ -5747,7 +5772,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.1.9';
+const APP_VERSION = 'v2.2.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7381,6 +7406,9 @@ function init() {
     applyBoardSize(boardSizePreset);
     applyPieceSize(pieceSizePreset);
     applyPieceStyle(pieceStyle);
+    const pieceFillBtn = document.getElementById('togglePieceFill');
+    if (pieceFillBtn) pieceFillBtn.addEventListener('click', () => applyPieceFill(!pieceFillOn));
+    applyPieceFill(pieceFillOn);
     renderSoundToggle();
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
         soundsOn = !soundsOn;
@@ -7756,7 +7784,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.1.9 -->
+<!-- PopMash Support & Suggest popup v2.2.0 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7784,7 +7812,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.1.9', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v2.2.0', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}

@@ -1,3 +1,5 @@
+**v2.2.0:** 🎨 **Fill pieces** — new option in Settings → ♞ Pieces. Turn it on and each piece is filled whole with its own colour (pawn green, knight purple, bishop cyan, rook amber, queen rose, king gold); white outline for White, black outline for Black. Default OFF, remembered.
+
 **v2.1.9:** 💡 **All helpers default OFF** — Guide Lines, Legal-move lighting, Piece colors, Arrows / lines, Highlight last move and the Engine bar all start OFF. A one-time reset clears older saved helper choices (including the Engine bar's previous ON default); after that, whatever the player taps is remembered. Starting a lesson still turns Guide Lines ON.
 
 **v2.1.8:** 🛠️ **Blank board fixed** — the Moves helpers summary (v2.1.4) referenced undefined `showPieceColors` instead of `usePieceColors`; `updateToggleButtons()` threw during init before `renderAll()`, so no squares/pieces ever rendered. One-word fix in both files, verified headless (64 squares, 32 pieces).
