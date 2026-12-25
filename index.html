@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.8.6 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.8.7 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -447,7 +447,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.8.6</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.8.7</span>
             </div>
 
             <details class="set-cat">
@@ -5190,7 +5190,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.8.6';
+const APP_VERSION = 'v1.8.7';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7165,7 +7165,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.8.6 -->
+<!-- PopMash Support & Suggest popup v1.8.7 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7193,7 +7193,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.8.6', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.8.7', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7331,7 +7331,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 <!-- PM-WELCOME-SLIDES -->
 <script>
 (function(){
-var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["Learn chess by seeing every legal move in colour.", "Lessons, openings, mates, puzzles — and full games."]], ["🎮 How to Play", ["Tap a piece to see where it can move.", "Tap a highlighted square to move there.", "Play the computer, or send a room link to a friend."]], ["📖 Rules", ["Win by checkmating the other king.", "The narrator talks you through lessons, move by move.", "Stuck in a lesson? It keeps going against the computer."]], ["⭐ Good to Know", ["Pick your board size, piece style and bot strength in Settings.", "Tap 👋 Welcome & Rules at the bottom to see this again."]]]},KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null;
+var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["Learn chess by seeing every legal move in colour.", "Lessons, openings, mates, puzzles — and full games."]], ["🎮 How to Play", ["Tap a piece to see where it can move.", "Tap a highlighted square to move there.", "Play the computer, or send a room link to a friend."]], ["📖 Rules", ["Win by checkmating the other king.", "The narrator talks you through lessons, move by move.", "Stuck in a lesson? It keeps going against the computer."]], ["⭐ Good to Know", ["Pick your board size, piece style and bot strength in Settings.", "Tap 👋 Welcome & Rules at the bottom to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
@@ -7545,7 +7545,7 @@ else addButton();
 <script>
 (function(){
 if(window.PMNarrate)return;
-var speaking=false,activeBtn=null,queue=[],utterances=[],currentUtterance=null,watchers=[],keepAlive=null,session=0;
+var speaking=false,activeBtn=null,queue=[],utterances=[],currentUtterance=null,watchers=[],keepAlive=null,quietChecks=0;session=0;
 function clean(t){
  t=(t||'')
   .replace(/Q\s*♠\uFE0F?/g,'Queen of spades').replace(/A\s*♠\uFE0F?/g,'Ace of spades')
@@ -7593,7 +7593,7 @@ function pickVoice(){
    else{if(lang==='en-gb')s+=30;else if(lang==='en-ca')s+=16;else if(lang==='en-us')s+=10;}
    if(s>bs){bs=s;best=v;}
   });
-  return best;
+  return bs<0?null:best;
  }catch(e){return null}
 }
 function setBtn(on){
@@ -7629,11 +7629,17 @@ function panelText(el){
  c.querySelectorAll('h1,h2,h3,h4,p,li,div,tr').forEach(function(n){n.appendChild(document.createTextNode('\n'));});
  return clean(c.textContent||c.innerText||'');
 }
+function welcomeText(){try{var sl=window.PMWelcomeSlides||[];var out=[];sl.forEach(function(s){if(/how to play|rules|good to know/i.test(s[0]||''))out.push(s[0]+'. '+((s[1]||[]).join(' ')));});return clean(out.join('\n'));}catch(e){return '';}}
+/* The narrator learns the How to Play + Rules slides up front: tapping
+   Narrate on the welcome speaks How to Play, Rules and Good to Know in
+   full (not just the slide on screen). Help panels speak their own text;
+   a 'More details' panel gets the basics first, then the details. */
+function narrationText(el){var wt=welcomeText();var isWelcome=!!(el.querySelector&&el.querySelector('.pmw-title'));if(isWelcome&&wt)return wt;var pt=panelText(el);if(wt&&(!pt||/^More details\b/i.test(pt)))return wt+(pt?' More details. '+pt.replace(/^More details\.?\s*/i,''):'');return pt||wt;}
 function start(btn,el){
  if(speaking){stop();return;}
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
   flash(btn,'🔇 Narrate unavailable');return;}
- var text=panelText(el);if(!text){flash(btn,'🔇 Nothing to read');return;}
+ var text=narrationText(el);if(!text){flash(btn,'🔇 Nothing to read');return;}
  var parts=chunks(text);if(!parts.length){flash(btn,'🔇 Nothing to read');return;}
  session++;var sess=session;
  var voice=pickVoice();
@@ -7643,13 +7649,13 @@ function start(btn,el){
   var u=new SpeechSynthesisUtterance(p);
   if(voice){u.voice=voice;u.lang=voice.lang;}
   u.rate=0.98;u.pitch=1;u.volume=1;
-  u.onend=function(){if(speaking&&sess===session)speakNext(sess);};
+  u.onend=function(){if(speaking&&sess===session&&currentUtterance===u){currentUtterance=null;speakNext(sess);}};
   u.onerror=function(ev){
    var err=(ev&&ev.error)||'';
    /* canceled/interrupted = our own stop() or the engine settling;
       ignoring it stops a dead utterance eating the rest of the queue. */
    if(/cancel|interrupt/i.test(err))return;
-   if(speaking&&sess===session)speakNext(sess);
+   if(speaking&&sess===session&&currentUtterance===u){currentUtterance=null;speakNext(sess);}
   };
   return u;
  });
@@ -7657,12 +7663,8 @@ function start(btn,el){
  speaking=true;activeBtn=btn;setBtn(true);
  // Stop if the panel/sheet/welcome is closed or hidden, or the slide changes.
  try{
-  var title0=el.querySelector&&el.querySelector('.pmw-title');
-  var titleText=title0?title0.textContent:'';
   var mo=new MutationObserver(function(){
    if(!document.contains(el)){stop();return;}
-   var t=el.querySelector&&el.querySelector('.pmw-title');
-   if(titleText&&t&&t.textContent!==titleText){stop();return;}
    var n=el;
    while(n&&n!==document.body){
     if(n.classList&&n.classList.contains('hidden')){stop();return;}
@@ -7679,7 +7681,11 @@ function start(btn,el){
  clearKeepAlive();
  keepAlive=setInterval(function(){
   if(!speaking||sess!==session){clearKeepAlive();return;}
-  try{speechSynthesis.resume();}catch(e){}
+  try{speechSynthesis.resume();
+   if(currentUtterance&&!speechSynthesis.speaking&&!speechSynthesis.pending){
+    if(++quietChecks>=2){quietChecks=0;currentUtterance=null;speakNext(sess);}
+   }else quietChecks=0;
+  }catch(e){}
  },4000);
  speakNext(sess);
 }
@@ -7721,7 +7727,7 @@ function scan(){
   var wrap=document.createElement('div');wrap.className='pm-narrate-wrap';
   var btn=document.createElement('button');btn.type='button';btn.className='pm-narrate-btn';
   btn.textContent='🔊 Narrate';btn.setAttribute('aria-pressed','false');
-  btn.setAttribute('aria-label','Narrate — hear this slide read aloud. Tap again to stop.');
+  btn.setAttribute('aria-label','Narrate — hear How to Play and Rules read aloud. Tap again to stop.');
   btn.addEventListener('click',narrateClick(btn,card));
   wrap.appendChild(btn);
   var body=card.querySelector('.pmw-body');
