@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.8.4 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.8.5 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -447,7 +447,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.8.4</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.8.5</span>
             </div>
 
             <details class="set-cat">
@@ -5164,7 +5164,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.8.4';
+const APP_VERSION = 'v1.8.5';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7130,7 +7130,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.8.4 -->
+<!-- PopMash Support & Suggest popup v1.8.5 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7158,7 +7158,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.8.4', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.8.5', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7404,6 +7404,96 @@ window.PMWelcome={open:open};
 </script>
 <!-- /PM-DONATE -->
 
+<!-- PM-SOUND -->
+<style>
+.pm-sound-btn{appearance:none;display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:10px 14px;border-radius:999px;border:2px solid rgba(255,255,255,.85);background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);flex:0 0 auto}
+.pm-sound-btn[aria-pressed="false"]{background:#2a2a3d;color:#fff8ec;border-style:dashed}
+.pm-sound-btn:active{transform:scale(.97)}
+nav:has(>.pm-sound-btn){flex-wrap:wrap;gap:8px}
+</style>
+<script>
+(function(){
+if(window.PMSound)return;
+/* Master sound switch: music + sound effects only, at a comfortable
+   level (the music master gain was 0.95 — loud on a phone speaker).
+   Existing Music / Sounds toggles keep working underneath; this switch
+   overrides them. Speech is NOT routed through here: an explicit tap
+   on Narrate (or the chess narrator) always speaks. */
+var KEY='pm_master_sound_v1',VOL=0.45,on=true;
+try{on=localStorage.getItem(KEY)!=='off';}catch(e){}
+var masters=[],btn=null;
+function apply(){
+ masters.forEach(function(g){
+  try{
+   var t=g.context.currentTime;
+   if(g.gain.cancelScheduledValues)g.gain.cancelScheduledValues(t);
+   if(g.gain.setTargetAtTime)g.gain.setTargetAtTime(on?VOL:0,t,0.03);
+   else g.gain.value=on?VOL:0;
+   if(on&&g.context.resume)g.context.resume();
+  }catch(e){try{g.gain.value=on?VOL:0;}catch(_){}}
+ });
+ try{document.querySelectorAll('audio').forEach(function(a){
+  a.muted=!on;if(on&&a.volume>VOL)a.volume=VOL;
+ });}catch(e){}
+ if(btn){
+  btn.textContent=on?'🔊 Sound: ON':'🔇 Sound: OFF';
+  btn.setAttribute('aria-pressed',on?'true':'false');
+  btn.setAttribute('aria-label','Sound '+(on?'on':'off')+' — tap to turn music and sound effects '+(on?'off':'on')+'. Narrate still speaks when tapped.');
+  btn.title='Master sound (music + effects): '+(on?'ON':'OFF')+' — tap to turn '+(on?'off':'on')+'. Narrate still speaks when tapped.';
+ }
+}
+/* Route every WebAudio connection to ctx.destination through one
+   master gain per context, so music and effects are both covered
+   however each game wires its own nodes. */
+try{
+ if(window.AudioNode&&AudioNode.prototype&&AudioNode.prototype.connect){
+  var origConnect=AudioNode.prototype.connect;
+  var masterFor=function(ctx){
+   if(ctx.__pmSoundMaster)return ctx.__pmSoundMaster;
+   var g=ctx.createGain();g.gain.value=on?VOL:0;
+   origConnect.call(g,ctx.destination);
+   try{Object.defineProperty(ctx,'__pmSoundMaster',{value:g});}
+   catch(e){ctx.__pmSoundMaster=g;}
+   masters.push(g);return g;
+  };
+  AudioNode.prototype.connect=function(dest){
+   try{
+    if(dest&&this.context&&dest===this.context.destination){
+     var m=masterFor(this.context);
+     if(this!==m){
+      var args=[m].concat([].slice.call(arguments,1));
+      origConnect.apply(this,args);
+      return dest;
+     }
+    }
+   }catch(e){}
+   return origConnect.apply(this,arguments);
+  };
+ }
+}catch(e){}
+function toggle(ev){
+ if(ev){if(ev.preventDefault)ev.preventDefault();if(ev.stopPropagation)ev.stopPropagation();}
+ on=!on;
+ try{localStorage.setItem(KEY,on?'on':'off');}catch(e){}
+ apply();
+}
+function addButton(){
+ if(document.querySelector('.pm-sound-btn')){btn=document.querySelector('.pm-sound-btn');apply();return;}
+ btn=document.createElement('button');
+ btn.type='button';btn.className='pm-sound-btn';btn.id='pmSoundBtn';
+ btn.addEventListener('click',toggle);
+ var nav=document.querySelector('nav');
+ if(nav)nav.appendChild(btn);
+ else if(document.body)document.body.insertBefore(btn,document.body.firstChild);
+ apply();
+}
+window.PMSound={toggle:toggle,isOn:function(){return on;},apply:apply,volume:VOL};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addButton);
+else addButton();
+})();
+</script>
+<!-- /PM-SOUND -->
+
 <!-- PM-NARRATE -->
 <style>
 .pm-narrate-wrap{margin:10px 0 14px;text-align:left}
@@ -7414,7 +7504,7 @@ window.PMWelcome={open:open};
 <script>
 (function(){
 if(window.PMNarrate)return;
-var speaking=false,activeBtn=null,queue=[],watchers=[];
+var speaking=false,activeBtn=null,queue=[],utterances=[],currentUtterance=null,watchers=[],keepAlive=null,session=0;
 function clean(t){
  t=(t||'')
   .replace(/Q\s*♠\uFE0F?/g,'Queen of spades').replace(/A\s*♠\uFE0F?/g,'Ace of spades')
@@ -7432,11 +7522,11 @@ function clean(t){
  return t.replace(/\s+([.,!?;:])/g,'$1').replace(/\.{2,}/g,'.').trim();
 }
 function chunks(t){
- var parts=t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[],out=[],cur='';
+ var MAX=140,parts=t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[],out=[],cur='';
  parts.forEach(function(p){p=p.trim();if(!p)return;
-  while(p.length>190){var cut=p.lastIndexOf(' ',190);if(cut<60)cut=190;
+  while(p.length>MAX){var cut=p.lastIndexOf(' ',MAX);if(cut<50)cut=MAX;
    if(cur){out.push(cur);cur=''}out.push(p.slice(0,cut).trim());p=p.slice(cut).trim();}
-  if((cur+' '+p).length>190){if(cur)out.push(cur);cur=p}else cur=cur?cur+' '+p:p;
+  if((cur+' '+p).length>MAX){if(cur)out.push(cur);cur=p}else cur=cur?cur+' '+p:p;
  });
  if(cur)out.push(cur);return out;
 }
@@ -7444,13 +7534,18 @@ function pickVoice(){
  try{
   var vs=speechSynthesis.getVoices()||[];if(!vs.length)return null;
   var lumina=/luminachess/i.test(document.title||'');
-  var male=/\b(daniel|george|ryan|arthur|brian|oliver|thomas|david|christopher|eric|guy|liam|noah)\b/i;
-  var best=null,bs=-1;
+  var male=/(daniel|george|ryan|arthur|brian|oliver|thomas|david|christopher|eric|guy|liam|noah)/i;
+  var best=null,bs=-999;
   vs.forEach(function(v){
    var lang=(v.lang||'').toLowerCase(),name=v.name||'',s=0;
    if(lang.indexOf('en')!==0)return;
-   if(/natural|neural|online|premium|enhanced/i.test(name))s+=40;
-   if(/google/i.test(name))s+=12;
+   /* Android Chrome: a network voice (Google / online) can silently
+      never start. Only ever pin a default or on-device voice; if
+      there is none, return null and let the system default speak. */
+   if(!v.default&&!v.localService)return;
+   if(v.default)s+=60;
+   if(v.localService)s+=50;
+   if(/natural|neural|premium|enhanced/i.test(name))s+=10;
    if(male.test(name))s+=18;
    if(/female|zira|samantha|karen|moira|fiona|serena|aria|jenny|sonia|libby/i.test(name))s-=8;
    if(lumina){if(lang==='en-ca'||lang==='en-us')s+=30;if(lang==='en-gb')s-=25;}
@@ -7462,35 +7557,62 @@ function pickVoice(){
 }
 function setBtn(on){
  if(activeBtn){activeBtn.setAttribute('aria-pressed',on?'true':'false');
-  activeBtn.textContent=on?'⏹ Narrate':'🔊 Narrate';}
+  activeBtn.textContent=on?'⏹ Stop':'🔊 Narrate';}
 }
-function stop(){
- queue=[];speaking=false;
- try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
- setBtn(false);activeBtn=null;
+function flash(btn,msg){
+ if(!btn)return;btn.textContent=msg;
+ setTimeout(function(){if(!speaking)btn.textContent='🔊 Narrate';},1800);
+}
+function clearKeepAlive(){if(keepAlive){clearInterval(keepAlive);keepAlive=null;}}
+function finish(){
+ session++;queue=[];utterances=[];currentUtterance=null;speaking=false;
+ clearKeepAlive();setBtn(false);activeBtn=null;
  watchers.forEach(function(w){try{w.disconnect()}catch(e){}});watchers=[];
 }
-function speakNext(){
- if(!speaking)return;
- if(!queue.length){stop();return;}
- var u=new SpeechSynthesisUtterance(queue.shift());
- var v=pickVoice();if(v){u.voice=v;u.lang=v.lang;}
- u.rate=0.98;u.pitch=1;
- u.onend=speakNext;u.onerror=function(){if(speaking)speakNext();};
+function stop(){
+ /* cancel() lives ONLY here (toggle off / panel closed / page hidden).
+    Calling it right before speak() makes Android Chrome cancel the
+    brand-new utterance too, so start() must never call it. */
+ var was=speaking;finish();
+ if(was){try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}}
+}
+function speakNext(sess){
+ if(!speaking||sess!==session)return;
+ if(!queue.length){finish();return;}
+ var u=queue.shift();currentUtterance=u;
  try{speechSynthesis.speak(u);}catch(e){stop();}
 }
 function panelText(el){
  var c=el.cloneNode(true);
  c.querySelectorAll('.pm-narrate-wrap,button,script,style,select,input,textarea,.pmw-dot,.pmw-count,.pmw-kick').forEach(function(n){n.remove();});
  c.querySelectorAll('h1,h2,h3,h4,p,li,div,tr').forEach(function(n){n.appendChild(document.createTextNode('\n'));});
- return clean(c.innerText||c.textContent||'');
+ return clean(c.textContent||c.innerText||'');
 }
 function start(btn,el){
  if(speaking){stop();return;}
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
-  btn.textContent='🔊 Narrate';return;}
- var text=panelText(el);if(!text)return;
- queue=chunks(text);if(!queue.length)return;
+  flash(btn,'🔇 Narrate unavailable');return;}
+ var text=panelText(el);if(!text){flash(btn,'🔇 Nothing to read');return;}
+ var parts=chunks(text);if(!parts.length){flash(btn,'🔇 Nothing to read');return;}
+ session++;var sess=session;
+ var voice=pickVoice();
+ /* Pre-build and RETAIN every utterance: an unreferenced utterance
+    can be garbage-collected mid-speech on Android Chrome. */
+ utterances=parts.map(function(p){
+  var u=new SpeechSynthesisUtterance(p);
+  if(voice){u.voice=voice;u.lang=voice.lang;}
+  u.rate=0.98;u.pitch=1;u.volume=1;
+  u.onend=function(){if(speaking&&sess===session)speakNext(sess);};
+  u.onerror=function(ev){
+   var err=(ev&&ev.error)||'';
+   /* canceled/interrupted = our own stop() or the engine settling;
+      ignoring it stops a dead utterance eating the rest of the queue. */
+   if(/cancel|interrupt/i.test(err))return;
+   if(speaking&&sess===session)speakNext(sess);
+  };
+  return u;
+ });
+ queue=utterances.slice();currentUtterance=null;
  speaking=true;activeBtn=btn;setBtn(true);
  // Stop if the panel/sheet/welcome is closed or hidden, or the slide changes.
  try{
@@ -7510,8 +7632,22 @@ function start(btn,el){
   mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
   watchers.push(mo);
  }catch(e){}
- try{speechSynthesis.cancel();}catch(e){}
- speakNext();
+ /* Un-pause a stuck engine, then speak SYNCHRONOUSLY in the tap
+    handler — no cancel() before this (see stop()). */
+ try{speechSynthesis.resume();}catch(e){}
+ clearKeepAlive();
+ keepAlive=setInterval(function(){
+  if(!speaking||sess!==session){clearKeepAlive();return;}
+  try{speechSynthesis.resume();}catch(e){}
+ },4000);
+ speakNext(sess);
+}
+function narrateClick(btn,el){
+ return function(ev){
+  if(ev){if(ev.preventDefault)ev.preventDefault();if(ev.stopPropagation)ev.stopPropagation();}
+  try{if(window.speechSynthesis)speechSynthesis.resume();}catch(e){}
+  start(btn,el);
+ };
 }
 function addButton(el){
  if(!el||el.querySelector(':scope > .pm-narrate-wrap, :scope > * > .pm-narrate-wrap'))return null;
@@ -7520,7 +7656,7 @@ function addButton(el){
  var btn=document.createElement('button');btn.type='button';btn.className='pm-narrate-btn';
  btn.textContent='🔊 Narrate';btn.setAttribute('aria-pressed','false');
  btn.setAttribute('aria-label','Narrate — hear the rules read aloud. Tap again to stop.');
- btn.addEventListener('click',function(ev){ev.stopPropagation();start(btn,el);});
+ btn.addEventListener('click',narrateClick(btn,el));
  wrap.appendChild(btn);
  var first=el.firstElementChild;
  if(first&&/^H[1-4]$/.test(first.tagName)&&first.nextSibling)el.insertBefore(wrap,first.nextSibling);
@@ -7545,7 +7681,7 @@ function scan(){
   var btn=document.createElement('button');btn.type='button';btn.className='pm-narrate-btn';
   btn.textContent='🔊 Narrate';btn.setAttribute('aria-pressed','false');
   btn.setAttribute('aria-label','Narrate — hear this slide read aloud. Tap again to stop.');
-  btn.addEventListener('click',function(ev){ev.stopPropagation();start(btn,card);});
+  btn.addEventListener('click',narrateClick(btn,card));
   wrap.appendChild(btn);
   var body=card.querySelector('.pmw-body');
   if(body)card.insertBefore(wrap,body);else card.appendChild(wrap);
@@ -7557,8 +7693,14 @@ function boot(){
   var mo=new MutationObserver(function(){scan();});
   mo.observe(document.body,{childList:true,subtree:true});
  }catch(e){}
- if(window.speechSynthesis&&speechSynthesis.onvoiceschanged!==undefined){
+ if(window.speechSynthesis){
   try{speechSynthesis.getVoices();}catch(e){}
+  try{
+   if(speechSynthesis.addEventListener)
+    speechSynthesis.addEventListener('voiceschanged',function(){
+     try{speechSynthesis.getVoices();}catch(e){}
+    });
+  }catch(e){}
  }
 }
 document.addEventListener('visibilitychange',function(){if(document.hidden&&speaking)stop();});
