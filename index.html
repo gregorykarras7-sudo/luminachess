@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.5 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.6 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -483,7 +483,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.9.5</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.9.6</span>
             </div>
 
             <details class="set-cat">
@@ -644,31 +644,8 @@
                 </div>
             </div>
 
-            <!-- Right: Coach Narrator + Tabs (Openings / Mates / History) -->
+            <!-- Right: Opening Book banner, Coach Narrator under it, then Tabs (Openings / Mates / History) -->
             <div class="side-col lg:col-span-4 space-y-4">
-                <!-- Narrator Card -->
-                <div id="narratorCard" class="bg-slate-900/85 border border-sky-500/40 rounded-2xl p-4 shadow-lg space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="text-sky-300 font-bold text-sm">🎙 Coach Narrator</span>
-                            <div id="speakBars" class="speak-bars hidden"><span></span><span></span><span></span></div>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <button id="btnTTS" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Read Aloud: OFF</button>
-                            <select id="narratorVoiceSelect" title="Narrator voice" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100">
-                                <option value="female">Female voice</option>
-                                <option value="male">Male voice</option>
-                                <option value="default">Default voice</option>
-                            </select>
-                            <button id="btnSpeakAgain" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-700 hover:bg-sky-600">Replay</button>
-                        </div>
-                    </div>
-                                        <p id="narratorVoiceHint" class="text-[11px] text-slate-500">Tip: install Google Text-to-Speech voices in phone Settings for the most natural narrator.</p>
-                    <p id="narratorText" class="text-sm text-slate-200 leading-relaxed">
-                        Open board — play yourself, moving both sides. Choose ⚪ White or ⚫ Black above; move helpers start OFF in the 💡 Moves bar. Or pick an Opening / Mate Pattern below to learn step by step.
-                    </p>
-                </div>
-
                 <!-- Study Step Coach Banner -->
                 <div id="studyCoachBanner" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-2xl p-4 space-y-2.5">
                     <div class="flex items-center justify-between">
@@ -701,6 +678,31 @@
                         <button id="btnLessonNewGame" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">New game</button>
                     </div>
                 </div>
+
+                <!-- Coach Narrator: under the Opening Book / study banner -->
+                <!-- Narrator Card -->
+                <div id="narratorCard" class="bg-slate-900/85 border border-sky-500/40 rounded-2xl p-4 shadow-lg space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sky-300 font-bold text-sm">🎙 Coach Narrator</span>
+                            <div id="speakBars" class="speak-bars hidden"><span></span><span></span><span></span></div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btnTTS" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">Read Aloud: OFF</button>
+                            <select id="narratorVoiceSelect" title="Narrator voice" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100">
+                                <option value="female">Female voice</option>
+                                <option value="male">Male voice</option>
+                                <option value="default">Default voice</option>
+                            </select>
+                            <button id="btnSpeakAgain" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-700 hover:bg-sky-600">Replay</button>
+                        </div>
+                    </div>
+                                        <p id="narratorVoiceHint" class="text-[11px] text-slate-500">Tip: install Google Text-to-Speech voices in phone Settings for the most natural narrator.</p>
+                    <p id="narratorText" class="text-sm text-slate-200 leading-relaxed">
+                        Open board — play yourself, moving both sides. Choose ⚪ White or ⚫ Black above; move helpers start OFF in the 💡 Moves bar. Or pick an Opening / Mate Pattern below to learn step by step.
+                    </p>
+                </div>
+
 
                 <!-- Tabs Card -->
                 <div class="bg-slate-900/85 border border-slate-700/60 rounded-2xl overflow-hidden shadow-lg">
@@ -5360,7 +5362,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.9.5';
+const APP_VERSION = 'v1.9.6';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7353,7 +7355,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.9.5 -->
+<!-- PopMash Support & Suggest popup v1.9.6 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7381,7 +7383,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.9.5', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.9.6', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
