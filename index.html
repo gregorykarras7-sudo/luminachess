@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.0.1 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.0.2 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -478,7 +478,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.0.1</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.0.2</span>
             </div>
 
             <details class="set-cat">
@@ -5413,7 +5413,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.0.1';
+const APP_VERSION = 'v2.0.2';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7406,7 +7406,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.0.1 -->
+<!-- PopMash Support & Suggest popup v2.0.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7434,7 +7434,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.0.1', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v2.0.2', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7572,7 +7572,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 <!-- PM-WELCOME-SLIDES -->
 <script>
 (function(){
-var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["You land on an open board, playing yourself — you move both White and Black.", "Pick your side below before you start. Your side sits at the bottom; White always moves first."]], ["🎮 How to Play", ["Tap a piece to see where it can move, then tap a highlighted square to move there.", "Playing yourself, you move both sides. Or switch the mode above the board to play the computer, or send a room link to a friend."]], ["🎮 How to Play — Move helpers", ["The 💡 Moves bar sits right above the board, not in Settings — and every helper starts OFF.", "Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type.", "Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move puts a violet border on the previous move\u2019s squares (violet, so it never looks like the yellow Learning arrow).", "Tap any helper to turn it on. Tapping a piece always shows that piece's own moves."]], ["🎓 How to Play — Learning Mode (separate)", ["Learning Mode is separate — it is NOT one of the four 💡 Moves helpers, and the helpers never turn it on or off.", "When it is ON, a small yellow arrow and glowing squares show the suggested lesson/book move.", "It starts OFF on the open board and vs the bot, so normal games have no yellow arrows. Starting a lesson turns it ON for you.", "Turn it on or off any time: ⚙️ Settings → 🎓 Lessons → Learning Mode.", "Different again: the violet border marks the previous move — that is Highlight last move, not Learning Mode."]], ["📖 Rules", ["Win by checkmating the other king.", "The narrator talks you through lessons, move by move.", "Stuck in a lesson? It keeps going against the computer."]], ["⭐ Good to Know", ["Board size, piece style and bot strength are in Settings. Move helpers stay in the 💡 Moves bar above the board.", "Tap 👋 Welcome & Rules at the bottom to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null,wasSeen=false;
+var D={"id": "luminachess", "name": "LuminaChess", "slides": [["👋 Welcome to LuminaChess", ["You land on an open board, playing yourself — you move both White and Black.", "Pick your side below before you start. Your side sits at the bottom; White always moves first."]], ["🎮 How to Play", ["Tap a piece to see where it can move, then tap a highlighted square to move there.", "Playing yourself, you move both sides. Or switch the mode above the board to play the computer, or send a room link to a friend."]], ["🎮 How to Play — Move helpers", ["The 💡 Moves bar sits right above the board, not in Settings — and every helper starts OFF.", "Legal-move lighting dots every square the side to move can reach. Piece colors colour-codes those dots by piece type.", "Arrows / lines draw lines from a tapped or hovered piece to its moves. Highlight last move puts a violet border on the previous move\u2019s squares (violet, so it never looks like the yellow Learning arrow).", "Tap any helper to turn it on. Tapping a piece always shows that piece's own moves."]], ["🎓 How to Play — Learning Mode (separate)", ["Learning Mode is separate — it is NOT one of the four 💡 Moves helpers, and the helpers never turn it on or off.", "When it is ON, a small yellow arrow and glowing squares show the suggested lesson/book move.", "It starts OFF on the open board and vs the bot, so normal games have no yellow arrows. Starting a lesson turns it ON for you.", "Turn it on or off any time: ⚙️ Settings → 🎓 Lessons → Learning Mode.", "Different again: the violet border marks the previous move — that is Highlight last move, not Learning Mode."]], ["📖 Rules", ["Win by checkmating the other king.", "The narrator talks you through lessons, move by move.", "Stuck in a lesson? It keeps going against the computer."]], ["⭐ Good to Know", ["Board size, piece style and bot strength are in Settings. Move helpers stay in the 💡 Moves bar above the board.", "Tap 👋 Welcome & Rules at the top to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null,wasSeen=false;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
@@ -7627,9 +7627,9 @@ function open(){if(ov)return;wasSeen=seen();
  card.addEventListener('touchend',function(e){if(tx==null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;if(dx<-45)next();else if(dx>45)show(i-1)},{passive:true});
  document.body.appendChild(ov);document.addEventListener('keydown',keys);show(0);nxt.focus();}
 var btn=el('button',null,'👋 Welcome & Rules');btn.type='button';
-btn.style.cssText='display:block;margin:18px auto;padding:12px 20px;border-radius:999px;border:2px solid #ffd23f;background:#17172a;color:#fff8ec;font-weight:800;font-size:15px;cursor:pointer';
+btn.style.cssText='display:block;margin:6px auto 14px;padding:12px 20px;border-radius:999px;border:2px solid #ffd23f;background:#17172a;color:#fff8ec;font-weight:800;font-size:15px;cursor:pointer';
 btn.onclick=open;
-function boot(){document.body.appendChild(btn);
+function boot(){var nav=document.querySelector('.popmash-home-nav-top');if(nav&&nav.parentNode)nav.parentNode.insertBefore(btn,nav.nextSibling);else document.body.insertBefore(btn,document.body.firstChild);
  var invite=/[?&#](room|invite|join)=/i.test(location.search+location.hash);
  if(!seen()&&!invite)setTimeout(open,350);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();

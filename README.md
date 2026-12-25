@@ -1,3 +1,5 @@
+**v2.0.2:** 👋 **Welcome & Rules at the top** — the 👋 Welcome & Rules button moved from the bottom of the page to the top, right under PopMash Home, so it is easy to find and replay any time.
+
 **v2.0.1:** ↺ **Reset board beside the Moves switches** — the Reset board button moved down from the top toolbar into the 💡 Moves bar, right beside the move-helper switches above the board.
 
 **v2.0.0:** ⚪⚫ **Turn header keeps track** — the small header below the piece filters reads "⚪ White moves first" at the start, then after the first move it switches to "⚫ Black to move" / "⚪ White to move" (inverting black-on-white / white-on-black, with check, checkmate and stalemate shown) so it always says whose turn it is.
