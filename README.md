@@ -1,5 +1,7 @@
 # luminachess
 
+**v1.9.5:** 🎓 **Learning Mode explained separately + smaller yellow arrows + violet previous-move border** — the welcome slides and welcome tour now have their own Learning Mode step, separate from the 💡 Moves helpers: it starts OFF on the open board/vs the bot, lessons turn it ON, a small yellow arrow + glowing squares show the lesson/book move, and the toggle lives in ⚙️ Settings → 🎓 Lessons. The yellow Learning arrow is about half as thick with a smaller head. The previous-move (Highlight last move) border is now violet instead of yellow, so it can never be confused with Learning Mode.
+
 **v1.9.4:** ♟️ **Simpler side controls** — one place to pick your colour: the **You play ⚪ White / ⚫ Black** buttons. The ⚪/⚫ "to move" pill at the top is now just a turn indicator (not a button), and the duplicate ⇅ Flip button is gone, so there's no confusion between whose turn it is and which side you play. The ⚪ White moves first header now sits below the piece filters.
 
 **v1.9.3:** 🟡 **Yellow lines default OFF, fixed** — Learning Mode (the gold/yellow guidance arrow and glowing squares) now starts OFF on the open board and vs the bot; starting a lesson turns it on, and the Settings toggle still works any time. Also fixed stale Arrows/lines staying on the board after turning that helper OFF (they were never cleared). Existing saved open games get Learning Mode switched OFF once.
