@@ -515,6 +515,11 @@
                 <button type="button" id="btnPlayWhite" aria-pressed="true" title="Play as White — your pieces at the bottom" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition" style="background:#f8fafc;color:#0f172a;border-color:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.55)">⚪ White</button>
                 <button type="button" id="btnPlayBlack" aria-pressed="false" title="Play as Black — your pieces at the bottom" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition" style="background:#020617;color:#ffffff;border-color:#475569;opacity:.65">⚫ Black</button>
             </div>
+            <div id="ratedChooser" class="flex items-center gap-1.5" role="group" aria-label="Rated or non-rated games">
+                <button type="button" id="btnRated" aria-pressed="true" title="Rated: bot games move your Elo (you start at 1000) and a win asks if you want to save it to the leaderboard" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border border-amber-400 bg-amber-500 text-slate-950 transition">♟️ Rated</button>
+                <button type="button" id="btnNonRated" aria-pressed="false" title="Non-rated: no Elo change and no leaderboard prompt — just play" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border border-slate-500 bg-slate-800 text-slate-200 transition">Non-rated</button>
+                <span id="ratedModeNote" class="text-[11px] font-semibold text-slate-400"></span>
+            </div>
             <div class="ml-auto flex items-center gap-2">
                 <button id="btnSettings" aria-expanded="false" aria-controls="settingsPanel" class="relative px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="Board themes, piece style and size, sound and lessons" aria-label="Settings — board themes, pieces, sound and lessons">⚙️ Settings <span aria-hidden="true" id="settingsChevron">▸</span><span id="settingsBadge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-px rounded-full text-[9px] font-extrabold bg-amber-400 text-slate-950 shadow">NEW</span></button>
             </div>
@@ -1268,15 +1273,62 @@ let savedGame = null;
 // re-render, undo/redo and host/guest double-reporting.
 let lbGameId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 let lbRecordedKey = '';
-function lbRecord(win, points, eventId) {
+// Rated / Non-rated (Gregory, Dec 25 2026): default Rated, remembered.
+// Rated bot games move your Elo and a win asks to save to the leaderboard;
+// Non-rated games change nothing and never prompt/publish. The mode is
+// locked for a game once moves are played. Lessons, puzzles and the open
+// board are never rated. Friend games follow the toggle for the win
+// prompt, but never change Elo (opponent rating unknown).
+let ratedGames = true;
+try { ratedGames = localStorage.getItem('luminachess_rated') !== 'false'; } catch (_) {}
+let lbGameRated = ratedGames;
+function lbGameInProgress() {
+    try {
+        if (!moveHistoryUCI.length) return false;
+        if (online) return !online.result;
+        if (!String(gameMode).startsWith('ai-') || activeStudy || lessonContinuation) return false;
+        return getLegalMoves(state).length > 0 && !isDrawPosition();
+    } catch (_) { return false; }
+}
+function renderRatedChooser() {
+    const r = document.getElementById('btnRated'), n = document.getElementById('btnNonRated');
+    if (!r || !n) return;
+    const locked = lbGameInProgress();
+    [[r, ratedGames], [n, !ratedGames]].forEach(([btn, on]) => {
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.style.opacity = on ? '1' : '.55';
+        btn.style.boxShadow = on ? '0 0 0 2px rgba(52,211,153,.55)' : 'none';
+        btn.disabled = locked;
+    });
+    const note = document.getElementById('ratedModeNote');
+    if (note) note.textContent = locked ? ('this game: ' + (lbGameRated ? 'Rated' : 'Non-rated')) : '';
+}
+function setRatedGames(on) {
+    if (lbGameInProgress()) { renderRatedChooser(); return; }
+    ratedGames = !!on; lbGameRated = ratedGames;
+    try { localStorage.setItem('luminachess_rated', ratedGames ? 'true' : 'false'); } catch (_) {}
+    renderRatedChooser();
+    try { narrate(ratedGames
+        ? 'Rated games: bot games move your Elo, and a win asks if you want to save it to the leaderboard.'
+        : 'Non-rated games: no Elo change, no leaderboard prompt. Just play.'); } catch (_) {}
+}
+(function wireRatedChooser() {
+    const r = document.getElementById('btnRated'), n = document.getElementById('btnNonRated');
+    if (r) r.addEventListener('click', () => setRatedGames(true));
+    if (n) n.addEventListener('click', () => setRatedGames(false));
+    renderRatedChooser();
+})();
+function lbRecord(result, eventId, oppElo) {
+    if (!lbGameRated) return; // Non-rated: no Elo, no prompt, no publish
     if (!eventId || eventId === lbRecordedKey) return;
     lbRecordedKey = eventId;
-    if (window.PopMashLeaderboard) PopMashLeaderboard.record(!!win, points || 0, eventId);
+    if (window.PopMashLeaderboard)
+        PopMashLeaderboard.record(result === 1, 0, eventId, { result, oppElo: oppElo || 0 });
 }
 function lbRecordOnline(result) {
     if (!online || !result || !online.sid) return;
-    lbRecord(result.winner === online.myColor, 150,
-        'luminachess:online:' + online.sid + ':' + (online.gameId || 1));
+    const score = !result.winner ? 0.5 : (result.winner === online.myColor ? 1 : 0);
+    lbRecord(score, 'luminachess:online:' + online.sid + ':' + (online.gameId || 1), 0);
 }
 function lbMaybeRecordAiGame(moverColor) {
     if (online || modeState !== 'game' || activeStudy || lessonContinuation) return;
@@ -1286,9 +1338,9 @@ function lbMaybeRecordAiGame(moverColor) {
         if (isInCheck(state.board, state.turn)) winner = moverColor;
     } else if (!isDrawPosition()) return;
     const elo = botTier(gameMode).elo; // vs AI your colour follows "You play" (flipped = you are Black)
-    const points = elo >= 1900 ? 250 : elo >= 1600 ? 200 : elo >= 1300 ? 150
-        : elo >= 1000 ? 100 : elo >= 700 ? 75 : 50;
-    lbRecord(winner === (flipped ? 'b' : 'w'), points, 'luminachess:ai:' + lbGameId);
+    const player = flipped ? 'b' : 'w';
+    const score = !winner ? 0.5 : (winner === player ? 1 : 0);
+    lbRecord(score, 'luminachess:ai:' + lbGameId, elo);
 }
 let currentPuzzle = null;
 let currentPattern = null;
@@ -2270,6 +2322,7 @@ function resetGame(fromLoadStudy = false) {
     }
     cancelAllPacedSteps();
     lbGameId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    lbGameRated = ratedGames; renderRatedChooser();
     if (fromLoadStudy !== true) clearLessonContinuation();
     handsOnChoice = null;
     autoPlayPaused = false;
@@ -6276,6 +6329,7 @@ function onlStartRematch() {
     online.hostColor = online.hostColor === 'w' ? 'b' : 'w';
     online.myColor = online.hostColor;
     online.gameId = (online.gameId || 1) + 1;
+    lbGameRated = ratedGames; renderRatedChooser();
     online.result = null; online.drawOfferBy = null; online.rematchOfferBy = null;
     online.seenActions.clear();
     onlRebuild([]);
@@ -6350,6 +6404,7 @@ function onlOnState(msg) {
     const lbWasInGame = !!(online.everConnected || online.stateReceived || prevMoves.length);
     online.lastSeq = msg.seq || online.lastSeq;
     online.stateReceived = true;
+    if (msg.gameId && msg.gameId !== online.gameId) { lbGameRated = ratedGames; renderRatedChooser(); }
     online.gameId = msg.gameId || online.gameId;
     online.hostColor = msg.hostColor || online.hostColor;
     online.myColor = online.hostColor === 'w' ? 'b' : 'w';
@@ -6477,6 +6532,7 @@ function onlNewOnline(fields) {
 function onlEnterRoom() {
     activeStudy = null; modeState = 'game'; savedGame = null;
     gameMode = 'online';
+    lbGameRated = ratedGames; renderRatedChooser();
     const sel = onlEl('gameModeSelect'); if (sel) sel.value = 'human';
     learningMode = !!(online && online.bookHint);
     updateToggleButtons();
@@ -7161,7 +7217,7 @@ function init() {
     document.getElementById('gameModeSelect').addEventListener('change', e => {
         if (online) { e.target.value = 'human'; narrate('Online game in progress — leave the room to change modes.'); return; }
         gameMode = e.target.value;
-        if (gameMode.startsWith('ai-')) persistBotDifficulty(gameMode); else updateBotTierButtons();
+        if (gameMode.startsWith('ai-')) { lbGameRated = ratedGames; persistBotDifficulty(gameMode); } else updateBotTierButtons();
         if (lessonContinuation && lessonContinuation.phase === 'playing') {
             if (gameMode === 'human') clearLessonContinuation();
             else lessonContinuation.difficulty = gameMode;
@@ -7179,6 +7235,7 @@ function init() {
         btn.addEventListener('click', () => {
             if (online) { narrate('Online game in progress — leave the room to play a bot.'); return; }
             gameMode = 'ai-' + btn.dataset.botElo;
+            lbGameRated = ratedGames;
             persistBotDifficulty(gameMode);
             const sel = document.getElementById('gameModeSelect');
             if (sel) sel.value = gameMode;
@@ -7679,47 +7736,59 @@ function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 var S=load();
 if(!S.deviceId){S.deviceId="d"+Math.random().toString(16).slice(2,14);S.wins=0;S.points=0;S.games=0;S.optIn=false;save(S)}
 if(!S.name){try{S.name=localStorage.getItem(NAMEKEY)||""}catch(e){}}
+/* Elo (Gregory, Dec 25 2026): player starts at 1000, K=32, standard
+   expected-score vs the bot tier Elo. Existing wins/games/username/opt-in
+   are kept; old points are kept as legacyPoints and "points" now carries
+   the Elo so older boards still rank sensibly. */
+if(!isFinite(S.elo)){if(S.points&&!S.legacyPoints)S.legacyPoints=S.points;S.elo=1000}
+S.elo=Math.max(100,Math.min(3500,Math.round(S.elo)));S.points=S.elo;save(S);
 var BAD=["fuck","shit","bitch","nigger","faggot","cunt","admin","popmash"];
 function cleanName(n){n=String(n||"").replace(/[<>&"']/g,"").replace(/\s+/g," ").trim().slice(0,16);
  var low=n.toLowerCase();for(var i=0;i<BAD.length;i++)if(low.indexOf(BAD[i])>=0)return"";return n}
 function validEntry(e){return e&&typeof e==="object"&&cleanName(e.name).length>=2&&
  isFinite(e.wins)&&e.wins>=0&&e.wins<=100000&&isFinite(e.points)&&e.points>=0&&e.points<=1000000&&
- e.points<=e.wins*1000+10000&&isFinite(e.updated)&&e.updated<Date.now()+864e5&&e.updated>Date.now()-180*864e5}
+ e.points<=e.wins*1000+10000&&(!("elo" in e)||(isFinite(e.elo)&&e.elo>=100&&e.elo<=3500))&&isFinite(e.updated)&&e.updated<Date.now()+864e5&&e.updated>Date.now()-180*864e5}
 function mqttLib(cb){if(window.mqtt)return cb();
  var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";
  s.onload=cb;s.onerror=function(){cb(new Error("load"))};document.head.appendChild(s)}
+function entryJson(name){return JSON.stringify({name:name,wins:S.wins|0,points:S.elo|0,
+ games:S.games|0,elo:S.elo|0,updated:Date.now()})}
 function publish(clear){if(!S.optIn&&!clear)return;var name=cleanName(S.name);if(!clear&&name.length<2)return;
  mqttLib(function(err){if(err)return;BROKERS.forEach(function(url){
   try{var c=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:0});
-   c.on("connect",function(){c.publish(TOPIC+S.deviceId,clear?"":JSON.stringify(
-    {name:name,wins:S.wins|0,points:S.points|0,games:S.games|0,updated:Date.now()}),
+   c.on("connect",function(){c.publish(TOPIC+S.deviceId,clear?"":entryJson(name),
     {retain:true,qos:1},function(){c.end(true)})});
    c.on("error",function(){try{c.end(true)}catch(e){}})}catch(e){}})})}
 var lastEvent="",lastAt=0;
-function record(win,points,eventId){var now=Date.now();
+function record(win,points,eventId,extra){var now=Date.now();
  var id=eventId||(GAME+":"+(win?"w":"l")+":"+Math.floor(now/10000));
  if(id===lastEvent||id===S.lastEvent)return; if(!eventId&&now-lastAt<8000)return;
  /* Mark the event consumed up front so re-render/resume/replay can never
     re-ask or double-count, whatever the player answers. */
- lastEvent=id;lastAt=now;S.lastEvent=id;save(S);
- if(win){askSaveScore(Math.max(1,Math.min(1000,points|0||100)));return}
+ lastEvent=id;lastAt=now;S.lastEvent=id;
+ extra=extra||{};var eloBefore=S.elo,eloDelta=0;
+ if(extra.oppElo>0){var exp=1/(1+Math.pow(10,(extra.oppElo-S.elo)/400));
+  eloDelta=Math.round(32*((isFinite(extra.result)?extra.result:(win?1:0))-exp));
+  S.elo=Math.max(100,Math.min(3500,S.elo+eloDelta));S.points=S.elo}
+ save(S);
+ if(win){askSaveScore(0,{eloBefore:eloBefore,eloAfter:S.elo,eloDelta:eloDelta,oppElo:extra.oppElo||0});return}
  S.games=(S.games|0)+1;save(S);publish(false);renderMine()}
 /* Win prompt (Gregory, Dec 25 2026): after a win ask whether to save the
    score to the leaderboard; Yes -> username (prefilled), save/opt-in and
    publish so it shows; No -> the win is not counted or published. Asked
    every win, including when already opted in. */
 var lbPending=[],lbPromptOpen=false;
-function askSaveScore(points){lbPending.push(points);if(!lbPromptOpen)showWinPrompt()}
+function askSaveScore(points,extra){lbPending.push({points:points,extra:extra||{}});if(!lbPromptOpen)showWinPrompt()}
 function showWinPrompt(){
  if(!lbPending.length){lbPromptOpen=false;return}
  if(!document.body){document.addEventListener("DOMContentLoaded",showWinPrompt);return}
- lbPromptOpen=true;var points=lbPending[0];
+ lbPromptOpen=true;var points=lbPending[0].points,extra=lbPending[0].extra||{};
  var ov=document.createElement("div");ov.id="pmlb-winprompt";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
  ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999998;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
  var btn="flex:1;padding:12px;border-radius:999px;border:0;font-weight:800;font-size:16px;cursor:pointer";
  ov.innerHTML='<div style="background:#171238;color:#fff;border:2px solid #ffd94d;border-radius:18px;padding:20px;width:100%;max-width:420px;box-sizing:border-box;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)">'+
  '<h3 style="margin:0 0 6px;font-size:22px">\u{1F3C6} You won!</h3>'+
- '<p id="pmlb-wp-msg" style="margin:0 0 14px;opacity:.92">Save your score ('+points+' pts) to the '+TITLE+' leaderboard?</p>'+
+ '<p id="pmlb-wp-msg" style="margin:0 0 14px;opacity:.92">Save your score to the '+TITLE+' leaderboard?<br>♟️ Your Elo: <b>'+(extra.eloAfter||S.elo)+'</b>'+(extra.oppElo>0?' ('+(extra.eloDelta>=0?'+':'')+extra.eloDelta+' vs the ~'+extra.oppElo+' bot)':' (friend games don\'t change Elo)')+'<br><span style="opacity:.8;font-size:13px">No thanks = not shown on the board; your Elo still updates.</span></p>'+
  '<div id="pmlb-wp-namewrap" style="display:none;text-align:left;margin-bottom:12px">'+
  '<label style="display:block;font-size:14px">Username (shown on the board — no email, no account)<br>'+
  '<input id="pmlb-wp-name" maxlength="16" placeholder="e.g. PopcornPro" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #888;font-size:16px;margin-top:4px"></label>'+
@@ -7744,12 +7813,12 @@ function showWinPrompt(){
   if(name.length<2){err.textContent="Pick a username with at least 2 characters.";err.style.display="block";nameIn.focus();return}
   yes.disabled=true;no.disabled=true;
   S.name=name;try{localStorage.setItem(NAMEKEY,name)}catch(e){}
-  S.optIn=true;S.games=(S.games|0)+1;S.wins=(S.wins|0)+1;S.points=(S.points|0)+points;
+  S.optIn=true;S.games=(S.games|0)+1;S.wins=(S.wins|0)+1;S.points=S.elo;
   save(S);publish(false);renderMine();
   var pn=document.getElementById("pmlb-name"),po=document.getElementById("pmlb-opt");
   if(pn)pn.value=name;if(po)po.checked=true;
   step=3;nameWrap.style.display="none";
-  msg.innerHTML="\u2705 Saved! You're on the leaderboard as <b>"+name.replace(/</g,"&lt;")+"</b> — "+(S.wins|0)+" wins \u00B7 "+(S.points|0)+" pts.";
+  msg.innerHTML="\u2705 Saved! You're on the leaderboard as <b>"+name.replace(/</g,"&lt;")+"</b> — \u265F\uFE0F "+(S.elo|0)+" Elo \u00B7 "+(S.wins|0)+" wins.";
   yes.disabled=false;no.disabled=false;yes.textContent="View leaderboard";no.textContent="Done";
   yes.onclick=function(){close();var panel=document.getElementById("pmlb-panel");
    if(panel){panel.style.display="block";try{panel.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}
@@ -7762,7 +7831,7 @@ function readBoard(cb){var found={},done=0;
   BROKERS.forEach(function(url){var finished=false;
    function fin(){if(finished)return;finished=true;if(++done===BROKERS.length){
      var arr=Object.keys(found).map(function(k){return found[k]});
-     arr.sort(function(a,b){return b.wins-a.wins||b.points-a.points});cb(arr.slice(0,20))}}
+     arr.sort(function(a,b){return ((b.elo||1000)-(a.elo||1000))||b.wins-a.wins});cb(arr.slice(0,20))}}
    try{var c=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:0});
     c.on("connect",function(){c.subscribe(TOPIC+"+",function(){setTimeout(function(){try{c.end(true)}catch(e){}fin()},2600)})});
     c.on("message",function(t,p){try{var e=JSON.parse(p.toString());var id=t.slice(TOPIC.length);
@@ -7774,7 +7843,7 @@ wrap.style.cssText="text-align:center;margin:14px auto;max-width:560px;padding:0
 wrap.innerHTML='<button id="pmlb-open" type="button" style="background:linear-gradient(180deg,#ffd94d,#f5a623);color:#241a00;border:0;border-radius:999px;padding:12px 22px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)">🏆 Community Leaderboard</button>'+
 '<div id="pmlb-panel" style="display:none;margin-top:12px;background:#171238;color:#fff;border:2px solid #ffd94d;border-radius:16px;padding:16px;text-align:left">'+
 '<h3 style="margin:0 0 4px">🏆 '+TITLE+' Leaderboard</h3>'+
-'<p style="margin:0 0 10px;opacity:.85;font-size:14px">Fun community board — scores are player-reported, username only, no email or account.</p>'+
+'<p style="margin:0 0 10px;opacity:.85;font-size:14px">Ranked by ♟️ Elo — you start at 1000 and rated bot games move it (K=32). Friend games don\'t change Elo. Username only, no email or account.</p>'+
 '<div id="pmlb-mine" style="margin-bottom:10px;font-weight:700"></div>'+
 '<label style="display:block;font-size:14px;margin-bottom:6px">Username (only shown if you opt in — no email, no account)<br>'+
 '<input id="pmlb-name" maxlength="16" placeholder="e.g. PopcornPro" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #888;font-size:16px;margin-top:4px"></label>'+
@@ -7793,12 +7862,12 @@ function mount(){document.body.appendChild(wrap);
    try{localStorage.setItem(NAMEKEY,S.name)}catch(e){}save(S);publish(false)};
  opt.onchange=function(){S.optIn=opt.checked;save(S);publish(!opt.checked);if(opt.checked)refresh()}}
 function renderMine(){var el=wrap.querySelector("#pmlb-mine");if(!el)return;
- el.textContent="You: "+(S.wins|0)+" wins · "+(S.points|0)+" pts · "+(S.games|0)+" games"+(S.optIn?" · on the board ✅":" · not on the board")}
+ el.textContent="You: ♟️ "+(S.elo|0)+" Elo · "+(S.wins|0)+" wins · "+(S.games|0)+" games"+(S.optIn?" · on the board ✅":" · not on the board")}
 function refresh(){var list=wrap.querySelector("#pmlb-list");list.textContent="Loading community board…";
  readBoard(function(rows){if(!rows.length){list.innerHTML="No community scores yet — be the first! Opt in above, win a game, then Refresh.";return}
   list.innerHTML=rows.map(function(r,i){var me=r.deviceId===S.deviceId;
    return '<div style="display:flex;justify-content:space-between;padding:7px 9px;border-radius:9px;'+(me?"background:#3a2d7a;font-weight:800":"")+'">'+
-   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(i===0?" 👑":" 🏆")+(me?" (you)":"")+"</span><span>"+r.wins+" wins · "+r.points+" pts</span></div>"}).join("")})}
+   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(i===0?" 👑":" 🏆")+(me?" (you)":"")+"</span><span>♟️ "+(r.elo||1000)+" Elo · "+r.wins+" wins</span></div>"}).join("")})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
 window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refresh};
 })();
