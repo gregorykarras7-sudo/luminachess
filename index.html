@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.0 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.1 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -378,24 +378,7 @@
             </div>
         </div>
 
-<!-- Move helpers: out of Settings, right above the board. All default OFF. -->
-        <div id="movesBar" class="flex flex-wrap items-center gap-2 bg-slate-900/75 border border-cyan-500/30 rounded-2xl px-4 py-2.5" aria-label="Move helpers">
-            <span class="text-xs font-extrabold text-cyan-200">💡 Moves</span>
-            <button id="toggleAllLegal" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition opacity-60" title="Dots on every square the side to move can reach">Legal-move lighting: OFF</button>
-            <button id="togglePieceColors" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition opacity-60" title="Colour-code the move dots by piece type">Piece colors: OFF</button>
-            <button id="togglePieceLines" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition opacity-60" title="Lines from a tapped or hovered piece to its moves">Arrows / lines: OFF</button>
-            <button id="toggleLastMove" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition opacity-60" title="Tint the squares the last move came from and went to">Highlight last move: OFF</button>
-            <span class="text-[11px] text-slate-400">All start OFF — tap one to turn it on.</span>
-        </div>
-
-<!-- First-run hint: where the board toggles live (once, dismissible) -->
-        <div id="settingsHint" class="hidden flex flex-wrap items-center gap-2 bg-amber-950/70 border border-amber-500/50 text-amber-100 rounded-2xl px-4 py-2.5 text-xs font-semibold" role="note">
-            <span>💡 Move helpers are in the <strong>💡 Moves</strong> bar above the board (all OFF to start). Board themes &amp; pieces live in <strong>⚙️ Settings</strong>.</span>
-            <button id="btnSettingsHintOpen" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold transition">Open Settings</button>
-            <button id="btnSettingsHintDismiss" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold transition" aria-label="Dismiss tip">✕ Got it</button>
-        </div>
-        <div id="settingsTipToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-50 px-4 py-2.5 rounded-full text-xs font-bold bg-slate-800 text-amber-200 shadow-2xl border border-amber-500/50">💡 Tip: move helpers live in the 💡 Moves bar above the board — all OFF until you tap one</div>
-
+        <!-- Order (Gregory Dec 24): 🌐 Play a Friend above both, 💡 Moves next, piece filters below Moves -->
 <!-- Online rooms -->
         <div id="onlineUpdateBanner" class="hidden cursor-pointer bg-amber-400 text-slate-950 rounded-2xl px-4 py-2.5 text-xs font-extrabold text-center shadow-lg" role="button" tabindex="0"></div>
         <section id="onlinePanel" class="bg-slate-900/85 border border-cyan-500/40 rounded-2xl px-4 py-3 shadow-lg" aria-label="Play a friend online">
@@ -458,11 +441,45 @@
             </div>
         </section>
 
+<!-- Move helpers: out of Settings, right above the board. All default OFF. -->
+        <div id="movesBar" class="flex flex-wrap items-center gap-2 bg-slate-900/75 border border-cyan-500/30 rounded-2xl px-4 py-2.5" aria-label="Move helpers">
+            <span class="text-xs font-extrabold text-cyan-200">💡 Moves</span>
+            <button id="toggleAllLegal" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition opacity-60" title="Dots on every square the side to move can reach">Legal-move lighting: OFF</button>
+            <button id="togglePieceColors" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition opacity-60" title="Colour-code the move dots by piece type">Piece colors: OFF</button>
+            <button id="togglePieceLines" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition opacity-60" title="Lines from a tapped or hovered piece to its moves">Arrows / lines: OFF</button>
+            <button id="toggleLastMove" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition opacity-60" title="Tint the squares the last move came from and went to">Highlight last move: OFF</button>
+            <span class="text-[11px] text-slate-400">All start OFF — tap one to turn it on.</span>
+        </div>
+
+
+        <!-- Piece filters: below the 💡 Moves bar (Play a Friend sits above both) -->
+        <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-900/70 border border-slate-700/50 rounded-2xl px-3 py-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Filter Piece:</span>
+            <button data-filter="" class="legend-pill active px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700">All</button>
+            <button data-filter="P" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#10b981"></span>Pawn</button>
+            <button data-filter="N" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#a855f7"></span>Knight</button>
+            <button data-filter="B" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#06b6d4"></span>Bishop</button>
+            <button data-filter="R" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f59e0b"></span>Rook</button>
+            <button data-filter="Q" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f43f5e"></span>Queen</button>
+            <button data-filter="K" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#eab308"></span>King</button>
+        </div>
+
+<!-- First-run hint: where the board toggles live (once, dismissible) -->
+        <div id="settingsHint" class="hidden flex flex-wrap items-center gap-2 bg-amber-950/70 border border-amber-500/50 text-amber-100 rounded-2xl px-4 py-2.5 text-xs font-semibold" role="note">
+            <span>💡 Move helpers are in the <strong>💡 Moves</strong> bar above the board (all OFF to start). Board themes &amp; pieces live in <strong>⚙️ Settings</strong>.</span>
+            <button id="btnSettingsHintOpen" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold transition">Open Settings</button>
+            <button id="btnSettingsHintDismiss" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold transition" aria-label="Dismiss tip">✕ Got it</button>
+        </div>
+        <div id="settingsTipToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-50 px-4 py-2.5 rounded-full text-xs font-bold bg-slate-800 text-amber-200 shadow-2xl border border-amber-500/50">💡 Tip: move helpers live in the 💡 Moves bar above the board — all OFF until you tap one</div>
+
+
+
+
                 <!-- Settings: categorized, collapsible, everything tucked but findable -->
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.9.0</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.9.1</span>
             </div>
 
             <details class="set-cat">
@@ -620,18 +637,6 @@
 
                 <div id="historyReviewBanner" class="hidden text-center bg-amber-950/70 border border-amber-500/40 text-amber-200 rounded-xl px-4 py-2 text-xs font-semibold">
                     <span id="historyReviewText">Reviewing earlier move</span>
-                </div>
-
-                <!-- Piece Color Legend / Filter -->
-                <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-900/70 border border-slate-700/50 rounded-2xl px-3 py-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Filter Piece:</span>
-                    <button data-filter="" class="legend-pill active px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700">All</button>
-                    <button data-filter="P" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#10b981"></span>Pawn</button>
-                    <button data-filter="N" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#a855f7"></span>Knight</button>
-                    <button data-filter="B" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#06b6d4"></span>Bishop</button>
-                    <button data-filter="R" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f59e0b"></span>Rook</button>
-                    <button data-filter="Q" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f43f5e"></span>Queen</button>
-                    <button data-filter="K" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#eab308"></span>King</button>
                 </div>
             </div>
 
@@ -5343,7 +5348,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.9.0';
+const APP_VERSION = 'v1.9.1';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7335,7 +7340,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.9.0 -->
+<!-- PopMash Support & Suggest popup v1.9.1 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7363,7 +7368,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.9.0', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.9.1', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
