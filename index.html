@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.2 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.3 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -482,7 +482,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.9.2</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.9.3</span>
             </div>
 
             <details class="set-cat">
@@ -579,7 +579,7 @@
             <details class="set-cat">
                 <summary class="text-amber-300">🎓 Lessons</summary>
                 <div class="set-body">
-                    <div class="set-row"><button id="toggleLearning" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Learning Mode: ON</button><span class="set-desc">Gold shows the lesson move.</span></div>
+                    <div class="set-row"><button id="toggleLearning" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">Learning Mode: OFF</button><span class="set-desc">Gold/yellow line shows the lesson move. Off to start; lessons turn it on.</span></div>
                     <div class="set-row"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="set-desc">Watch, or move pieces yourself.</span></div>
                     <div class="set-row"><button id="setStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button><span class="set-desc">Auto-play speed.</span></div>
                     <div class="set-row"><button id="setStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button><span class="set-desc">Opponent reply plays itself.</span></div>
@@ -1106,9 +1106,11 @@ let showPieceLines = false;
 let showCoordinates = true;
 let highlightLastMove = false;
 let _movesPrefsMigrated = false;
+let _yellowLinesMigrated = false;
 try {
     const _bp = JSON.parse(localStorage.getItem('luminachess_board_prefs') || '{}');
     if (typeof _bp.coordinates === 'boolean') showCoordinates = _bp.coordinates;
+    if (_bp.yellowLinesDefaultOffV1 !== true) _yellowLinesMigrated = true;
     if (_bp.movesDefaultOffV1 === true) {
         if (typeof _bp.allLegal === 'boolean') showAllLegal = _bp.allLegal;
         if (typeof _bp.pieceColors === 'boolean') usePieceColors = _bp.pieceColors;
@@ -1122,10 +1124,13 @@ function saveBoardPrefs() {
     try { localStorage.setItem('luminachess_board_prefs', JSON.stringify({
         allLegal: showAllLegal, pieceColors: usePieceColors, pieceLines: showPieceLines,
         coordinates: showCoordinates, lastMove: highlightLastMove,
-        movesDefaultOffV1: true })); } catch (_) {}
+        movesDefaultOffV1: true, yellowLinesDefaultOffV1: true })); } catch (_) {}
 }
-if (_movesPrefsMigrated) saveBoardPrefs();
-let learningMode = true;
+if (_movesPrefsMigrated || _yellowLinesMigrated) saveBoardPrefs();
+// Yellow/gold guidance lines default OFF (Gregory Dec 24): no gold arrow
+// or glowing squares on the open board / vs bot. Starting a lesson turns
+// Learning Mode on; the Settings toggle can turn it on any time.
+let learningMode = false;
 let narratorOn = true;
 let ttsOn = false;
 let gameMode = 'human';
@@ -2888,7 +2893,7 @@ function renderBoard() {
     }
 
     drawArrows(bookUCI);
-    if (showPieceLines) drawPieceLines(legalMoves);
+    drawPieceLines(legalMoves); // always: clears stale lines when Arrows/lines is OFF
 }
 
 function drawArrows(bookUCI) {
@@ -4899,6 +4904,7 @@ function resumeSavedGame() {
     activeStudy = OPENINGS.concat(MATES).find(s => s.id === data.activeStudyId) || null;
     studySide = (data.studySide === 'b' || data.studySide === 'w') ? data.studySide : (flipped ? 'b' : 'w');
     if (typeof data.learningMode === 'boolean') learningMode = data.learningMode;
+    if (_yellowLinesMigrated && !activeStudy) learningMode = false; // yellow lines default OFF, once
     if (typeof data.studyAutoReply === 'boolean') studyAutoReply = data.studyAutoReply;
     if (typeof data.lessonHandsOn === 'boolean') {
         lessonHandsOn = data.lessonHandsOn;
@@ -5351,7 +5357,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.9.2';
+const APP_VERSION = 'v1.9.3';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7343,7 +7349,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.9.2 -->
+<!-- PopMash Support & Suggest popup v1.9.3 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7371,7 +7377,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.9.2', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.9.3', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
