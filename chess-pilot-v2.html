@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.8.2 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Every legal move lit up • 55 opening lines • 16 mate patterns • 58 puzzles • Voice &amp; Narrator · <span class="text-slate-500">v1.8.3 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -447,7 +447,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.8.2</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.8.3</span>
             </div>
 
             <details class="set-cat">
@@ -5164,7 +5164,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.8.2';
+const APP_VERSION = 'v1.8.3';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7130,7 +7130,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.8.2 -->
+<!-- PopMash Support & Suggest popup v1.8.3 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7158,7 +7158,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.8.2', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.8.3', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -7349,5 +7349,59 @@ window.PMWelcome={open:open};
 })();
 </script>
 <!-- /PM-WELCOME-SLIDES -->
+
+<!-- PM-DONATE -->
+<style>
+#pmDonate{box-sizing:border-box;margin:16px auto 8px;padding:0;text-align:center;background:none;border:none;color:inherit;font-family:inherit;opacity:.72}
+#pmDonate *{box-sizing:border-box}
+#pmDonateBtn{appearance:none;border:1px solid rgba(128,128,128,.45);border-radius:999px;padding:5px 11px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#pmDonateOverlay{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,18,.72)}
+#pmDonateOverlay.pm-open{display:flex}
+#pmDonateCard{box-sizing:border-box;width:min(430px,100%);max-height:90dvh;overflow:auto;padding:24px 20px;text-align:center;background:#1d1d33;border:2px solid rgba(255,210,63,.7);border-radius:22px;color:#fff8ec;font-family:inherit;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+#pmDonateCard h2{margin:0 34px 12px;font-size:25px;line-height:1.2}
+#pmDonateCard p{margin:10px 0;line-height:1.5}
+#pmDonateCard .pm-donate-email{padding:13px 10px;border:1px dashed rgba(255,210,63,.7);border-radius:14px;background:rgba(255,210,63,.09);font-weight:900;color:#ffd23f;overflow-wrap:anywhere;user-select:all}
+#pmDonateClose{float:right;width:38px;height:38px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(255,255,255,.08);color:#fff8ec;font-size:18px;font-weight:900;cursor:pointer}
+#pmDonateCopy{width:100%;margin-top:14px;padding:14px;border:none;border-radius:14px;background:#ffd23f;color:#231a00;font:inherit;font-size:16px;font-weight:900;cursor:pointer}
+#pmDonateStatus{min-height:22px;font-size:14px;color:#b8f7c5}
+</style>
+<section id="pmDonate" aria-label="Donate to PopMash Games">
+ <button id="pmDonateBtn" type="button">❤️ Donate</button>
+</section>
+<div id="pmDonateOverlay" role="dialog" aria-modal="true" aria-labelledby="pmDonateTitle">
+ <div id="pmDonateCard">
+  <button id="pmDonateClose" type="button" aria-label="Close">✕</button>
+  <h2 id="pmDonateTitle">❤️ Donate</h2>
+  <p><strong>Thank you for your support!</strong> It helps keep these games free and supports local families in the developer&rsquo;s area.</p>
+  <p>Donations can be sent to:</p>
+  <p class="pm-donate-email">popmashgames@gmail.com</p>
+  <button id="pmDonateCopy" type="button">Copy email</button>
+  <p id="pmDonateStatus" aria-live="polite"></p>
+ </div>
+</div>
+<script>
+(function(){
+ var EMAIL='popmashgames@gmail.com';
+ var section=document.getElementById('pmDonate'),overlay=document.getElementById('pmDonateOverlay');
+ if(!section||!overlay)return;
+ function toBottom(){if(section.parentNode===document.body&&document.body.lastElementChild!==section)document.body.appendChild(section);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',toBottom);else toBottom();
+ setTimeout(toBottom,700);
+ function open(){overlay.classList.add('pm-open');var c=document.getElementById('pmDonateClose');if(c)c.focus();}
+ function close(){overlay.classList.remove('pm-open');var b=document.getElementById('pmDonateBtn');if(b)b.focus();}
+ document.getElementById('pmDonateBtn').addEventListener('click',open);
+ document.getElementById('pmDonateClose').addEventListener('click',close);
+ overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&overlay.classList.contains('pm-open'))close();});
+ document.getElementById('pmDonateCopy').addEventListener('click',function(){
+  var st=document.getElementById('pmDonateStatus');
+  function done(){st.textContent='Email copied ✓ Thank you!';}
+  function fallback(){var ta=document.createElement('textarea');ta.value=EMAIL;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){st.textContent='Copy this email: '+EMAIL;}ta.remove();}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(EMAIL).then(done,fallback);else fallback();
+ });
+ window.PMDonate={open:open};
+})();
+</script>
+<!-- /PM-DONATE -->
 </body>
 </html>
