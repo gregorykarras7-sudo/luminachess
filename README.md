@@ -1,5 +1,7 @@
 # luminachess
 
+**v1.9.4:** ♟️ **Simpler side controls** — one place to pick your colour: the **You play ⚪ White / ⚫ Black** buttons. The ⚪/⚫ "to move" pill at the top is now just a turn indicator (not a button), and the duplicate ⇅ Flip button is gone, so there's no confusion between whose turn it is and which side you play. The ⚪ White moves first header now sits below the piece filters.
+
 **v1.9.3:** 🟡 **Yellow lines default OFF, fixed** — Learning Mode (the gold/yellow guidance arrow and glowing squares) now starts OFF on the open board and vs the bot; starting a lesson turns it on, and the Settings toggle still works any time. Also fixed stale Arrows/lines staying on the board after turning that helper OFF (they were never cleared). Existing saved open games get Learning Mode switched OFF once.
 
 **v1.9.2:** ⚪ **White moves first** — a small header at the beginning of the page, above the controls, so it's clear who moves first before you pick a side or start.

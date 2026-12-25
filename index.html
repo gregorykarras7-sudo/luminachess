@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.3 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v1.9.4 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -331,14 +331,13 @@
                 <button id="btnInstallApp" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg transition" title="Install this app to your home screen">
                     📲 Install
                 </button>
-                <button type="button" id="statusBadge" title="Switch sides (White ⇄ Black)" aria-label="Switch sides (White to Black or Black to White)" style="background:#f8fafc;color:#0f172a;border-color:#cbd5e1" class="px-4 py-1.5 rounded-full text-sm font-bold bg-slate-100 border border-slate-300 text-slate-900 cursor-pointer hover:brightness-125 active:scale-95 transition focus:outline-none focus:ring-2 focus:ring-cyan-400">
-                    <span id="statusBadgeText">⚪ White to move</span> <span aria-hidden="true">⇄</span>
-                </button>
+                <!-- Turn indicator only (not a button): whose move it is.
+                     Your side is chosen with the "You play" buttons below. -->
+                <span id="statusBadge" role="status" aria-live="polite" title="Whose turn it is" style="background:#f8fafc;color:#0f172a;border-color:#cbd5e1" class="px-4 py-1.5 rounded-full text-sm font-bold bg-slate-100 border border-slate-300 text-slate-900">
+                    <span id="statusBadgeText">⚪ White to move</span>
+                </span>
             </div>
         </header>
-
-        <!-- Small header at the beginning: who moves first -->
-        <div id="whiteMovesFirstHeader" class="text-center text-xs font-extrabold tracking-wide text-slate-200 bg-slate-900/60 border border-slate-700/50 rounded-full px-4 py-1.5">⚪ White moves first</div>
 
         <!-- Install sheet (iOS steps / webview guidance) -->
         <div id="installSheet" class="hidden fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="installSheetTitle">
@@ -371,12 +370,11 @@
             </select>
             <div id="playerColorChooser" class="flex items-center gap-1.5" role="group" aria-label="Choose whether you play White or Black">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">You play</span>
-                <button type="button" id="btnPlayWhite" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition" style="background:#f8fafc;color:#0f172a;border-color:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.55)">⚪ White</button>
-                <button type="button" id="btnPlayBlack" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition" style="background:#020617;color:#ffffff;border-color:#475569;opacity:.65">⚫ Black</button>
+                <button type="button" id="btnPlayWhite" aria-pressed="true" title="Play as White — your pieces at the bottom" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition" style="background:#f8fafc;color:#0f172a;border-color:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.55)">⚪ White</button>
+                <button type="button" id="btnPlayBlack" aria-pressed="false" title="Play as Black — your pieces at the bottom" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition" style="background:#020617;color:#ffffff;border-color:#475569;opacity:.65">⚫ Black</button>
             </div>
             <div class="ml-auto flex items-center gap-2">
                 <button id="btnSettings" class="relative px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="Board themes, piece style and size, bot strength, sound and lessons" aria-label="Settings — board themes, pieces, bot strength, sound and lessons">⚙️ Settings<span id="settingsBadge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-px rounded-full text-[9px] font-extrabold bg-amber-400 text-slate-950 shadow">NEW</span></button>
-                <button id="btnFlip" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition" title="Switch sides (White ⇄ Black)">⇅ Flip</button>
                 <button id="btnReset" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-600 transition">↺ Reset</button>
             </div>
         </div>
@@ -467,6 +465,9 @@
             <button data-filter="K" class="legend-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#eab308"></span>King</button>
         </div>
 
+        <!-- Small header below the piece filters: who moves first -->
+        <div id="whiteMovesFirstHeader" class="text-center text-xs font-extrabold tracking-wide text-slate-200 bg-slate-900/60 border border-slate-700/50 rounded-full px-4 py-1.5">⚪ White moves first</div>
+
 <!-- First-run hint: where the board toggles live (once, dismissible) -->
         <div id="settingsHint" class="hidden flex flex-wrap items-center gap-2 bg-amber-950/70 border border-amber-500/50 text-amber-100 rounded-2xl px-4 py-2.5 text-xs font-semibold" role="note">
             <span>💡 Move helpers are in the <strong>💡 Moves</strong> bar above the board (all OFF to start). Board themes &amp; pieces live in <strong>⚙️ Settings</strong>.</span>
@@ -482,7 +483,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.9.3</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.9.4</span>
             </div>
 
             <details class="set-cat">
@@ -1138,7 +1139,7 @@ let activePieceFilter = '';
 let activeStudy = null;
 let autoPlayTimer = null;
 let studyAutoTimer = null;
-let studySide = 'w'; // side you play in a study; Flip switches it (White <-> Black)
+let studySide = 'w'; // side you play in a study; "You play" switches it (White <-> Black)
 let studyAutoReply = true; // opponent's book replies play themselves; OFF = move both colors manually
 let lastSpokenText = '';
 let currentUtterance = null;
@@ -1193,7 +1194,7 @@ function lbMaybeRecordAiGame(moverColor) {
     if (!getLegalMoves(state).length) {
         if (isInCheck(state.board, state.turn)) winner = moverColor;
     } else if (!isDrawPosition()) return;
-    const elo = botTier(gameMode).elo; // vs AI your colour follows the badge/Flip (flipped = you are Black)
+    const elo = botTier(gameMode).elo; // vs AI your colour follows "You play" (flipped = you are Black)
     const points = elo >= 1900 ? 250 : elo >= 1600 ? 200 : elo >= 1300 ? 150
         : elo >= 1000 ? 100 : elo >= 700 ? 75 : 50;
     lbRecord(winner === (flipped ? 'b' : 'w'), points, 'luminachess:ai:' + lbGameId);
@@ -2565,8 +2566,8 @@ function renderStatus() {
     }
     const badgeText = document.getElementById('statusBadgeText');
     if (badgeText) badgeText.textContent = label;
-    else badge.textContent = `${label} ⇄`;
-    badge.className = `px-4 py-1.5 rounded-full text-sm font-bold border cursor-pointer hover:brightness-125 active:scale-95 transition focus:outline-none focus:ring-2 focus:ring-cyan-400 ${stateClass}`;
+    else badge.textContent = label;
+    badge.className = `px-4 py-1.5 rounded-full text-sm font-bold border ${stateClass}`;
     // Invert with the turn, inline so it always applies: White to move =
     // white badge / black text; Black to move = black badge / white text.
     if ((online && online.result) || legal.length === 0 || isDrawPosition()) {
@@ -2961,7 +2962,7 @@ function maybeTriggerAI() {
     if (lessonContinuation && lessonContinuation.phase !== 'playing') return;
     const cont = (lessonContinuation && lessonContinuation.phase === 'playing')
         ? lessonContinuation : null;
-    const aiColor = cont ? cont.aiColor : (flipped ? 'w' : 'b'); // badge/Flip switches your colour: flipped = you are Black, bot is White
+    const aiColor = cont ? cont.aiColor : (flipped ? 'w' : 'b'); // "You play" switches your colour: flipped = you are Black, bot is White
     const difficulty = cont ? cont.difficulty : gameMode;
     if (!cont && activeStudy && learningMode && studySide === 'b') return; // you are Black in this study
     if (difficulty === 'human' || state.turn !== aiColor || viewIndex < moveHistoryUCI.length) return;
@@ -5306,10 +5307,9 @@ function choosePlayerColor(color) {
         renderPlayerColorChooser();
         return;
     }
-    // Reuse Flip: it switches your side vs the bot / in a lesson and
+    // Switch sides: vs the bot / in a lesson this changes your colour and
     // cancels any pending bot move so it can't steal your new colour.
-    const flipBtn = document.getElementById('btnFlip');
-    if (flipBtn) flipBtn.click();
+    if (typeof window.flipBoardSides === 'function') window.flipBoardSides();
     renderPlayerColorChooser();
 }
 function updateToggleButtons() {
@@ -5357,7 +5357,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.9.3';
+const APP_VERSION = 'v1.9.4';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6811,8 +6811,9 @@ function init() {
         maybeAutoStudyReply();
         if (lessonHandsOn) presentHandsOnPrompt();
     };
-    document.getElementById('btnFlip').addEventListener('click', flipBoard);
-    document.getElementById('statusBadge').addEventListener('click', flipBoard);
+    // One side switch only: the "You play ⚪ White / ⚫ Black" chooser.
+    // The turn badge above is display-only (whose move it is).
+    window.flipBoardSides = flipBoard;
     document.getElementById('btnStudyAutoToggle').addEventListener('click', () => {
         studyAutoReply = !studyAutoReply;
         if (!studyAutoReply) cancelStudyAutoReply(); // you move both colors
@@ -7349,7 +7350,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.9.3 -->
+<!-- PopMash Support & Suggest popup v1.9.4 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7377,7 +7378,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.9.3', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.9.4', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
