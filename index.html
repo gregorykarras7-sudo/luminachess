@@ -321,7 +321,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.8.7 · Dec 24</span></p>
+                    <p class="text-xs text-slate-400">Color-coded legal moves, Opening Book, Mate Patterns, Voice & Narrator · <span class="text-slate-500">v1.8.8 · Dec 24</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -331,7 +331,7 @@
                 <button id="btnInstallApp" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg transition" title="Install this app to your home screen">
                     📲 Install
                 </button>
-                <button type="button" id="statusBadge" title="Switch sides (White ⇄ Black)" aria-label="Switch sides (White to Black or Black to White)" class="px-4 py-1.5 rounded-full text-sm font-bold bg-slate-800 border border-slate-600 text-emerald-300 cursor-pointer hover:brightness-125 active:scale-95 transition focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                <button type="button" id="statusBadge" title="Switch sides (White ⇄ Black)" aria-label="Switch sides (White to Black or Black to White)" style="background:#f8fafc;color:#0f172a;border-color:#cbd5e1" class="px-4 py-1.5 rounded-full text-sm font-bold bg-slate-100 border border-slate-300 text-slate-900 cursor-pointer hover:brightness-125 active:scale-95 transition focus:outline-none focus:ring-2 focus:ring-cyan-400">
                     <span id="statusBadgeText">⚪ White to move</span> <span aria-hidden="true">⇄</span>
                 </button>
             </div>
@@ -447,7 +447,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v1.8.7</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v1.8.8</span>
             </div>
 
             <details class="set-cat">
@@ -1160,10 +1160,10 @@ function lbMaybeRecordAiGame(moverColor) {
     if (!getLegalMoves(state).length) {
         if (isInCheck(state.board, state.turn)) winner = moverColor;
     } else if (!isDrawPosition()) return;
-    const elo = botTier(gameMode).elo; // vs AI you play White, bot plays Black
+    const elo = botTier(gameMode).elo; // vs AI your colour follows the badge/Flip (flipped = you are Black)
     const points = elo >= 1900 ? 250 : elo >= 1600 ? 200 : elo >= 1300 ? 150
         : elo >= 1000 ? 100 : elo >= 700 ? 75 : 50;
-    lbRecord(winner === 'w', points, 'luminachess:ai:' + lbGameId);
+    lbRecord(winner === (flipped ? 'b' : 'w'), points, 'luminachess:ai:' + lbGameId);
 }
 let currentPuzzle = null;
 let currentPattern = null;
@@ -1522,7 +1522,7 @@ function currentHandsOnTarget() {
         ? state.turn === lessonContinuation.aiColor
         : activeStudy
         ? (state.turn !== studySide && (studyAutoReply || gameMode !== 'human'))
-        : (gameMode !== 'human' && state.turn === 'b');
+        : (gameMode !== 'human' && state.turn === (flipped ? 'w' : 'b'));
     if (opponentWillMove) return null;
     const guidance = getLearningGuidance();
     if (!guidance) return null;
@@ -1998,7 +1998,11 @@ function resetGame(fromLoadStudy = false) {
     renderAll();
     if (fromLoadStudy === true) return; // loadStudy narrates the origin intro
     clearResumeState();
-    narrate(activeStudy ? `Study ready: ${activeStudy.name}. Follow the glowing gold squares!` : 'Board reset. White to move.');
+    narrate(activeStudy ? `Study ready: ${activeStudy.name}. Follow the glowing gold squares!`
+        : (gameMode !== 'human' && flipped) ? 'Board reset. You are Black — the bot plays White first.'
+        : 'Board reset. White to move.');
+    maybeTriggerAI();
+    maybeAutoStudyReply();
     if (lessonHandsOn && activeStudy) presentHandsOnPrompt(true);
 }
 
@@ -2530,6 +2534,17 @@ function renderStatus() {
     if (badgeText) badgeText.textContent = label;
     else badge.textContent = `${label} ⇄`;
     badge.className = `px-4 py-1.5 rounded-full text-sm font-bold border cursor-pointer hover:brightness-125 active:scale-95 transition focus:outline-none focus:ring-2 focus:ring-cyan-400 ${stateClass}`;
+    // Invert with the turn, inline so it always applies: White to move =
+    // white badge / black text; Black to move = black badge / white text.
+    if ((online && online.result) || legal.length === 0 || isDrawPosition()) {
+        badge.style.background = ''; badge.style.color = ''; badge.style.borderColor = '';
+    } else if (viewState.turn === 'w') {
+        badge.style.background = '#f8fafc'; badge.style.color = '#0f172a';
+        badge.style.borderColor = inCheck ? '#f59e0b' : '#cbd5e1';
+    } else {
+        badge.style.background = '#020617'; badge.style.color = '#ffffff';
+        badge.style.borderColor = inCheck ? '#f59e0b' : '#94a3b8';
+    }
 }
 
 function renderHistoryNav() {
@@ -2913,7 +2928,7 @@ function maybeTriggerAI() {
     if (lessonContinuation && lessonContinuation.phase !== 'playing') return;
     const cont = (lessonContinuation && lessonContinuation.phase === 'playing')
         ? lessonContinuation : null;
-    const aiColor = cont ? cont.aiColor : 'b';
+    const aiColor = cont ? cont.aiColor : (flipped ? 'w' : 'b'); // badge/Flip switches your colour: flipped = you are Black, bot is White
     const difficulty = cont ? cont.difficulty : gameMode;
     if (!cont && activeStudy && learningMode && studySide === 'b') return; // you are Black in this study
     if (difficulty === 'human' || state.turn !== aiColor || viewIndex < moveHistoryUCI.length) return;
@@ -2973,7 +2988,13 @@ function handleVoiceCommand(text) {
     if (text.includes('undo') || text.includes('back')) return stepHistory(-1);
     if (text.includes('next') || text.includes('forward')) return stepHistory(1);
     if (text.includes('reset')) return resetGame();
-    if (text.includes('flip')) { flipped = !flipped; return renderAll(); }
+    if (text.includes('flip')) {
+        cancelAITimer(); cancelStudyAutoReply();
+        flipped = !flipped;
+        if (!online && activeStudy) studySide = flipped ? 'b' : 'w';
+        renderAll(); maybeTriggerAI(); maybeAutoStudyReply();
+        return;
+    }
     const squares = text.replace(/\s+to\s+/g, ' ').match(/[a-h][1-8]/g);
     if (squares && squares.length >= 2) {
         selectedSq = null;
@@ -5190,7 +5211,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v1.8.7';
+const APP_VERSION = 'v1.8.8';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6624,6 +6645,8 @@ function init() {
     updateBotTierButtons();
     const flipBoard = () => {
         cancelLessonIntro(); // flipping sides skips the intro
+        cancelAITimer(); // a pending bot move must not steal your new colour
+        cancelStudyAutoReply();
         flipped = !flipped;
         if (online) { renderAll(); return; } // view flip only; your color is fixed
         if (activeStudy) studySide = flipped ? 'b' : 'w'; // switch sides mid-lesson
@@ -6633,6 +6656,10 @@ function init() {
         }
         cancelHandsOnTimer();
         clearHandsOnPrompt();
+        if (!activeStudy && gameMode !== 'human')
+            narrate(flipped ? 'You are Black now. The bot plays White.' : 'You are White now. The bot plays Black.');
+        else if (!activeStudy)
+            narrate(`Board flipped — ${flipped ? 'Black' : 'White'} at the bottom. ${state.turn === 'w' ? 'White' : 'Black'} to move.`);
         renderAll();
         maybeTriggerAI();
         maybeAutoStudyReply();
@@ -7165,7 +7192,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.8.7 -->
+<!-- PopMash Support & Suggest popup v1.8.8 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7193,7 +7220,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v1.8.7', EMAIL='popmashgames@gmail.com';
+ var APP='LuminaChess', VER='v1.8.8', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}

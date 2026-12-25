@@ -1,5 +1,7 @@
 # luminachess
 
+**v1.8.8:** ⚪⚫ **Turn badge switches sides for real** — tapping ⚪ White to move (or ⇅ Flip) now makes you Black vs the bot: the bot plays White first, then the badge flips to ⚫ Black to move and inverts to a black badge with white text (White to move = white badge, black text). Reset as Black also lets the bot move first.
+
 
 **v1.8.7:** 🔊 **Narrator learns How to Play + Rules** — tapping Narrate on the welcome now speaks How to Play, Rules and Good to Know in full (not just the slide on screen); flipping slides no longer stops it, a stuck/silent utterance is skipped after ~8s so narration keeps going, and poor network voices fall back to the device default voice.
 
