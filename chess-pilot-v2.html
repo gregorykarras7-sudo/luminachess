@@ -26,6 +26,176 @@
     <meta name="theme-color" content="#0f172a" />
 
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Legacy browser compat (v2.4.2): Galaxy Tab A 8.4 / old Samsung Internet.
+         Critical layout utilities are duplicated here so the board still shows
+         even if the Tailwind Play CDN script cannot run on an old browser.
+         Values match Tailwind; when Tailwind loads it simply re-states them. -->
+    <style id="legacy-compat">
+        .hidden{display:none!important}
+        .block{display:block}.inline-block{display:inline-block}.inline-flex{display:inline-flex}
+        .flex{display:flex}.grid{display:grid}
+        .flex-wrap{flex-wrap:wrap}.flex-col{flex-direction:column}.flex-1{flex:1 1 0%}
+        .items-center{align-items:center}.items-start{align-items:flex-start}.items-stretch{align-items:stretch}
+        .justify-center{justify-content:center}.justify-between{justify-content:space-between}.justify-start{justify-content:flex-start}
+        .gap-1{gap:4px}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-5{gap:20px}
+        .grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}
+        .grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+        .grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+        @media (min-width:1024px){
+            .lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}
+            .lg\:col-span-8{grid-column:span 8/span 8}
+            .lg\:col-span-4{grid-column:span 4/span 4}
+        }
+        @media (min-width:640px){
+            .sm\:p-5{padding:20px}.sm\:text-2xl{font-size:24px;line-height:32px}
+            .sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+            .sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+            .sm\:flex-row{flex-direction:row}
+        }
+        .space-y-2>*+*{margin-top:8px}.space-y-3>*+*{margin-top:12px}.space-y-4>*+*{margin-top:16px}
+        .space-y-2\.5>*+*{margin-top:10px}.space-y-1\.5>*+*{margin-top:6px}.space-y-1>*+*{margin-top:4px}
+        .mx-auto{margin-left:auto;margin-right:auto}.mt-1{margin-top:4px}.mt-2{margin-top:8px}.mt-3{margin-top:12px}.mt-4{margin-top:16px}
+        .mb-1{margin-bottom:4px}.mb-2{margin-bottom:8px}.mb-3{margin-bottom:12px}.mb-4{margin-bottom:16px}
+        .p-2{padding:8px}.p-2\.5{padding:10px}.p-3{padding:12px}.p-4{padding:16px}.p-5{padding:20px}.p-6{padding:24px}
+        .px-1{padding-left:4px;padding-right:4px}.px-2{padding-left:8px;padding-right:8px}
+        .px-2\.5{padding-left:10px;padding-right:10px}.px-3{padding-left:12px;padding-right:12px}
+        .px-3\.5{padding-left:14px;padding-right:14px}.px-4{padding-left:16px;padding-right:16px}
+        .px-5{padding-left:20px;padding-right:20px}.px-6{padding-left:24px;padding-right:24px}
+        .py-1{padding-top:4px;padding-bottom:4px}.py-1\.5{padding-top:6px;padding-bottom:6px}
+        .py-2{padding-top:8px;padding-bottom:8px}.py-2\.5{padding-top:10px;padding-bottom:10px}
+        .py-3{padding-top:12px;padding-bottom:12px}.py-4{padding-top:16px;padding-bottom:16px}
+        .pt-2{padding-top:8px}.pb-10{padding-bottom:40px}
+        .w-full{width:100%}.w-8{width:32px}.w-11{width:44px}.h-8{height:32px}.h-11{height:44px}
+        .max-w-md{max-width:448px}.max-w-7xl{max-width:1280px}.max-w-\[1440px\]{max-width:1440px}
+        .min-h-\[24px\]{min-height:24px}.max-h-\[380px\]{max-height:380px}.max-h-\[560px\]{max-height:560px}
+        .overflow-y-auto{overflow-y:auto}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}
+        .relative{position:relative}.absolute{position:absolute}.fixed{position:fixed}
+        .inset-0{top:0;right:0;bottom:0;left:0}.top-4{top:16px}.right-4{right:16px}.z-50{z-index:50}
+        .text-xs{font-size:12px;line-height:16px}.text-sm{font-size:14px;line-height:20px}
+        .text-base{font-size:16px;line-height:24px}.text-lg{font-size:18px;line-height:28px}
+        .text-xl{font-size:20px;line-height:28px}.text-2xl{font-size:24px;line-height:32px}
+        .text-\[11px\]{font-size:11px}.text-\[10px\]{font-size:10px}
+        .font-medium{font-weight:500}.font-semibold{font-weight:600}.font-bold{font-weight:700}.font-extrabold{font-weight:800}
+        .text-center{text-align:center}.text-left{text-align:left}.uppercase{text-transform:uppercase}
+        .tracking-tight{letter-spacing:-.025em}.tracking-wider{letter-spacing:.05em}.leading-none{line-height:1}
+        .font-mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+        .text-white{color:#fff}.text-slate-100{color:#f1f5f9}.text-slate-200{color:#e2e8f0}
+        .text-slate-300{color:#cbd5e1}.text-slate-400{color:#94a3b8}.text-slate-500{color:#64748b}
+        .text-slate-950{color:#020617}.text-amber-200{color:#fde68a}.text-amber-300{color:#fcd34d}
+        .text-emerald-100{color:#d1fae5}.text-emerald-300{color:#6ee7b7}.text-cyan-300{color:#67e8f9}
+        .bg-slate-700{background-color:#334155}.bg-slate-800{background-color:#1e293b}
+        .bg-slate-900{background-color:#0f172a}.bg-slate-950{background-color:#020617}
+        .bg-slate-900\/80{background-color:rgba(15,23,42,.8)}.bg-slate-900\/85{background-color:rgba(15,23,42,.85)}
+        .bg-slate-950\/80{background-color:rgba(2,6,23,.8)}
+        .bg-emerald-600{background-color:#059669}.bg-emerald-950\/70{background-color:rgba(2,44,34,.7)}
+        .bg-amber-950\/60{background-color:rgba(69,26,3,.6)}.bg-amber-950\/70{background-color:rgba(69,26,3,.7)}
+        .bg-rose-700{background-color:#be123c}
+        .border{border-width:1px;border-style:solid}.border-2{border-width:2px;border-style:solid}
+        .border-slate-600{border-color:#475569}.border-slate-700{border-color:#334155}
+        .border-slate-700\/60{border-color:rgba(51,65,85,.6)}
+        .border-emerald-500\/50{border-color:rgba(16,185,129,.5)}
+        .border-amber-500\/40{border-color:rgba(245,158,11,.4)}
+        .border-amber-500\/50{border-color:rgba(245,158,11,.5)}
+        .rounded-lg{border-radius:8px}.rounded-xl{border-radius:12px}
+        .rounded-2xl{border-radius:16px}.rounded-3xl{border-radius:24px}.rounded-full{border-radius:9999px}
+        .shadow-lg{box-shadow:0 10px 15px rgba(0,0,0,.35)}.shadow-xl{box-shadow:0 20px 25px rgba(0,0,0,.4)}
+        .shadow-2xl{box-shadow:0 25px 50px rgba(0,0,0,.5)}
+        .opacity-60{opacity:.6}.opacity-0{opacity:0}.opacity-100{opacity:1}
+        .cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}
+        .pointer-events-none{pointer-events:none}.whitespace-nowrap{white-space:nowrap}
+        .transition{transition:all .15s ease}
+        /* Board must render even without aspect-ratio / inset / min() support */
+        .board-wrap{background:#8f6b47;min-height:200px}
+        #boardGrid{top:0;left:0;right:0;bottom:0}
+        .promo-overlay{top:0;right:0;bottom:0;left:0}
+        .promo-sheet{width:100%;max-width:440px}
+        .study-target-ring{top:10%;left:10%;right:10%;bottom:10%}
+        .all-legal-capture{top:8%;left:8%;right:8%;bottom:8%}
+        .selected-legal-capture{top:5%;left:5%;right:5%;bottom:5%}
+        #arrowOverlay{top:0;left:0;right:0;bottom:0}
+        .side-col{margin-left:auto;margin-right:auto}
+    </style>
+    <script>
+    /* Legacy polyfills (v2.4.2) — separate block, ES5 syntax only, so it
+       parses and runs on old Samsung Internet / Chromium < 80. */
+    (function () {
+        if (!Array.prototype.flat) {
+            Array.prototype.flat = function (depth) {
+                var d = depth === undefined ? 1 : Math.floor(depth), out = [];
+                (function walk(arr, level) {
+                    for (var i = 0; i < arr.length; i++) {
+                        if (level > 0 && Object.prototype.toString.call(arr[i]) === '[object Array]') walk(arr[i], level - 1);
+                        else out.push(arr[i]);
+                    }
+                })(this, d);
+                return out;
+            };
+        }
+        if (!Array.prototype.flatMap) {
+            Array.prototype.flatMap = function (fn, thisArg) {
+                return this.map(fn, thisArg).flat(1);
+            };
+        }
+        if (!String.prototype.padStart) {
+            String.prototype.padStart = function (len, pad) {
+                var s = String(this); pad = pad === undefined ? ' ' : String(pad);
+                while (s.length < len) s = pad + s;
+                return s.slice(-Math.max(len, s.length));
+            };
+        }
+        if (!Object.entries) {
+            Object.entries = function (o) {
+                return Object.keys(o).map(function (k) { return [k, o[k]]; });
+            };
+        }
+        if (!Object.values) {
+            Object.values = function (o) {
+                return Object.keys(o).map(function (k) { return o[k]; });
+            };
+        }
+        if (!Object.fromEntries) {
+            Object.fromEntries = function (entries) {
+                var o = {};
+                for (var i = 0; i < entries.length; i++) o[entries[i][0]] = entries[i][1];
+                return o;
+            };
+        }
+        if (window.Promise && !Promise.prototype.finally) {
+            Promise.prototype.finally = function (fn) {
+                var P = this.constructor;
+                return this.then(
+                    function (v) { return P.resolve(fn()).then(function () { return v; }); },
+                    function (e) { return P.resolve(fn()).then(function () { throw e; }); });
+            };
+        }
+        if (window.NodeList && !NodeList.prototype.forEach) {
+            NodeList.prototype.forEach = Array.prototype.forEach;
+        }
+        if (window.Element && !Element.prototype.closest) {
+            Element.prototype.closest = function (sel) {
+                var el = this;
+                while (el && el.nodeType === 1) {
+                    if ((el.matches || el.msMatchesSelector || el.webkitMatchesSelector).call(el, sel)) return el;
+                    el = el.parentElement;
+                }
+                return null;
+            };
+        }
+        if (window.Element && !Element.prototype.matches) {
+            Element.prototype.matches = Element.prototype.msMatchesSelector || Element.prototype.webkitMatchesSelector;
+        }
+        if (!String.prototype.includes) {
+            String.prototype.includes = function (search, start) {
+                return this.indexOf(search, start || 0) !== -1;
+            };
+        }
+        if (!Array.prototype.includes) {
+            Array.prototype.includes = function (value) { return this.indexOf(value) !== -1; };
+        }
+    })();
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -417,7 +587,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.1 · Dec 26</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.2 · Dec 26</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -636,7 +806,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.4.1</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.4.2</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1346,6 +1516,7 @@ try {
         showEngineBar = false;
     }
 } catch (_) { _movesPrefsMigrated = true; }
+var _ratedLockSaved = null; // declared early (var, hoisted): saveBoardPrefs() runs during prefs migration below, before the rated-lock section
 function saveBoardPrefs() {
     const _sv = (typeof _ratedLockSaved !== 'undefined' && _ratedLockSaved && typeof ratedFriendLockActive === 'function' && ratedFriendLockActive()) ? _ratedLockSaved : null;
     try { localStorage.setItem('luminachess_board_prefs', JSON.stringify({
@@ -1419,7 +1590,7 @@ let lbGameRated = ratedGames;
 // your helper choices come back when the rated game ends / you leave.
 function ratedFriendLockActive() { return !!(online && lbGameRated && !online.result); }
 let _ratedLockWasActive = false;
-let _ratedLockSaved = null;
+_ratedLockSaved = null; // (declared with var above saveBoardPrefs)
 function applyRatedFriendLock() {
     const locked = ratedFriendLockActive();
     if (locked && !_ratedLockWasActive) {
@@ -6530,7 +6701,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.4.1';
+const APP_VERSION = 'v2.4.2';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7707,6 +7878,7 @@ function onlSubmitNameSheet() {
 // Saved games live in localStorage, untouched by the reload.
 let onlUpdateAutoArmed = true; // only the first (on-load) check may auto-reload
 function onlCheckForUpdate() {
+    if (typeof fetch !== 'function') return; // very old browsers
     const now = Date.now();
     if (now - onlineUpdateCheckAt < 60000) return;
     onlineUpdateCheckAt = now;
@@ -7810,7 +7982,7 @@ function initOnline() {
     if (rematch) rematch.addEventListener('click', () => { if (online && online.result) onlGuestAction('rematch-offer'); });
     const resumeBtn = onlEl('btnOnlineResumeGame');
     if (resumeBtn) resumeBtn.addEventListener('click', () => {
-        const rec = onlLoadGames().find(g => g.sid === (onlEl('onlineResumeBanner') || {}).dataset?.sid) || onlLoadGames()[0];
+        const rec = onlLoadGames().find(g => g.sid === ((onlEl('onlineResumeBanner') || {}).dataset || {}).sid) || onlLoadGames()[0];
         if (rec) onlResume(rec);
     });
     const reconnectBtn = onlEl('btnOnlineReconnect');
@@ -8836,7 +9008,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.4.1 -->
+<!-- PopMash Support & Suggest popup v2.4.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8864,7 +9036,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.4.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.4.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -9060,7 +9232,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 .pm-sound-btn{appearance:none;display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:10px 14px;border-radius:999px;border:2px solid rgba(255,255,255,.85);background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);flex:0 0 auto}
 .pm-sound-btn[aria-pressed="false"]{background:#2a2a3d;color:#fff8ec;border-style:dashed}
 .pm-sound-btn:active{transform:scale(.97)}
-nav:has(>.pm-sound-btn){flex-wrap:wrap;gap:8px}
+nav.popmash-home-nav{flex-wrap:wrap;gap:8px}
 </style>
 <script>
 (function(){
