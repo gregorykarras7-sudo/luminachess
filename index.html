@@ -114,6 +114,8 @@
         .fav-star { font-size: 15px; line-height: 1; padding: 2px 4px; }
         .sq-last-move { box-shadow: inset 0 0 0 4px rgba(168, 85, 247, 0.85), inset 0 0 18px rgba(168, 85, 247, 0.35); } /* violet = previous move, never yellow */
         .sq-selected  { box-shadow: inset 0 0 0 4px #38bdf8, inset 0 0 22px rgba(56, 189, 248, 0.45); }
+        .sq-premove { box-shadow: inset 0 0 0 4px #f97316, inset 0 0 22px rgba(249,115,22,.55); }
+        .premove-badge { position:absolute; top:2px; right:2px; z-index:20; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#f97316; color:#fff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; pointer-events:none; }
         .sq-check     { background-color: rgba(239, 68, 68, 0.72) !important; box-shadow: inset 0 0 24px #7f1d1d; }
         .sq-study-origin { box-shadow: inset 0 0 0 4px #fbbf24, inset 0 0 24px rgba(251, 191, 36, 0.55); }
         .sq-study-dest   { box-shadow: inset 0 0 0 4px #f59e0b, inset 0 0 26px rgba(245, 158, 11, 0.65); }
@@ -405,7 +407,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.2.9 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.3.0 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -600,7 +602,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.2.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.3.0</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -672,6 +674,25 @@
 
 
 
+
+            <details class="set-cat">
+                <summary class="text-orange-300">⏩ Gameplay</summary>
+                <div class="set-body">
+                    <div class="set-row"><button id="btnPremoveToggle" aria-expanded="false" aria-controls="premoveDial" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">⏩ Premove: OFF ▸</button><span class="set-desc">Queue moves while opponent thinks. Tap to choose how many.</span></div>
+                    <div id="premoveDial" class="hidden">
+                        <div class="set-label">Premoves allowed</div>
+                        <div class="flex items-center gap-3">
+                            <button id="premoveMinus" aria-label="Fewer premoves" class="w-10 h-10 rounded-full bg-slate-700 hover:bg-slate-600 text-xl font-extrabold">−</button>
+                            <input id="premoveRange" type="range" min="0" max="5" step="1" value="3" aria-label="Number of premoves allowed" class="flex-1 accent-orange-500">
+                            <button id="premovePlus" aria-label="More premoves" class="w-10 h-10 rounded-full bg-slate-700 hover:bg-slate-600 text-xl font-extrabold">+</button>
+                            <span id="premoveCount" class="w-8 text-center text-lg font-extrabold text-orange-300">3</span>
+                        </div>
+                        <div class="flex justify-between text-[10px] text-slate-400 px-12"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+                        <p class="set-desc" style="margin-top:5px">0 turns premove off. Queued squares glow orange with their order number. Tap a queued square to clear the queue.</p>
+                        <button id="btnPremoveClear" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Clear queued premoves</button>
+                    </div>
+                </div>
+            </details>
 
             <details class="set-cat">
                 <summary class="text-sky-300">🔊 Sound &amp; Voice</summary>
@@ -1244,6 +1265,13 @@ let viewIndex = 0;
 
 let selectedSq = null;
 let hoveredSq = null;
+// Premove (Gregory Dec 25): queue up to N moves while opponent thinks.
+let premoveOn = false, premoveMax = 3, premoveQueue = [], premoveSelectedSq = null, premoveDialOpen = false;
+try { const _pm = JSON.parse(localStorage.getItem('luminachess_premove') || '{}');
+  if (typeof _pm.on === 'boolean') premoveOn = _pm.on;
+  if (Number.isFinite(_pm.max)) premoveMax = Math.max(0, Math.min(5, _pm.max|0));
+  if (premoveMax === 0) premoveOn = false;
+} catch (_) {}
 let flipped = false;
 // Move helpers default OFF (Gregory, Dec 24), except Highlight last move ON (Dec 25). A one-time migration
 // resets them to OFF for existing players too; after that, whatever the
@@ -2247,6 +2275,7 @@ function executeMove(m, legalMoves) {
     if (onlineApplying && typeof onlAfterMove === 'function') onlAfterMove(uci, san);
     if (!lessonTransition) {
         maybeTriggerAI();
+        tryExecutePremove();
         maybeAutoStudyReply();
         // Hands-On: after the opponent replies (or with Auto-Reply OFF, right
         // away) explain the next lesson move and wait for the user to play it.
@@ -2254,7 +2283,126 @@ function executeMove(m, legalMoves) {
     }
 }
 
+
+// ==================== PREMOVE ====================
+function premoveHumanColor() {
+    if (online) return online.myColor;
+    if (gameMode && gameMode.startsWith('ai-')) return flipped ? 'b' : 'w';
+    return null;
+}
+function premoveActive() {
+    return premoveOn && premoveMax > 0 && modeState === 'game' && !lessonHandsOn &&
+        viewIndex === moveHistoryUCI.length && !!premoveHumanColor() &&
+        !(online && online.result);
+}
+function premoveOpponentTurn() {
+    const hc = premoveHumanColor();
+    return premoveActive() && state.turn !== hc;
+}
+function savePremovePrefs() {
+    try { localStorage.setItem('luminachess_premove', JSON.stringify({ on: premoveOn, max: premoveMax })); } catch (_) {}
+}
+function clearPremoves(silent) {
+    const had = premoveQueue.length || premoveSelectedSq;
+    premoveQueue = []; premoveSelectedSq = null;
+    if (had && !silent) renderBoard();
+}
+function premoveVirtualState() {
+    const hc = premoveHumanColor();
+    let vs = cloneState(state);
+    for (const uci of premoveQueue) {
+        vs.turn = hc;
+        const m = getLegalMoves(vs).find(mv => moveUCI(mv) === uci) ||
+                  getPseudoMoves(vs).find(mv => moveUCI(mv) === uci);
+        if (!m) break;
+        vs = applyMoveRaw(vs, m);
+    }
+    vs.turn = hc;
+    return vs;
+}
+function premoveSquares() {
+    const map = {};
+    premoveQueue.forEach((uci, i) => {
+        map[uci.slice(0,2)] = i + 1; map[uci.slice(2,4)] = i + 1;
+    });
+    return map;
+}
+function queuePremove(uci) {
+    if (premoveQueue.length >= premoveMax) {
+        narrate(`Premove queue full (${premoveMax}). Tap a queued square to clear it.`);
+        return;
+    }
+    premoveQueue.push(uci); premoveSelectedSq = null;
+    narrate(`Premove ${premoveQueue.length} queued: ${uci.slice(0,2)} to ${uci.slice(2,4)}.`);
+    renderBoard();
+}
+function handlePremoveClick(sqName) {
+    if (premoveQueue.some(u => u.slice(0,2) === sqName || u.slice(2,4) === sqName) && !premoveSelectedSq) {
+        clearPremoves(); narrate('Premoves cleared.'); return true;
+    }
+    const hc = premoveHumanColor();
+    const vs = premoveVirtualState();
+    const { r, c } = sqToCoords(sqName);
+    const vPiece = vs.board[r][c];
+    if (premoveSelectedSq) {
+        const legal = getLegalMoves(vs);
+        const matches = legal.filter(m => coordsToSq(m.fr,m.fc) === premoveSelectedSq && coordsToSq(m.tr,m.tc) === sqName);
+        if (matches.length) {
+            if (matches[0].promo && matches.length > 1) {
+                const fromSq = premoveSelectedSq;
+                showPromotionPicker(matches, chosen => { premoveSelectedSq = fromSq; queuePremove(moveUCI(chosen)); });
+            } else queuePremove(moveUCI(matches[0]));
+            return true;
+        }
+    }
+    if (vPiece && vPiece[0] === hc)
+        premoveSelectedSq = (premoveSelectedSq === sqName) ? null : sqName;
+    else premoveSelectedSq = null;
+    renderBoard();
+    return true;
+}
+function tryExecutePremove() {
+    if (!premoveQueue.length || !premoveActive()) return;
+    const hc = premoveHumanColor();
+    if (state.turn !== hc) return;
+    const uci = premoveQueue[0];
+    const legal = getLegalMoves(state);
+    const m = legal.find(mv => moveUCI(mv) === uci);
+    if (!m) {
+        clearPremoves(true);
+        narrate('Premove no longer legal — queue cleared.');
+        renderBoard(); return;
+    }
+    premoveQueue.shift(); premoveSelectedSq = null;
+    setTimeout(() => {
+        if (state.turn !== hc || viewIndex !== moveHistoryUCI.length) { clearPremoves(); return; }
+        const cur = getLegalMoves(state).find(mv => moveUCI(mv) === uci);
+        if (!cur) { clearPremoves(); narrate('Premove no longer legal — queue cleared.'); return; }
+        if (online) onlSubmitMove(uci); else executeMove(cur, getLegalMoves(state));
+    }, 180);
+}
+function renderPremoveSettings() {
+    const btn = document.getElementById('btnPremoveToggle');
+    if (!btn) return;
+    btn.textContent = `⏩ Premove: ${premoveOn && premoveMax > 0 ? 'ON (' + premoveMax + ')' : 'OFF'} ${premoveDialOpen ? '▾' : '▸'}`;
+    btn.setAttribute('aria-expanded', premoveDialOpen ? 'true' : 'false');
+    const dial = document.getElementById('premoveDial');
+    if (dial) dial.classList.toggle('hidden', !premoveDialOpen);
+    const range = document.getElementById('premoveRange');
+    if (range) range.value = premoveMax;
+    const count = document.getElementById('premoveCount');
+    if (count) count.textContent = premoveMax;
+}
+function setPremoveMax(n) {
+    premoveMax = Math.max(0, Math.min(5, n|0));
+    premoveOn = premoveMax > 0;
+    if (!premoveOn) clearPremoves(true);
+    else if (premoveQueue.length > premoveMax) premoveQueue = premoveQueue.slice(0, premoveMax);
+    savePremovePrefs(); renderPremoveSettings(); renderBoard();
+}
+
 function handleSquareClick(sqName, legalMoves) {
+    if (premoveOpponentTurn()) { handlePremoveClick(sqName); return; }
     if (online && modeState === 'game') { onlHandleClick(sqName, legalMoves); return; }
     if (modeState === 'quiz') {
         narrate('Name that mate — pick the pattern from the choices in the Puzzles tab.');
@@ -2352,6 +2500,7 @@ function handleSquareClick(sqName, legalMoves) {
 }
 
 function jumpToMove(idx) {
+    clearPremoves(true);
     cancelAllPacedSteps();
     if (lessonContinuation && idx < (lessonContinuation.lessonLength || 0))
         clearLessonContinuation();
@@ -2391,6 +2540,7 @@ function resetGame(fromLoadStudy = false) {
     if (fromLoadStudy !== true) clearLessonContinuation();
     handsOnChoice = null;
     autoPlayPaused = false;
+    clearPremoves(true);
     clearHandsOnPrompt();
     if (modeState !== 'game') exitStudyMode();
     state = initialState();
@@ -3360,6 +3510,7 @@ function renderBoard() {
         legalByDest[dest].push({ move: m, pType });
     });
 
+    const premoveMap = premoveSquares();
     const selectedLegal = selectedSq ? legalMoves.filter(m => coordsToSq(m.fr, m.fc) === selectedSq) : [];
     const selectedDestSet = new Set(selectedLegal.map(m => coordsToSq(m.tr, m.tc)));
 
@@ -3376,7 +3527,13 @@ function renderBoard() {
             sqDiv.dataset.sq = sqName;
 
             if (highlightLastMove && state.lastMove && (state.lastMove.from === sqName || state.lastMove.to === sqName)) sqDiv.classList.add('sq-last-move');
-            if (selectedSq === sqName) sqDiv.classList.add('sq-selected');
+            if (selectedSq === sqName || premoveSelectedSq === sqName) sqDiv.classList.add('sq-selected');
+            if (premoveMap[sqName]) {
+                sqDiv.classList.add('sq-premove');
+                const badge = document.createElement('span');
+                badge.className = 'premove-badge'; badge.textContent = premoveMap[sqName];
+                sqDiv.appendChild(badge);
+            }
             if (kingPos && kingPos.r === r && kingPos.c === c) sqDiv.classList.add('sq-check');
             if (patternHL) {
                 if (patternHL.escapes.has(sqName)) sqDiv.classList.add('sq-escape-square');
@@ -5952,7 +6109,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.2.9';
+const APP_VERSION = 'v2.3.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7585,6 +7742,16 @@ function init() {
     document.getElementById('setStudyAutoToggle').addEventListener('click', () =>
         document.getElementById('btnStudyAutoToggle').click());
     document.getElementById('btnDailyNotifySettings').addEventListener('click', toggleDailyNotify);
+    document.getElementById('btnPremoveToggle').addEventListener('click', () => {
+        premoveDialOpen = !premoveDialOpen;
+        if (premoveDialOpen && !premoveOn) setPremoveMax(premoveMax > 0 ? premoveMax : 3);
+        renderPremoveSettings();
+    });
+    document.getElementById('premoveRange').addEventListener('input', e => setPremoveMax(+e.target.value));
+    document.getElementById('premoveMinus').addEventListener('click', () => setPremoveMax(premoveMax - 1));
+    document.getElementById('premovePlus').addEventListener('click', () => setPremoveMax(premoveMax + 1));
+    document.getElementById('btnPremoveClear').addEventListener('click', () => { clearPremoves(); narrate('Premoves cleared.'); });
+    renderPremoveSettings();
     const setVoiceSelect = document.getElementById('setNarratorVoiceSelect');
     if (setVoiceSelect) {
         setVoiceSelect.value = narratorVoicePref;
@@ -8049,7 +8216,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.2.9 -->
+<!-- PopMash Support & Suggest popup v2.3.0 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8077,7 +8244,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.2.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.3.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
