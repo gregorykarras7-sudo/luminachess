@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#0f172a" />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Legacy browser compat (v2.4.7): Galaxy Tab A 8.4 / old Samsung Internet.
+    <!-- Legacy browser compat (v2.4.8): Galaxy Tab A 8.4 / old Samsung Internet.
          Critical layout utilities are duplicated here so the board still shows
          even if the Tailwind Play CDN script cannot run on an old browser.
          Values match Tailwind; when Tailwind loads it simply re-states them. -->
@@ -117,7 +117,7 @@
         .side-col{margin-left:auto;margin-right:auto}
     </style>
     <script>
-    /* Legacy polyfills (v2.4.7) — separate block, ES5 syntax only, so it
+    /* Legacy polyfills (v2.4.8) — separate block, ES5 syntax only, so it
        parses and runs on old Samsung Internet / Chromium < 80. */
     (function () {
         if (!Array.prototype.flat) {
@@ -595,7 +595,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.4.7 · Dec 26</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.4.8 · Dec 26</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -814,7 +814,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.4.7</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.4.8</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1822,13 +1822,15 @@ const NATURAL_FEMALE_VOICES = [
     ['joanna', 82], ['salli', 80], ['veena', 78], ['priya', 78]
 ];
 const NATURAL_MALE_VOICES = [
-    ['google uk english male', 120], ['microsoft guy', 118], ['microsoft christopher', 116],
-    ['microsoft eric', 114], ['daniel', 108], ['alex', 106], ['arthur', 102],
-    ['ryan', 100], ['george', 98], ['brian', 96], ['thomas', 94],
-    ['oliver', 92], ['harry', 90], ['jack', 88], ['mark', 84],
-    ['david', 40] // widely installed but robotic — last resort only
+    // British male first (Gregory Dec 26): smooth natural UK voices top.
+    ['google uk english male', 170], ['microsoft ryan', 160], ['daniel', 150],
+    ['arthur', 140], ['george', 135], ['ryan', 130], ['oliver', 125],
+    ['harry', 120], ['brian', 115], ['jack', 110], ['thomas', 105],
+    ['microsoft guy', 100], ['microsoft christopher', 98],
+    ['microsoft eric', 96], ['alex', 92], ['mark', 80],
+    ['david', 10] // widely installed but robotic — last resort only
 ];
-const ROBOTIC_VOICE_MARKERS = ['espeak', 'festival', 'pico', 'compact', 'mbrola', 'flite'];
+const ROBOTIC_VOICE_MARKERS = ['espeak', 'festival', 'pico', 'compact', 'mbrola', 'flite', 'sapi'];
 function isRoboticVoice(v) {
     const name = String(v && v.name || '').toLowerCase();
     return ROBOTIC_VOICE_MARKERS.some(m => name.includes(m));
@@ -1850,20 +1852,22 @@ function scoreNarratorVoice(v, gender) {
     const knownGender = voiceGender(v);
     if (knownGender && knownGender !== gender) return -1000; // never cross genders
     let score = 0;
-    if (lang === 'en-us' || lang === 'en-ca' || lang === 'en-gb') score += 40;
+    if (lang === 'en-gb') score += 75; // British first
+    else if (lang === 'en-us' || lang === 'en-ca') score += 25;
     else if (lang.startsWith('en')) score += 30;
     else if (name.includes('english')) score += 20;
     const naturalList = gender === 'female' ? NATURAL_FEMALE_VOICES : NATURAL_MALE_VOICES;
     const natural = naturalList.find(([n]) => name.includes(n));
     if (natural) score += natural[1];
     if (knownGender === gender) score += 50;
-    if (name.includes('natural') || name.includes('neural')) score += 70;
-    if (name.includes('wavenet') || name.includes('studio') || name.includes('online')) score += 50;
-    if (name.includes('google')) score += 35;
+    if (name.includes('natural') || name.includes('neural')) score += 95;
+    if (name.includes('wavenet') || name.includes('studio') || name.includes('online')) score += 65;
+    if (name.includes('google')) score += 50;
     else if (name.includes('microsoft')) score += 15;
     if (v && v.localService) score += 5;
     if (v && v.default) score += 3;
-    if (isRoboticVoice(v)) score -= 160;
+    if (name.includes('desktop')) score -= 85; // old SAPI desktop voices sound robotic
+    if (isRoboticVoice(v)) score -= 280;
     return score;
 }
 function refreshNarratorVoices() {
@@ -1878,7 +1882,9 @@ function pickNarratorVoice() {
     if (!narratorVoices.length) refreshNarratorVoices();
     let best = null, bestScore = -Infinity;
     for (const v of narratorVoices) {
-        const score = Math.max(scoreNarratorVoice(v, 'female'), scoreNarratorVoice(v, 'male'));
+        // British male first: male voices get a head start, so a natural
+        // UK male beats an equally natural female/other-English voice.
+        const score = Math.max(scoreNarratorVoice(v, 'female'), scoreNarratorVoice(v, 'male') + 70);
         if (score > bestScore) { bestScore = score; best = v; }
     }
     return bestScore > -1000 ? best : null;
@@ -1945,12 +1951,18 @@ function splitNarrationSentences(text) {
 // arrows become "to", squares get a space ("e 4"), symbols become words.
 // Display text is unchanged; only what the voice says is adjusted.
 function spokenNarrationText(text) {
+    const PIECE_WORDS = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
     return String(text || '')
+        .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
+        .replace(/brilliant\s*!!/gi, 'brilliant!')
+        .replace(/!!/g, ', brilliant!')
+        .replace(/[·•]/g, ', ')
+        .replace(/—/g, ', ')
         .replace(/O-O-O/g, 'castle queenside')
         .replace(/O-O/g, 'castle kingside')
         .replace(/\s*→\s*/g, ' to ')
         .replace(/\s*×\s*/g, ' captures ')
-        .replace(/\b([KQRBN])x?([a-h])([1-8])\b/g, '$1 $2 $3')
+        .replace(/\b([KQRBN])x?([a-h])([1-8])\b/g, (m, p, f, r) => PIECE_WORDS[p] + ' ' + f + ' ' + r)
         .replace(/\b([a-h])([1-8])\b/g, '$1 $2')
         .replace(/\+/g, ' check')
         .replace(/#/g, ' checkmate')
@@ -1969,10 +1981,10 @@ function narrate(text, forceSpeak = false) {
         const bars = document.getElementById('speakBars');
         sentences.forEach((sentence, i) => {
             const utt = new SpeechSynthesisUtterance(sentence);
-            if (voice) { utt.voice = voice; utt.lang = voice.lang || 'en-US'; }
-            else if (narratorVoicePref !== 'default') utt.lang = 'en-US';
-            utt.rate = learningMode ? 0.82 : 0.90; // clearer + slower; slowest with Guide Lines on
-            utt.pitch = 0.98; // a touch lower reads calmer and clearer
+            if (voice) { utt.voice = voice; utt.lang = voice.lang || 'en-GB'; }
+            else if (narratorVoicePref !== 'default') utt.lang = 'en-GB';
+            utt.rate = learningMode ? 0.90 : 0.96; // smooth natural pace, a touch slower with Guide Lines on
+            utt.pitch = 1.0; // natural pitch — lowered pitch sounds robotic
             utt.volume = 1;
             const isLast = i === sentences.length - 1;
             utt.onstart = () => bars && bars.classList.remove('hidden');
@@ -6874,7 +6886,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.4.7';
+const APP_VERSION = 'v2.4.8';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9190,7 +9202,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.4.7 -->
+<!-- PopMash Support & Suggest popup v2.4.8 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9218,7 +9230,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.4.7', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.4.8', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
