@@ -402,7 +402,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.2.7 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.2.8 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -500,7 +500,7 @@
              🤖 Bot Mode collapses/expands the tier picker; ⚙️ Settings collapses too.
              The old select stays hidden only as the game-mode state holder. -->
         <div class="flex flex-wrap items-center gap-2 bg-slate-900/75 border border-slate-700/60 rounded-2xl px-4 py-2.5">
-            <button type="button" id="btnBotMode" aria-expanded="false" aria-controls="botModePanel" title="Play yourself, or pick a bot to play against" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-700 hover:bg-rose-600 text-white transition">🤖 Bot Mode: Play Yourself <span aria-hidden="true">▸</span></button>
+            <button type="button" id="btnBotMode" aria-expanded="false" aria-controls="botModePanel" title="Play yourself, or pick a bot to play against" class="px-5 py-3 rounded-2xl text-base font-extrabold bg-rose-700 hover:bg-rose-600 text-white transition shadow-lg flex-1 min-w-[220px]">🤖 Bot Mode: Play Yourself <span aria-hidden="true">▸</span></button>
             <select id="gameModeSelect" class="hidden" aria-hidden="true" tabindex="-1" title="Who you play against">
                 <option value="human">Mode: Play Yourself (both sides)</option>
                 <option value="ai-400">Mode: vs Bot · First Steps (~400 Elo)</option>
@@ -524,6 +524,8 @@
                 <button id="btnSettings" aria-expanded="false" aria-controls="settingsPanel" class="relative px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="Board themes, piece style and size, sound and lessons" aria-label="Settings — board themes, pieces, sound and lessons">⚙️ Settings <span aria-hidden="true" id="settingsChevron">▸</span><span id="settingsBadge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-px rounded-full text-[9px] font-extrabold bg-amber-400 text-slate-950 shadow">NEW</span></button>
             </div>
         </div>
+
+        <div id="modeStatusBar" role="status" aria-live="polite" class="text-center text-sm font-extrabold tracking-wide text-rose-100 bg-rose-950/80 border border-rose-500/60 rounded-full px-4 py-2">🤖 Mode: Play Yourself · You play ⚪ White</div>
 
         <!-- 🤖 Bot Mode panel: collapsed until tapped (was Bot strength in Settings) -->
         <div id="botModePanel" class="hidden bg-slate-900/85 border border-rose-500/40 rounded-2xl p-4 space-y-3">
@@ -595,7 +597,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.2.7</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.2.8</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -2636,6 +2638,16 @@ function updateBotTierButtons() {
         if (modeBtn.innerHTML !== html) modeBtn.innerHTML = html; // guard: no observer loops
         const exp = open ? 'true' : 'false';
         if (modeBtn.getAttribute('aria-expanded') !== exp) modeBtn.setAttribute('aria-expanded', exp);
+    }
+    const bar = document.getElementById('modeStatusBar');
+    if (bar) {
+        const you = flipped ? '⚫ Black' : '⚪ White';
+        const ratedTxt = (typeof ratedGames !== 'undefined' && ratedGames) ? 'Rated' : 'Non-rated';
+        const txt = gameMode === 'online'
+            ? `🌐 Mode: Play a Friend${online && online.oppName ? ' vs ' + online.oppName : ''} · You play ${you}`
+            : vsBot ? `🤖 Mode: Bot — ${botTierLabel(gameMode)} · You play ${you} · ${ratedTxt}`
+            : `🤖 Mode: Play Yourself · You play ${you}`;
+        if (bar.textContent !== txt) bar.textContent = txt;
     }
 }
 function setBotModeExpanded(open) {
@@ -5902,7 +5914,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.2.7';
+const APP_VERSION = 'v2.2.8';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7990,7 +8002,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.2.7 -->
+<!-- PopMash Support & Suggest popup v2.2.8 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8018,7 +8030,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.2.7', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.2.8', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
