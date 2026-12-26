@@ -402,7 +402,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.2.2 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.2.3 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -560,7 +560,7 @@
             <button id="toggleAllLegal" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition opacity-60" title="Dots on every square the side to move can reach">Legal-move lighting: OFF</button>
             <button id="togglePieceColors" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition opacity-60" title="Colour-code the move dots by piece type">Piece colors: OFF</button>
             <button id="togglePieceLines" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition opacity-60" title="Lines from a tapped or hovered piece to its moves">Arrows / lines: OFF</button>
-            <button id="toggleLastMove" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition opacity-60" title="Violet border on the squares the previous move came from and went to">Highlight last move: OFF</button>
+            <button id="toggleLastMove" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition" title="Violet border on the squares the previous move came from and went to">Highlight last move: ON</button>
             <button id="toggleEngineBar" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-600 hover:bg-slate-500 transition opacity-60" title="Vertical bar beside the board showing who is winning. White fills from White's side; the number is pawns ahead (+ White, − Black)">Engine bar: OFF</button>
             <span class="text-[11px] text-slate-400">All helpers start OFF · Engine bar shows who's winning · Guide Lines show the lesson/book move.</span>
             </div>
@@ -595,7 +595,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-100">⚙️ Settings</span>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.2.2</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.2.3</span>
             </div>
 
             <details class="set-cat">
@@ -793,7 +793,7 @@
                     </div>
                                         <p id="narratorVoiceHint" class="text-[11px] text-slate-500">Tip: install Google Text-to-Speech voices in phone Settings for the most natural narrator.</p>
                     <p id="narratorText" class="text-sm text-slate-200 leading-relaxed">
-                        Open board — play yourself, moving both sides. Choose ⚪ White or ⚫ Black above; move helpers start OFF in the 💡 Moves · Filter · Guide Lines button above the board. Or pick an Opening / Mate Pattern below to learn step by step.
+                        Open board — play yourself, moving both sides. Choose ⚪ White or ⚫ Black above; most move helpers start OFF (Highlight last move starts ON) in the 💡 Moves · Filter · Guide Lines button above the board. Or pick an Opening / Mate Pattern below to learn step by step.
                     </p>
                 </div>
 
@@ -1193,14 +1193,14 @@ let viewIndex = 0;
 let selectedSq = null;
 let hoveredSq = null;
 let flipped = false;
-// Move helpers all default OFF (Gregory, Dec 24). A one-time migration
+// Move helpers default OFF (Gregory, Dec 24), except Highlight last move ON (Dec 25). A one-time migration
 // resets them to OFF for existing players too; after that, whatever the
 // player taps in the 💡 Moves bar is remembered.
 let showAllLegal = false;
 let usePieceColors = false;
 let showPieceLines = false;
 let showCoordinates = true;
-let highlightLastMove = false;
+let highlightLastMove = true; // Gregory Dec 25: Highlight last move defaults ON for new users; saved choice respected
 let showEngineBar = false; // engine bar on the side of the board; toggle in the 💡 Moves bar
 let _movesPrefsMigrated = false;
 let _yellowLinesMigrated = false;
@@ -1217,14 +1217,14 @@ try {
         if (typeof _bp.lastMove === 'boolean') highlightLastMove = _bp.lastMove;
         if (typeof _bp.engineBar === 'boolean') showEngineBar = _bp.engineBar;
     } else {
-        // Gregory Dec 25: every helper defaults OFF, including Engine bar.
+        // Gregory Dec 25: helpers default OFF incl. Engine bar, except Highlight last move ON.
         // Ignore older saved helper choices once, then remember new taps.
         _allHelpersDefaultOffMigrated = true;
         _movesPrefsMigrated = true;
         showAllLegal = false;
         usePieceColors = false;
         showPieceLines = false;
-        highlightLastMove = false;
+        highlightLastMove = true; // new/no saved helper prefs: last-move highlight ON
         showEngineBar = false;
     }
 } catch (_) { _movesPrefsMigrated = true; }
@@ -5825,7 +5825,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.2.2';
+const APP_VERSION = 'v2.2.3';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7908,7 +7908,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.2.2 -->
+<!-- PopMash Support & Suggest popup v2.2.3 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7936,7 +7936,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.2.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.2.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
