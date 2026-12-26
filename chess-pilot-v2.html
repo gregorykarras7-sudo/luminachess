@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#0f172a" />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Legacy browser compat (v2.4.2): Galaxy Tab A 8.4 / old Samsung Internet.
+    <!-- Legacy browser compat (v2.4.3): Galaxy Tab A 8.4 / old Samsung Internet.
          Critical layout utilities are duplicated here so the board still shows
          even if the Tailwind Play CDN script cannot run on an old browser.
          Values match Tailwind; when Tailwind loads it simply re-states them. -->
@@ -117,7 +117,7 @@
         .side-col{margin-left:auto;margin-right:auto}
     </style>
     <script>
-    /* Legacy polyfills (v2.4.2) — separate block, ES5 syntax only, so it
+    /* Legacy polyfills (v2.4.3) — separate block, ES5 syntax only, so it
        parses and runs on old Samsung Internet / Chromium < 80. */
     (function () {
         if (!Array.prototype.flat) {
@@ -587,7 +587,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.2 · Dec 26</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.3 · Dec 26</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -806,7 +806,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.4.2</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.4.3</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1117,11 +1117,12 @@
                     <!-- History Tab -->
                     <div id="tab-history" class="hidden p-3 max-h-[560px] overflow-y-auto">
                         <button id="btnJumpStart" class="w-full text-left px-3 py-2 mb-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700">Starting Position</button>
-                        <button id="btnReviewGame" class="w-full text-left px-3 py-2 mb-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">🔍 Review game — find blunders &amp; best moves</button>
+                        <button id="btnReviewGame" class="w-full text-left px-3 py-2 mb-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">🔍 Review game — brilliant !!, blunders &amp; best moves</button>
                         <div id="reviewPanel" class="hidden space-y-2 mb-2">
                             <p id="reviewSummary" class="text-xs text-amber-100 leading-relaxed"></p>
                             <div id="reviewList" class="space-y-1"></div>
                         </div>
+                        <p id="brilliantSummary" class="text-xs font-bold text-teal-300 mb-2">✨ Brilliant moves !!: tap Review game to count them</p>
                         <div id="moveHistoryList" class="space-y-1 text-xs font-mono"></div>
                     </div>
                 </div>
@@ -1467,6 +1468,7 @@ let state = initialState();
 let stateSnapshots = [cloneState(state)];
 let moveHistoryUCI = [];
 let moveHistorySAN = [];
+var reviewResults = null; // var (hoisted): renderMoveHistory reads it before the review section runs
 let viewIndex = 0;
 
 let selectedSq = null;
@@ -3874,6 +3876,18 @@ function renderHistoryNav() {
 function renderMoveHistory() {
     const list = document.getElementById('moveHistoryList');
     if (!list) return;
+    const brilliantAt = {};
+    let brilliantWhite = 0, brilliantBlack = 0;
+    (reviewResults || []).forEach(r => {
+        if (r.brilliant && moveHistoryUCI[r.ply] === r.uci) {
+            brilliantAt[r.ply] = r;
+            if (r.ply % 2 === 0) brilliantWhite++; else brilliantBlack++;
+        }
+    });
+    const bSum = document.getElementById('brilliantSummary');
+    if (bSum) bSum.textContent = reviewResults
+        ? `✨ Brilliant moves !!: ${brilliantWhite + brilliantBlack} (⚪ White ${brilliantWhite} · ⚫ Black ${brilliantBlack})`
+        : '✨ Brilliant moves !!: tap Review game to count them';
     list.innerHTML = '';
     for (let i = 0; i < moveHistorySAN.length; i += 2) {
         const row = document.createElement('div');
@@ -3887,8 +3901,10 @@ function renderMoveHistory() {
             if (idx >= moveHistorySAN.length) return;
             const btn = document.createElement('button');
             const active = viewIndex === idx + 1;
-            btn.className = `col-span-5 text-left px-2 py-1 rounded-lg transition ${active ? 'bg-cyan-600 text-white font-bold' : 'bg-slate-800/80 hover:bg-slate-700 text-slate-200'}`;
-            btn.textContent = moveHistorySAN[idx];
+            const brilliant = brilliantAt[idx];
+            btn.className = `col-span-5 text-left px-2 py-1 rounded-lg transition ${active ? 'bg-cyan-600 text-white font-bold' : brilliant ? 'bg-teal-900/80 hover:bg-teal-800 text-teal-200 font-bold' : 'bg-slate-800/80 hover:bg-slate-700 text-slate-200'}`;
+            btn.textContent = moveHistorySAN[idx] + (brilliant ? '!! ✨' : '');
+            if (brilliant) btn.title = 'Brilliant move!! ' + brilliant.brilliantReason;
             btn.addEventListener('click', () => jumpToMove(idx + 1));
             row.appendChild(btn);
         });
@@ -6383,7 +6399,7 @@ function handleEndgameMove(m) {
 }
 
 // ==================== GAME REVIEW ====================
-let reviewResults = null;
+// reviewResults declared (var) with the history state above.
 let reviewArrowUCI = null;
 function reviewBestMove(s) {
     const legal = getLegalMoves(s);
@@ -6394,6 +6410,88 @@ function reviewBestMove(s) {
         if (score > bestScore) { bestScore = score; best = m; }
     }
     return { move: best, score: bestScore };
+}
+// Brilliant !! (Gregory Dec 26): a move that sacrifices material
+// (piece offered to a cheaper attacker on a capture or check, yet a
+// deeper engine search still backs it) or is the only good move
+// (every alternative loses big). Moves in an already crushing
+// position don't count — those are just good, not brilliant.
+// Candidate moves get a deeper search with capture quiescence,
+// because the shallow review search can't see past a queen sac.
+function reviewQSearch(s, alpha, beta, ply) {
+    const legal = getLegalMoves(s);
+    if (!legal.length) return isInCheck(s.board, s.turn) ? -100000 - ply : 0;
+    const inCheck = isInCheck(s.board, s.turn);
+    let best = inCheck ? -Infinity : evaluatePosition(s);
+    if (!inCheck) {
+        if (best >= beta) return best;
+        if (best > alpha) alpha = best;
+    }
+    if (ply >= 10) return best === -Infinity ? evaluatePosition(s) : best;
+    for (const m of orderMovesForSearch(s, legal)) {
+        if (!inCheck && !s.board[m.tr][m.tc] && !m.promo) continue;
+        const score = -reviewQSearch(applyMoveRaw(s, m), -beta, -alpha, ply + 1);
+        if (score > best) best = score;
+        if (best > alpha) alpha = best;
+        if (alpha >= beta) break;
+    }
+    return best;
+}
+function reviewDeepSearch(s, depth, alpha, beta) {
+    if (depth === 0) return reviewQSearch(s, alpha, beta, 0);
+    const legal = getLegalMoves(s);
+    if (!legal.length) return isInCheck(s.board, s.turn) ? -100000 - depth : 0;
+    let best = -Infinity;
+    for (const m of orderMovesForSearch(s, legal)) {
+        const score = -reviewDeepSearch(applyMoveRaw(s, m), depth - 1, -beta, -alpha);
+        if (score > best) best = score;
+        if (best > alpha) alpha = best;
+        if (alpha >= beta) break;
+    }
+    return best;
+}
+function brilliantCheck(s, played, scored) {
+    // scored: [{move, score}] mover's view, best first (shallow).
+    if (!scored.length) return null;
+    const playedUCI = moveUCI(played);
+    const best = scored[0], second = scored[1] || null;
+    if (best.score > 900 && best.score < 90000) return null; // already crushing
+    const mover = s.board[played.fr][played.fc];
+    if (!mover) return null;
+    const moverVal = PIECE_VALUES[mover[1]] || 0;
+    const captured = s.board[played.tr][played.tc];
+    const capturedVal = captured ? (PIECE_VALUES[captured[1]] || 0) : 0;
+    const after = applyMoveRaw(s, played);
+    const replies = getLegalMoves(after);
+    const givesCheck = isInCheck(after.board, after.turn);
+    const mate = replies.length === 0 && givesCheck;
+    // Cheapest enemy piece that can take the moved piece next move.
+    let cheapestAttacker = Infinity;
+    for (const r of replies) {
+        if (r.tr === played.tr && r.tc === played.tc) {
+            const atk = after.board[r.fr][r.fc];
+            if (atk) cheapestAttacker = Math.min(cheapestAttacker, PIECE_VALUES[atk[1]] || 0);
+        }
+    }
+    const sacrificeShape = moverVal >= 300 && moverVal - capturedVal >= 150 &&
+        cheapestAttacker < moverVal && (capturedVal > 0 || givesCheck);
+    const onlyShape = !mate && second && moveUCI(best.move) === playedUCI &&
+        best.score - second.score >= 250 && second.score <= -100 &&
+        best.score > -150 && scored.length > 2 &&
+        !(capturedVal >= moverVal && capturedVal > 0); // obvious recapture
+    if (!sacrificeShape && !onlyShape) return null;
+    // Verify with the deeper search: the played move against the
+    // best alternative the shallow search found.
+    const alt = scored.find(x => moveUCI(x.move) !== playedUCI);
+    const deepPlayed = -reviewDeepSearch(after, 3, -Infinity, Infinity);
+    const deepAlt = alt ? -reviewDeepSearch(applyMoveRaw(s, alt.move), 3, -Infinity, Infinity) : -Infinity;
+    if (sacrificeShape && deepPlayed > -300 && deepPlayed >= deepAlt - 350)
+        return mate
+            ? 'a ' + PIECE_NAMES[mover[1]] + ' sacrifice for checkmate'
+            : 'a sound ' + PIECE_NAMES[mover[1]] + ' sacrifice the engine backs';
+    if (onlyShape && deepPlayed > -150 && deepPlayed >= deepAlt + 200)
+        return 'the only good move — everything else loses';
+    return null;
 }
 function reviewGame() {
     const panel = document.getElementById('reviewPanel');
@@ -6412,32 +6510,53 @@ function reviewGame() {
     setTimeout(() => {
         const results = [];
         let s = initialState();
-        const counts = { blunder: 0, mistake: 0, inaccuracy: 0 };
+        const counts = { blunder: 0, mistake: 0, inaccuracy: 0, brilliant: 0, brilliantWhite: 0, brilliantBlack: 0 };
         for (let i = 0; i < moveHistoryUCI.length; i++) {
             const uci = moveHistoryUCI[i];
             const legal = getLegalMoves(s);
             const played = legal.find(mv => uciMatches(moveUCI(mv), uci));
             if (!played) break;
             const san = moveHistorySAN[i] || moveToSAN(s, played);
-            const best = reviewBestMove(s);
+            const scored = legal.map(mv => ({ move: mv,
+                score: -negamax(applyMoveRaw(s, mv), 1, -Infinity, Infinity) }))
+                .sort((a, b) => b.score - a.score);
+            const best = scored.length ? { move: scored[0].move, score: scored[0].score } : null;
             const playedScore = -negamax(applyMoveRaw(s, played), 1, -Infinity, Infinity);
+            const brilliantReason = brilliantCheck(s, played, scored);
+            if (brilliantReason) {
+                counts.brilliant++;
+                if (i % 2 === 0) counts.brilliantWhite++; else counts.brilliantBlack++;
+            }
             const loss = Math.max(0, (best ? best.score : playedScore) - playedScore);
             const flag = loss >= 300 ? 'blunder' : loss >= 150 ? 'mistake' : loss >= 70 ? 'inaccuracy' : 'good';
             if (counts[flag] !== undefined) counts[flag]++;
             const bestUCI = best ? moveUCI(best.move) : uci;
-            results.push({ ply: i, san, flag, loss: Math.round(loss),
+            results.push({ ply: i, uci, san, flag, loss: Math.round(loss),
+                brilliant: !!brilliantReason, brilliantReason: brilliantReason || '',
                 bestUCI, bestSAN: best ? moveToSAN(s, best.move) : san,
                 note: flag === 'good' ? '' :
                     `${san} ${flag === 'blunder' ? 'throws away material or the position' : flag === 'mistake' ? 'gives back a real advantage' : 'is a little loose'} — ${best ? moveToSAN(s, best.move) : ''} was stronger.` });
             s = applyMoveRaw(s, played);
         }
         reviewResults = results;
-        summary.textContent = `Review complete: ${counts.blunder} blunder${counts.blunder === 1 ? '' : 's'}, ` +
+        renderMoveHistory(); // !! marks + brilliant count in the history list
+        summary.textContent = `Review complete: ✨ ${counts.brilliant} brilliant !! (⚪ ${counts.brilliantWhite} · ⚫ ${counts.brilliantBlack}), ` +
+            `${counts.blunder} blunder${counts.blunder === 1 ? '' : 's'}, ` +
             `${counts.mistake} mistake${counts.mistake === 1 ? '' : 's'}, ${counts.inaccuracy} inaccurac${counts.inaccuracy === 1 ? 'y' : 'ies'}. ` +
             'Tap a flagged move to see the position and the better move.';
         list.innerHTML = '';
+        results.filter(r => r.brilliant).forEach(r => {
+            const btn = document.createElement('button');
+            btn.className = 'w-full text-left px-3 py-2 rounded-lg text-xs font-bold bg-teal-900/80 hover:bg-teal-800 text-teal-200 transition';
+            btn.textContent = `✨ ${Math.floor(r.ply / 2) + 1}${r.ply % 2 ? '…' : '.'} ${r.san}!! — brilliant: ${r.brilliantReason}.`;
+            btn.addEventListener('click', () => {
+                jumpToMove(r.ply + 1);
+                narrate(`Brilliant move! ${r.san} — ${r.brilliantReason}.`);
+            });
+            list.appendChild(btn);
+        });
         const flagged = results.filter(r => r.flag !== 'good');
-        if (!flagged.length) {
+        if (!flagged.length && !counts.brilliant) {
             const p = document.createElement('p');
             p.className = 'text-xs text-emerald-300';
             p.textContent = 'Clean game — no blunders, mistakes or inaccuracies found. Nicely played!';
@@ -6701,7 +6820,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.4.2';
+const APP_VERSION = 'v2.4.3';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9008,7 +9127,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.4.2 -->
+<!-- PopMash Support & Suggest popup v2.4.3 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9036,7 +9155,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.4.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.4.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
