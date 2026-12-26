@@ -412,7 +412,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.3.4 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.3.5 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -530,6 +530,7 @@
                 <button type="button" id="btnRated" aria-pressed="true" title="Rated: bot games move your Elo (you start at 1000) and a win asks if you want to save it to the leaderboard" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border border-amber-400 bg-amber-500 text-slate-950 transition">♟️ Rated</button>
                 <button type="button" id="btnNonRated" aria-pressed="false" title="Non-rated: no Elo change and no leaderboard prompt — just play" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border border-slate-500 bg-slate-800 text-slate-200 transition">Non-rated</button>
                 <span id="ratedModeNote" class="text-[11px] font-semibold text-slate-400"></span>
+                <span id="playerEloChip" class="text-[11px] font-extrabold text-amber-200 bg-amber-500/15 border border-amber-500/40 rounded-full px-2 py-0.5" title="Your Elo rating">♟️ You · 1000 Elo</span>
             </div>
             <div class="ml-auto flex items-center gap-2">
                 <button id="btnSettings" aria-expanded="false" aria-controls="settingsPanel" class="relative px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="Board themes, piece style and size, sound and lessons" aria-label="Settings — board themes, pieces, sound and lessons">⚙️ Settings <span aria-hidden="true" id="settingsChevron">▸</span><span id="settingsBadge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-px rounded-full text-[9px] font-extrabold bg-amber-400 text-slate-950 shadow">NEW</span></button>
@@ -576,6 +577,7 @@
             <button id="toggleLastMove" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition" title="Violet border on the squares the previous move came from and went to">Highlight last move: ON</button>
             <button id="toggleEngineBar" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-600 hover:bg-slate-500 transition opacity-60" title="Vertical bar beside the board showing who is winning. White fills from White's side; the number is pawns ahead (+ White, − Black)">Engine bar: OFF</button>
             <span class="text-[11px] text-slate-400">All helpers start OFF · Engine bar shows who's winning · Guide Lines show the lesson/book move.</span>
+            <span class="rated-lock-note hidden text-[11px] font-extrabold text-rose-200 bg-rose-500/15 border border-rose-500/50 rounded-full px-2 py-0.5">🔒 Lesson mode &amp; helpers locked in rated friend games</span>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-900/70 border border-slate-700/50 rounded-2xl px-3 py-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Filter Piece:</span>
@@ -608,7 +610,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.3.4</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.3.5</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -698,6 +700,7 @@
                         <p class="set-desc" style="margin-top:5px">0 turns premove off. Queued squares glow orange with their order number. Tap a queued square to clear the queue.</p>
                         <button id="btnPremoveClear" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Clear queued premoves</button>
                     </div>
+                    <div class="set-row"><button id="btnShowEloToggle" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">♟️ Show Elo by name: ON</button><span class="set-desc">Your Elo beside your name.</span></div>
                     <div class="set-row"><button id="btnConfirmMoveToggle" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">✓ Confirm piece move: OFF</button><span class="set-desc">After picking a destination, tap ✓ to move or ✕ to cancel.</span></div>
                     <div data-timed-picker data-open="0" style="margin-top:4px"></div>
                 </div>
@@ -716,6 +719,7 @@
             <details class="set-cat">
                 <summary class="text-amber-300">🎓 Lessons</summary>
                 <div class="set-body">
+                    <div class="rated-lock-note hidden text-[11px] font-extrabold text-rose-200 bg-rose-500/15 border border-rose-500/50 rounded-full px-2 py-0.5">🔒 Lesson mode locked — rated friend game in progress</div>
                     <div class="set-row"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="set-desc">Watch, or move pieces yourself. 🤖 Learn Bot in the lesson banner makes the exact lesson move for you.</span></div>
                     <div class="set-row"><button id="setStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button><span class="set-desc">Auto-play speed.</span></div>
                     <div class="set-row"><button id="setStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button><span class="set-desc">Opponent reply plays itself.</span></div>
@@ -1329,9 +1333,10 @@ try {
     }
 } catch (_) { _movesPrefsMigrated = true; }
 function saveBoardPrefs() {
+    const _sv = (typeof _ratedLockSaved !== 'undefined' && _ratedLockSaved && typeof ratedFriendLockActive === 'function' && ratedFriendLockActive()) ? _ratedLockSaved : null;
     try { localStorage.setItem('luminachess_board_prefs', JSON.stringify({
-        allLegal: showAllLegal, pieceColors: usePieceColors, pieceLines: showPieceLines,
-        coordinates: showCoordinates, lastMove: highlightLastMove, engineBar: showEngineBar,
+        allLegal: _sv ? _sv.showAllLegal : showAllLegal, pieceColors: _sv ? _sv.usePieceColors : usePieceColors, pieceLines: _sv ? _sv.showPieceLines : showPieceLines,
+        coordinates: showCoordinates, lastMove: highlightLastMove, engineBar: _sv ? _sv.showEngineBar : showEngineBar,
         movesDefaultOffV1: true, yellowLinesDefaultOffV1: true,
         allHelpersDefaultOffV2: true })); } catch (_) {}
 }
@@ -1394,6 +1399,94 @@ let lbRecordedKey = '';
 let ratedGames = true;
 try { ratedGames = localStorage.getItem('luminachess_rated') !== 'false'; } catch (_) {}
 let lbGameRated = ratedGames;
+// Lesson/helpers lock (Gregory, Dec 25 2026): during a RATED game against
+// a real person (friend room), lesson mode + move helpers are locked OFF
+// and greyed out. Non-rated friend games and bot games are unchanged;
+// your helper choices come back when the rated game ends / you leave.
+function ratedFriendLockActive() { return !!(online && lbGameRated && !online.result); }
+let _ratedLockWasActive = false;
+let _ratedLockSaved = null;
+function applyRatedFriendLock() {
+    const locked = ratedFriendLockActive();
+    if (locked && !_ratedLockWasActive) {
+        _ratedLockSaved = { learningMode, showAllLegal, usePieceColors, showPieceLines,
+            showEngineBar, activePieceFilter, bookHint: !!(online && online.bookHint) };
+        learningMode = false; showAllLegal = false; usePieceColors = false;
+        showPieceLines = false; showEngineBar = false; activePieceFilter = '';
+        if (online) online.bookHint = false;
+    } else if (!locked && _ratedLockWasActive && _ratedLockSaved) {
+        learningMode = _ratedLockSaved.learningMode;
+        showAllLegal = _ratedLockSaved.showAllLegal;
+        usePieceColors = _ratedLockSaved.usePieceColors;
+        showPieceLines = _ratedLockSaved.showPieceLines;
+        showEngineBar = _ratedLockSaved.showEngineBar;
+        activePieceFilter = _ratedLockSaved.activePieceFilter;
+        if (online) online.bookHint = _ratedLockSaved.bookHint;
+        _ratedLockSaved = null;
+    }
+    _ratedLockWasActive = locked;
+    ['toggleLearning','toggleAllLegal','togglePieceColors','togglePieceLines',
+     'toggleEngineBar','btnLessonMode','setLessonMode','setStudyPace','btnStudyPace',
+     'setStudyAutoToggle','btnStudyAutoToggle','btnOnlineBookHint'].forEach(id => {
+        const b = document.getElementById(id); if (!b) return;
+        b.disabled = locked;
+        b.setAttribute('aria-disabled', locked ? 'true' : 'false');
+        b.style.opacity = locked ? '.35' : '';
+        b.style.filter = locked ? 'grayscale(1)' : '';
+        b.style.cursor = locked ? 'not-allowed' : '';
+        if (locked) b.title = '🔒 Locked during rated friend games';
+    });
+    document.querySelectorAll('.legend-pill').forEach(b => {
+        b.disabled = locked;
+        b.style.opacity = locked ? '.35' : '';
+        b.style.filter = locked ? 'grayscale(1)' : '';
+        b.style.cursor = locked ? 'not-allowed' : '';
+        b.classList.toggle('active', (b.dataset.filter || '') === activePieceFilter);
+    });
+    document.querySelectorAll('.rated-lock-note').forEach(n => n.classList.toggle('hidden', !locked));
+    return locked;
+}
+function ratedLockBlock() {
+    if (!ratedFriendLockActive()) return false;
+    try { narrate('🔒 Lesson mode and helpers are locked during rated friend games.'); } catch (_) {}
+    applyRatedFriendLock();
+    return true;
+}
+// Elo beside your name (Gregory, Dec 25 2026): shown by default,
+// Settings → Gameplay toggle, remembered.
+let showEloByName = true;
+try { showEloByName = localStorage.getItem('luminachess_show_elo') !== 'false'; } catch (_) {}
+function myElo() {
+    try {
+        const lb = JSON.parse(localStorage.getItem('popmash_lb_luminachess') || '{}');
+        const e = Math.round(lb.elo);
+        if (isFinite(e) && e >= 100 && e <= 3500) return e;
+    } catch (_) {}
+    return 1000;
+}
+function myDisplayName() {
+    try {
+        const lb = JSON.parse(localStorage.getItem('popmash_lb_luminachess') || '{}');
+        if (lb.name) return String(lb.name);
+        const n = localStorage.getItem('popmash_lb_name');
+        if (n) return n;
+    } catch (_) {}
+    return (typeof online !== 'undefined' && online && online.myName) ? online.myName : 'You';
+}
+function eloSuffix(elo) { return (showEloByName && isFinite(elo)) ? ` ♟️${Math.round(elo)}` : ''; }
+function renderEloChip() {
+    const chip = document.getElementById('playerEloChip');
+    if (chip) {
+        chip.classList.toggle('hidden', !showEloByName);
+        chip.textContent = `♟️ ${myDisplayName()} · ${myElo()} Elo`;
+    }
+    const b = document.getElementById('btnShowEloToggle');
+    if (b) {
+        b.textContent = `♟️ Show Elo by name: ${showEloByName ? 'ON' : 'OFF'}`;
+        b.setAttribute('aria-pressed', showEloByName ? 'true' : 'false');
+        b.classList.toggle('opacity-60', !showEloByName);
+    }
+}
 function lbGameInProgress() {
     try {
         if (!moveHistoryUCI.length) return false;
@@ -1413,11 +1506,23 @@ function renderRatedChooser() {
         btn.disabled = locked;
     });
     const note = document.getElementById('ratedModeNote');
-    if (note) note.textContent = locked ? ('this game: ' + (lbGameRated ? 'Rated' : 'Non-rated')) : '';
+    if (note) note.textContent = ratedFriendLockActive() ? '🔒 helpers locked'
+        : locked ? ('this game: ' + (lbGameRated ? 'Rated' : 'Non-rated')) : '';
+    applyRatedFriendLock(); renderEloChip();
 }
 function setRatedGames(on) {
     if (lbGameInProgress()) { renderRatedChooser(); return; }
+    if (online && online.role === 'guest' && typeof online.rated === 'boolean' && !!on !== online.rated) {
+        try { narrate('The host set this room to ' + (online.rated ? 'Rated' : 'Non-rated') + '.'); } catch (_) {}
+        renderRatedChooser(); return;
+    }
     ratedGames = !!on; lbGameRated = ratedGames;
+    if (online && online.role === 'host') {
+        online.rated = ratedGames;
+        if (typeof onlPublishDiscovery === 'function') onlPublishDiscovery();
+        if (typeof onlPublishState === 'function') onlPublishState('rated-choice');
+        if (typeof onlPersist === 'function') onlPersist();
+    }
     try { localStorage.setItem('luminachess_rated', ratedGames ? 'true' : 'false'); } catch (_) {}
     renderRatedChooser();
     try { narrate(ratedGames
@@ -1898,6 +2003,7 @@ function schedulePatternDefense() {
     return true;
 }
 function setLessonHandsOn(on) {
+    if (ratedLockBlock()) { updateLessonModeButton(); return; }
     lessonHandsOn = !!on;
     try { localStorage.setItem('luminachess_hands_on', lessonHandsOn ? 'true' : 'false'); } catch (_) {}
     updateLessonModeButton();
@@ -2502,8 +2608,8 @@ function renderClockBar() {
       <div style="font-size:11px;font-weight:800;opacity:.85">${color === 'w' ? '⚪' : '⚫'} ${name}${active ? ' ▶' : ''}</div>
       <div style="font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1">${clockFmt(ms)}</div></div>`;
   };
-  const wName = (typeof online !== 'undefined' && online) ? onlPlayerName('w') : 'White';
-  const bName = (typeof online !== 'undefined' && online) ? onlPlayerName('b') : 'Black';
+  const wName = (typeof online !== 'undefined' && online) ? onlPlayerNameWithElo('w') : 'White';
+  const bName = (typeof online !== 'undefined' && online) ? onlPlayerNameWithElo('b') : 'Black';
   bar.innerHTML = `<div style="display:flex;gap:8px;align-items:stretch">
     ${cell('w', wMs, wName)}
     <button type="button" id="btnClockSwitch" title="${timedMode === 'manual' ? 'Tap to stop this clock and start the other' : 'Auto clock — switches when a move completes'}"
@@ -2889,6 +2995,7 @@ function startLessonIntro(study) {
 }
 
 function loadStudy(study) {
+    if (ratedLockBlock()) return;
     if (online) { narrate('Leave the online room first — lessons are separate from online games.'); return; }
     if (modeState !== 'game') exitStudyMode();
     clearLessonContinuation();
@@ -3121,7 +3228,7 @@ function updateBotTierButtons() {
         const you = flipped ? '⚫ Black' : '⚪ White';
         const ratedTxt = (typeof ratedGames !== 'undefined' && ratedGames) ? 'Rated' : 'Non-rated';
         const txt = gameMode === 'online'
-            ? `🌐 Mode: Play a Friend${online && online.oppName ? ' vs ' + online.oppName : ''} · You play ${you}`
+            ? `🌐 Mode: Play a Friend${online && online.oppName ? ' vs ' + online.oppName + eloSuffix(online.oppElo) : ''} · You play ${you}${eloSuffix(myElo())} · ${(typeof lbGameRated !== 'undefined' && lbGameRated) ? 'Rated 🔒' : 'Non-rated'}`
             : vsBot ? `🤖 Mode: Bot — ${botTierLabel(gameMode)} · You play ${you} · ${ratedTxt}`
             : `🤖 Mode: Play Yourself · You play ${you}`;
         if (bar.textContent !== txt) bar.textContent = txt;
@@ -3235,6 +3342,7 @@ function explainSuggestedMove(s, m) {
 // Current lesson guidance: book move if on (or transposed into) a line,
 // otherwise a suggested move. Null when the lesson is complete / game over.
 function getLearningGuidance() {
+    if (ratedFriendLockActive()) return null;
     if (online && !online.bookHint) return null;
     if (!learningMode || modeState !== 'game') return null;
     if (!activeStudy && viewIndex === 0) return null;
@@ -5809,7 +5917,7 @@ function renderCaptured() {
         const glyphs = by[color].map(t => CAPTURE_GLYPHS[t]).join(' ');
         const ahead = color === 'w' ? material : -material;
         const score = ahead > 0 ? ` <span class="text-xs font-bold text-emerald-300">+${ahead % 1 ? ahead.toFixed(1) : ahead}</span>` : '';
-        const label = online ? `${onlPlayerName(color)} (${color === 'w' ? 'White' : 'Black'})` : (color === 'w' ? 'White' : 'Black');
+        const label = online ? `${onlPlayerNameWithElo(color)} (${color === 'w' ? 'White' : 'Black'})` : (color === 'w' ? 'White' : 'Black');
         return `<span class="text-xs font-bold ${color === 'w' ? 'text-slate-200' : 'text-slate-400'}">${label}</span>` +
             `<span class="cap-glyphs cap-${color} ${color === 'w' ? 'text-slate-100' : 'text-slate-400'}">${glyphs || ''}${score}</span>`;
     };
@@ -6362,6 +6470,7 @@ function choosePlayerColor(color) {
     renderPlayerColorChooser();
 }
 function updateToggleButtons() {
+    applyRatedFriendLock();
     const _setTgl = (id, label, on) => { const b = document.getElementById(id); if (!b) return;
         b.textContent = `${label}: ${on ? 'ON' : 'OFF'}`; b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.classList.toggle('opacity-60', !on); };
@@ -6377,12 +6486,14 @@ function updateToggleButtons() {
         const _on = [showAllLegal, usePieceColors, showPieceLines, highlightLastMove, showEngineBar].filter(Boolean).length;
         const _names = { P: 'Pawn', N: 'Knight', B: 'Bishop', R: 'Rook', Q: 'Queen', K: 'King' };
         const _bits = [];
+        if (ratedFriendLockActive()) _bits.push('🔒 Rated lock');
         if (learningMode) _bits.push('Guide Lines ON');
         if (_on) _bits.push(_on + ' helper' + (_on > 1 ? 's' : '') + ' ON');
         if (activePieceFilter) _bits.push('Filter: ' + (_names[activePieceFilter] || activePieceFilter));
         const _txt = _bits.length ? _bits.join(' · ') : 'Helpers OFF';
         if (_mfg.textContent !== _txt) _mfg.textContent = _txt;
     }
+    applyRatedFriendLock(); renderEloChip();
     document.getElementById('toggleNarrator').textContent = `Narrator: ${narratorOn ? 'ON' : 'OFF'}`;
     document.getElementById('btnTTS').textContent = `Read Aloud: ${ttsOn ? 'ON' : 'OFF'}`;
     renderPlayerColorChooser();
@@ -6418,7 +6529,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.3.4';
+const APP_VERSION = 'v2.3.5';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6517,7 +6628,7 @@ function onlRecord() {
         myName: online.myName, oppName: online.oppName, myColor: online.myColor, hostColor: online.hostColor,
         moves: moveHistoryUCI.slice(), result: online.result, drawOfferBy: online.drawOfferBy,
         rematchOfferBy: online.rematchOfferBy, gameId: online.gameId, seq: online.seq, lastSeq: online.lastSeq,
-        everConnected: online.everConnected, bookHint: online.bookHint, tc: online.tc || 'off', clock: (typeof clockSnapshot === "function" ? clockSnapshot() : null),
+        everConnected: online.everConnected, bookHint: online.bookHint, rated: (typeof online.rated === 'boolean' ? online.rated : lbGameRated), oppElo: online.oppElo || null, tc: online.tc || 'off', clock: (typeof clockSnapshot === "function" ? clockSnapshot() : null),
         pendingActions: [...online.pending.values()],
         seenActions: [...online.seenActions].slice(-300),
         updatedAt: Date.now()
@@ -6625,6 +6736,11 @@ function onlPlayerName(color) {
     if (!online) return color === 'w' ? 'White' : 'Black';
     return color === online.myColor ? (online.myName || 'You') : (online.oppName || 'Friend');
 }
+function onlPlayerNameWithElo(color) {
+    const name = onlPlayerName(color);
+    if (!online) return name;
+    return name + eloSuffix(color === online.myColor ? myElo() : online.oppElo);
+}
 
 // ---------- transport ----------
 function onlTopics() {
@@ -6681,7 +6797,8 @@ function onlPublishDiscovery() {
     if (!online || online.role !== 'host' || !online.token) return;
     onlPublish(onlTopics().discover, {
         type: 'discover', code: online.code, token: online.token, hostName: online.myName,
-        hostColor: online.hostColor, gameId: online.gameId, tc: online.tc || 'off'
+        hostColor: online.hostColor, gameId: online.gameId, tc: online.tc || 'off',
+        rated: (typeof online.rated === 'boolean' ? online.rated : lbGameRated), hostElo: myElo()
     }, true);
 }
 function onlSubscribeEntry(entry) {
@@ -6807,7 +6924,8 @@ function onlPublishState(reason) {
         fen: onlStateToFEN(state, moveHistoryUCI.length),
         hostName: online.myName, guestName: online.oppName, hostColor: online.hostColor,
         result: online.result, drawOfferBy: online.drawOfferBy, rematchOfferBy: online.rematchOfferBy,
-        tc: online.tc || 'off', clock: (typeof clockSnapshot === "function" ? clockSnapshot() : null)
+        tc: online.tc || 'off', clock: (typeof clockSnapshot === "function" ? clockSnapshot() : null),
+        rated: (typeof online.rated === 'boolean' ? online.rated : lbGameRated), hostElo: myElo()
     }, true);
     onlPersist();
 }
@@ -6818,7 +6936,7 @@ function onlSendAck(id, ok, reason) {
 function onlSendHello() {
     if (!online || online.role !== 'guest' || !online.token) return;
     if (!online.helloId) online.helloId = onlId('hello');
-    onlPublish(onlTopics().guest, { type: 'hello', id: online.helloId });
+    onlPublish(onlTopics().guest, { type: 'hello', id: online.helloId, guestElo: myElo() });
 }
 function onlFlushPending() {
     if (!online || online.role !== 'guest' || !online.token) return;
@@ -6926,6 +7044,7 @@ function onlSetResult(result) {
     if (result) lbRecordOnline(result);
     online.drawOfferBy = null;
     if (online.role === 'host') onlPublishState('result');
+    applyRatedFriendLock(); updateToggleButtons();
     onlPersist(); onlRenderPanel(); renderStatus();
     if (result) narrate(result.text + '.');
 }
@@ -6957,7 +7076,7 @@ function onlStartRematch() {
     online.hostColor = online.hostColor === 'w' ? 'b' : 'w';
     online.myColor = online.hostColor;
     online.gameId = (online.gameId || 1) + 1;
-    lbGameRated = ratedGames; renderRatedChooser();
+    lbGameRated = ratedGames; online.rated = ratedGames; renderRatedChooser();
     online.result = null; online.drawOfferBy = null; online.rematchOfferBy = null;
     if (clockPendingTc) { online.tc = clockPendingTc; clockPendingTc = null; }
     online.seenActions.clear();
@@ -7046,7 +7165,10 @@ function onlOnState(msg) {
     const lbWasInGame = !!(online.everConnected || online.stateReceived || prevMoves.length);
     online.lastSeq = msg.seq || online.lastSeq;
     online.stateReceived = true;
-    if (msg.gameId && msg.gameId !== online.gameId) { lbGameRated = ratedGames; renderRatedChooser(); }
+    if (typeof msg.rated === 'boolean') { online.rated = msg.rated; lbGameRated = msg.rated; }
+    else if (msg.gameId && msg.gameId !== online.gameId) { lbGameRated = ratedGames; }
+    if (isFinite(msg.hostElo)) online.oppElo = Math.round(msg.hostElo);
+    renderRatedChooser();
     online.gameId = msg.gameId || online.gameId;
     online.hostColor = msg.hostColor || online.hostColor;
     online.myColor = online.hostColor === 'w' ? 'b' : 'w';
@@ -7084,7 +7206,8 @@ function onlOnMessage(topic, msg) {
         if (online.role !== 'guest' || online.token || msg.type !== 'discover') return;
         if (!msg.token || !msg.sid) return;
         const cand = { token: msg.token, sid: msg.sid, hostName: msg.hostName,
-            hostColor: msg.hostColor, tc: msg.tc || 'off', ts: msg.ts || 0 };
+            hostColor: msg.hostColor, tc: msg.tc || 'off', ts: msg.ts || 0,
+            rated: (typeof msg.rated === 'boolean' ? msg.rated : null), hostElo: msg.hostElo };
         if (!online.discoverBest || cand.ts >= online.discoverBest.ts) online.discoverBest = cand;
         if (!online.discoverTimer) {
             online.discoverTimer = setTimeout(() => {
@@ -7095,6 +7218,9 @@ function onlOnMessage(topic, msg) {
                 online.oppName = onlSanitizeName(best.hostName) || online.oppName;
                 online.hostColor = best.hostColor || online.hostColor;
                 online.tc = best.tc || 'off'; if (typeof clockReset === "function") clockReset(online.tc, false);
+                if (typeof best.rated === 'boolean') { online.rated = best.rated; lbGameRated = best.rated; }
+                if (isFinite(best.hostElo)) online.oppElo = Math.round(best.hostElo);
+                renderRatedChooser();
                 online.myColor = online.hostColor === 'w' ? 'b' : 'w';
                 flipped = online.myColor === 'b';
                 online.clients.forEach(e => { if (e.connected) onlSubscribeEntry(e); });
@@ -7127,6 +7253,7 @@ function onlOnMessage(topic, msg) {
         online.oppAwaySince = null;
         if (msg.name) online.oppName = onlSanitizeName(msg.name) || online.oppName;
         if (msg.type === 'hello') {
+            if (isFinite(msg.guestElo)) online.oppElo = Math.round(msg.guestElo);
             const first = !online.everConnected;
             online.everConnected = true;
             onlSendAck(msg.id, true);
@@ -7178,9 +7305,12 @@ function onlNewOnline(fields) {
 function onlEnterRoom() {
     activeStudy = null; modeState = 'game'; savedGame = null;
     gameMode = 'online';
-    lbGameRated = ratedGames; renderRatedChooser();
+    lbGameRated = (online && typeof online.rated === 'boolean') ? online.rated : ratedGames;
+    if (online) online.rated = lbGameRated;
+    renderRatedChooser();
     const sel = onlEl('gameModeSelect'); if (sel) sel.value = 'human';
-    learningMode = !!(online && online.bookHint);
+    learningMode = ratedFriendLockActive() ? false : !!(online && online.bookHint);
+    applyRatedFriendLock();
     updateToggleButtons();
     const banner = onlEl('resumeBanner'); if (banner) banner.classList.add('hidden');
     flipped = online.myColor === 'b';
@@ -7198,7 +7328,7 @@ function onlCreateRoom() {
         role: 'host', code: onlRandom(ONLINE_CODE_ALPHABET, 6),
         token: onlRandom('abcdefghijklmnopqrstuvwxyz0123456789', 10),
         sid: onlRandom('abcdefghijklmnopqrstuvwxyz0123456789', 10),
-        myName: name, myColor: hostColor, hostColor, tc: timedChoice
+        myName: name, myColor: hostColor, hostColor, tc: timedChoice, rated: ratedGames
     });
     onlRebuild([]);
     if (typeof clockReset === "function") clockReset(online.tc || 'off', false);
@@ -7238,6 +7368,7 @@ function onlResume(rec) {
         drawOfferBy: rec.drawOfferBy || null, rematchOfferBy: rec.rematchOfferBy || null,
         seq: rec.seq || 0, lastSeq: rec.lastSeq || 0, everConnected: !!rec.everConnected,
         bookHint: typeof rec.bookHint === 'boolean' ? rec.bookHint : onlBookHintPref(), tc: rec.tc || 'off',
+        rated: (typeof rec.rated === 'boolean' ? rec.rated : null), oppElo: rec.oppElo || null,
         pending: new Map((rec.pendingActions || []).map(a => [a.id, a])),
         seenActions: new Set(rec.seenActions || [])
     });
@@ -7255,6 +7386,7 @@ function onlLeaveRoom(silent) {
     onlDisconnect(false);
     online = null;
     gameMode = 'human';
+    applyRatedFriendLock(); updateToggleButtons();
     if (typeof clockReset === "function") clockReset(timedChoice, false);
     const sel = onlEl('gameModeSelect'); if (sel) sel.value = 'human';
     if (!silent) setOnlinePanelExpanded(false); // back to a tidy closed bar
@@ -7265,6 +7397,7 @@ function onlCloseSaved(rec) {
     if (online && online.sid === rec.sid) {
         onlDisconnect(true);
         online = null; gameMode = 'human';
+        applyRatedFriendLock(); updateToggleButtons();
         clearResumeState();
     } else {
         // Best-effort retained clear via a temporary connection is skipped;
@@ -7348,9 +7481,10 @@ function onlRenderPanel() {
         const code = onlEl('onlineRoomCode'); if (code) code.textContent = online.code;
         const players = onlEl('onlinePlayers');
         if (players) players.textContent =
-            `${onlPlayerName('w')} (White) vs ${onlPlayerName('b')} (Black)`;
+            `${onlPlayerNameWithElo('w')} (White) vs ${onlPlayerNameWithElo('b')} (Black)`;
         const hint = onlEl('btnOnlineBookHint');
-        if (hint) hint.textContent = 'Book hint: ' + (online.bookHint ? 'ON' : 'OFF');
+        if (hint) hint.textContent = ratedFriendLockActive() ? '🔒 Book hint locked' : 'Book hint: ' + (online.bookHint ? 'ON' : 'OFF');
+        applyRatedFriendLock();
         const rematch = onlEl('btnOnlineRematch');
         if (rematch) rematch.classList.toggle('hidden', !online.result);
         const resign = onlEl('btnOnlineResign'), draw = onlEl('btnOnlineDraw');
@@ -7531,7 +7665,7 @@ function initOnline() {
     });
     const hintBtn = onlEl('btnOnlineBookHint');
     if (hintBtn) hintBtn.addEventListener('click', () => {
-        if (!online) return;
+        if (!online || ratedLockBlock()) return;
         online.bookHint = !online.bookHint;
         try { localStorage.setItem(ONLINE_HINT_KEY, String(online.bookHint)); } catch (_) {}
         learningMode = online.bookHint;
@@ -7801,13 +7935,14 @@ function init() {
         const ch = document.getElementById('movesFilterGuideChevron');
         if (ch) ch.textContent = opening ? '▾' : '▸';
     });
-    document.getElementById('toggleAllLegal').addEventListener('click', () => { showAllLegal = !showAllLegal; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
-    document.getElementById('togglePieceColors').addEventListener('click', () => { usePieceColors = !usePieceColors; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
-    document.getElementById('togglePieceLines').addEventListener('click', () => { showPieceLines = !showPieceLines; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
+    document.getElementById('toggleAllLegal').addEventListener('click', () => { if (ratedLockBlock()) return; showAllLegal = !showAllLegal; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
+    document.getElementById('togglePieceColors').addEventListener('click', () => { if (ratedLockBlock()) return; usePieceColors = !usePieceColors; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
+    document.getElementById('togglePieceLines').addEventListener('click', () => { if (ratedLockBlock()) return; showPieceLines = !showPieceLines; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
     document.getElementById('toggleCoordinates').addEventListener('click', () => { showCoordinates = !showCoordinates; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
     document.getElementById('toggleLastMove').addEventListener('click', () => { highlightLastMove = !highlightLastMove; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
-    document.getElementById('toggleEngineBar').addEventListener('click', () => { showEngineBar = !showEngineBar; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
+    document.getElementById('toggleEngineBar').addEventListener('click', () => { if (ratedLockBlock()) return; showEngineBar = !showEngineBar; saveBoardPrefs(); updateToggleButtons(); renderBoard(); });
     document.getElementById('toggleLearning').addEventListener('click', () => {
+        if (ratedLockBlock()) return;
         learningMode = !learningMode; updateToggleButtons();
         if (!learningMode) {
             stopAutoPlay(); cancelStudyAutoReply(); cancelHandsOnTimer();
@@ -8009,6 +8144,7 @@ function init() {
 
     document.querySelectorAll('.legend-pill').forEach(btn => {
         btn.addEventListener('click', () => {
+            if (ratedLockBlock()) return;
             document.querySelectorAll('.legend-pill').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             activePieceFilter = btn.dataset.filter;
@@ -8087,6 +8223,13 @@ function init() {
         renderPremoveSettings();
     if (typeof renderTimedPickers === 'function') renderTimedPickers();
     if (typeof clockReset === 'function' && !online) clockReset(timedChoice, false);
+    document.getElementById('btnShowEloToggle').addEventListener('click', () => {
+        showEloByName = !showEloByName;
+        try { localStorage.setItem('luminachess_show_elo', showEloByName ? 'true' : 'false'); } catch (_) {}
+        renderEloChip(); renderAll();
+        if (typeof onlRenderPanel === 'function') onlRenderPanel();
+    });
+    renderEloChip();
     document.getElementById('btnConfirmMoveToggle').addEventListener('click', () => {
         confirmMoveOn = !confirmMoveOn;
         try { localStorage.setItem('luminachess_confirm_move', confirmMoveOn ? 'true' : 'false'); } catch (_) {}
@@ -8564,7 +8707,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.3.4 -->
+<!-- PopMash Support & Suggest popup v2.3.5 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8592,7 +8735,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.3.4', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.3.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
