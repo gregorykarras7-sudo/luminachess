@@ -412,7 +412,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.3.8 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.3.9 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -631,7 +631,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.3.8</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.3.9</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -6550,7 +6550,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.3.8';
+const APP_VERSION = 'v2.3.9';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6583,6 +6583,8 @@ let onlineQuickChatExpanded = false;
 const onlineQuickChatSentAt = []; // max 3 per 3s (anti-spam)
 const onlineQuickChatOppAt = [];
 let onlineQuickChatCooldownTimer = null;
+let onlineResignArmedUntil = 0, onlineResignTimer = null;
+function onlResetResignConfirm() { onlineResignArmedUntil = 0; if (onlineResignTimer) { clearTimeout(onlineResignTimer); onlineResignTimer = null; } const b = onlEl('btnOnlineResign'); if (b) b.textContent = '🏳️ Resign'; }
 function onlQuickChatWaitMs(times, now) {
     while (times.length && now - times[0] >= 3000) times.shift();
     return times.length >= 3 ? Math.max(0, times[0] + 3000 - now) : 0;
@@ -7503,6 +7505,7 @@ function onlResume(rec) {
     narrate(`Reopening room ${online.code} — reconnecting.`);
 }
 function onlLeaveRoom(silent) {
+    onlResetResignConfirm();
     if (!online) return;
     const leavingSid = online.sid;
     onlPersist();
@@ -7621,7 +7624,7 @@ function onlRenderPanel() {
         if (rematch) rematch.classList.toggle('hidden', !online.result);
         onlUpdateQuickChatUI();
         const resign = onlEl('btnOnlineResign'), draw = onlEl('btnOnlineDraw');
-        if (resign) resign.disabled = !!online.result;
+        if (resign) { resign.disabled = !!online.result; if (online.result) onlResetResignConfirm(); else if (Date.now() < onlineResignArmedUntil) resign.textContent = '⚠️ Tap again to resign'; }
         if (draw) draw.disabled = !!online.result || online.drawOfferBy === online.myColor;
         // Offer box: draw / rematch offers from the opponent (or cancel mine).
         const offerBox = onlEl('onlineOfferBox'), offerText = onlEl('onlineOfferText');
@@ -7812,7 +7815,15 @@ function initOnline() {
     if (qcToggle) qcToggle.addEventListener('click', onlToggleQuickChat);
     onlUpdateQuickChatUI();
     const resign = onlEl('btnOnlineResign');
-    if (resign) resign.addEventListener('click', () => { if (online && !online.result) onlGuestAction('resign'); });
+    if (resign) resign.addEventListener('click', () => {
+        if (!online || online.result) return;
+        if (Date.now() < onlineResignArmedUntil) { onlResetResignConfirm(); onlGuestAction('resign'); return; }
+        onlineResignArmedUntil = Date.now() + 4000;
+        resign.textContent = '⚠️ Tap again to resign';
+        narrate('Tap Resign again within 4 seconds to confirm.');
+        if (onlineResignTimer) clearTimeout(onlineResignTimer);
+        onlineResignTimer = setTimeout(onlResetResignConfirm, 4000);
+    });
     const draw = onlEl('btnOnlineDraw');
     if (draw) draw.addEventListener('click', () => { if (online && !online.result) onlGuestAction('draw-offer'); });
     const rematch = onlEl('btnOnlineRematch');
@@ -8854,7 +8865,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.3.8 -->
+<!-- PopMash Support & Suggest popup v2.3.9 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8882,7 +8893,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.3.8', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.3.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
