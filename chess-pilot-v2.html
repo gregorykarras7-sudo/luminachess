@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#0f172a" />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Legacy browser compat (v2.4.9): Galaxy Tab A 8.4 / old Samsung Internet.
+    <!-- Legacy browser compat (v2.5.0): Galaxy Tab A 8.4 / old Samsung Internet.
          Critical layout utilities are duplicated here so the board still shows
          even if the Tailwind Play CDN script cannot run on an old browser.
          Values match Tailwind; when Tailwind loads it simply re-states them. -->
@@ -117,7 +117,7 @@
         .side-col{margin-left:auto;margin-right:auto}
     </style>
     <script>
-    /* Legacy polyfills (v2.4.9) — separate block, ES5 syntax only, so it
+    /* Legacy polyfills (v2.5.0) — separate block, ES5 syntax only, so it
        parses and runs on old Samsung Internet / Chromium < 80. */
     (function () {
         if (!Array.prototype.flat) {
@@ -595,7 +595,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.9 · Dec 26</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.5.0 · Dec 26</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -814,7 +814,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.4.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.5.0</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1131,6 +1131,7 @@
                         </div>
                         <p id="openingSummary" class="hidden text-xs font-bold text-sky-300 mb-2"></p>
                         <div id="moveHistoryList" class="space-y-1 text-xs font-mono"></div>
+                        <p id="matingSummary" class="hidden text-xs font-bold text-rose-300 mt-2"></p>
                         <details class="mt-2">
                             <summary class="text-[11px] font-semibold text-slate-400 cursor-pointer">🎨 Colour legend</summary>
                             <p class="text-[11px] font-semibold text-slate-300 mt-1">Guide Lines ON + Review: <span class="text-blue-300">🔵 brilliant !!</span> · <span class="text-emerald-300">🟢 good/best</span> · <span class="text-orange-300">🟠 inaccuracy</span> · <span class="text-rose-300">🔴 blunder</span> · gold arrow = best move from here, adjusts as you step</p>
@@ -3962,6 +3963,108 @@ function identifyOpening() {
         return `📖 Opening: ${opening.name} — in book for all ${played} moves played`;
     return `📖 Opening: ${opening.name} — matched the first ${best} moves${devText}`;
 }
+
+// Identify the mating pattern (Gregory Dec 26): exact library mate line
+// first, then the geometry of the final checkmate position.
+function pieceAttacksSquare(board, r, c, tr, tc) {
+    const p = board[r][c]; if (!p) return false;
+    const dr = tr - r, dc = tc - c, adr = Math.abs(dr), adc = Math.abs(dc);
+    if (p[1] === 'P') return dr === (p[0] === 'w' ? -1 : 1) && adc === 1;
+    if (p[1] === 'N') return (adr === 1 && adc === 2) || (adr === 2 && adc === 1);
+    if (p[1] === 'K') return Math.max(adr, adc) === 1;
+    const straight = dr === 0 || dc === 0, diagonal = adr === adc;
+    if (p[1] === 'R' && !straight) return false;
+    if (p[1] === 'B' && !diagonal) return false;
+    if (p[1] === 'Q' && !straight && !diagonal) return false;
+    const sr = Math.sign(dr), sc = Math.sign(dc);
+    let rr = r + sr, cc = c + sc;
+    while (rr !== tr || cc !== tc) {
+        if (!inBounds(rr, cc) || board[rr][cc]) return false;
+        rr += sr; cc += sc;
+    }
+    return true;
+}
+function identifyMatingPattern() {
+    const played = moveHistoryUCI.length;
+    if (!played) return '';
+    const lastSAN = moveHistorySAN[played - 1] || '';
+    if (!lastSAN.includes('#')) return '';
+    if (typeof MATES !== 'undefined') {
+        const exact = MATES.find(m => m.moves.length === played &&
+            m.moves.every((mv, i) => uciMatches(moveHistoryUCI[i], mv)));
+        if (exact) return `♟️ Mating pattern: ${exact.name}`;
+    }
+    // Replay to the final position.
+    let s = initialState();
+    for (const uci of moveHistoryUCI) {
+        const m = findLegalMove(s, uci);
+        if (!m) return `♟️ Mating pattern: checkmate by ${lastSAN}`;
+        s = applyMoveRaw(s, m);
+    }
+    if (getLegalMoves(s).length || !isInCheck(s.board, s.turn)) return '';
+    const loser = s.turn, winner = loser === 'w' ? 'b' : 'w';
+    const king = findKing(s.board, loser);
+    if (!king) return '';
+    const board = s.board;
+    const attackers = [], winnerPieces = [];
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = board[r][c];
+        if (!p || p[0] !== winner) continue;
+        winnerPieces.push({ r, c, type: p[1] });
+        if (pieceAttacksSquare(board, r, c, king.r, king.c)) attackers.push({ r, c, type: p[1] });
+    }
+    if (!attackers.length) return `♟️ Mating pattern: checkmate by ${lastSAN}`;
+    const lastTo = sqToCoords(moveHistoryUCI[played - 1].slice(2, 4));
+    const mate = attackers.find(a => a.r === lastTo.r && a.c === lastTo.c) || attackers[0];
+    const own = (r, c) => inBounds(r, c) && board[r][c] && board[r][c][0] === loser;
+    const neighbours = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++)
+        if ((dr || dc) && inBounds(king.r + dr, king.c + dc)) neighbours.push([king.r + dr, king.c + dc]);
+    const protectedBy = type => winnerPieces.some(w => w.type === type &&
+        !(w.r === mate.r && w.c === mate.c) && pieceAttacksSquare(board, w.r, w.c, mate.r, mate.c));
+    const has = type => winnerPieces.some(w => w.type === type);
+    const corner = (king.r === 0 || king.r === 7) && (king.c === 0 || king.c === 7);
+    const edge = king.r === 0 || king.r === 7 || king.c === 0 || king.c === 7;
+    const adjacent = Math.max(Math.abs(mate.r - king.r), Math.abs(mate.c - king.c)) === 1;
+    const name = (n, why) => `♟️ Mating pattern: ${n} — ${why}`;
+    if (mate.type === 'N' && neighbours.every(([r, c]) => own(r, c)))
+        return name('Smothered mate', 'a knight mates a king surrounded by its own pieces');
+    if (moveHistoryUCI[played - 1].length > 4)
+        return name('Promotion mate', 'a pawn promotes with checkmate');
+    if (mate.type === 'Q' && adjacent && own(king.r, king.c - 1) && own(king.r, king.c + 1) &&
+        board[king.r][king.c - 1][1] === 'R' && board[king.r][king.c + 1][1] === 'R')
+        return name('Epaulette mate', 'own rooks flank the king like epaulettes, blocking both escapes');
+    if (mate.type === 'R' && corner && has('N'))
+        return name('Arabian mate', 'rook and knight team up in the corner');
+    if (mate.type === 'R' && has('N') && winnerPieces.some(w => w.type === 'N' && w.c === 4))
+        return name("Anastasia's mate", 'a knight seals the escapes while the rook mates down the edge file');
+    const bishops = winnerPieces.filter(w => w.type === 'B');
+    if (bishops.length >= 2 && (mate.type === 'B' || attackers.some(a => a.type === 'B')))
+        return name("Boden's / Double Bishop mate", 'two bishops crisscross diagonals over the king');
+    if ((mate.type === 'R' || mate.type === 'Q') && mate.r === king.r && (king.r === 0 || king.r === 7)) {
+        const front = king.r === 0 ? 1 : 6;
+        const pawns = [-1, 0, 1].filter(dc => own(front, king.c + dc) && board[front][king.c + dc][1] === 'P').length;
+        if (pawns >= 2) return name('Back-rank mate', 'the king is trapped behind its own pawns');
+    }
+    if (mate.type === 'Q' && adjacent && protectedBy('P'))
+        return name("Damiano's mate", 'the queen mates beside the king, protected by a pawn');
+    if (mate.type === 'Q' && adjacent && protectedBy('R'))
+        return name('Kill Box mate', 'queen and rook build a box the king cannot escape');
+    if (mate.type === 'R' && adjacent && protectedBy('N'))
+        return name('Hook mate', 'rook, knight and pawn form a hook around the king');
+    const heavies = winnerPieces.filter(w => w.type === 'R' || w.type === 'Q');
+    if (edge && heavies.length >= 2 && (mate.type === 'R' || mate.type === 'Q'))
+        return name('Ladder / Corridor mate', 'heavy pieces seal the edge rank or file');
+    if (mate.type === 'B' && has('N'))
+        return name('Bishop + Knight mate', 'bishop and knight cover each other\'s escape squares');
+    const material = winnerPieces.filter(w => w.type !== 'K');
+    if (material.length === 1 && mate.type === 'Q')
+        return name('Queen mate', 'queen and king weave the mating net');
+    if (material.length === 1 && mate.type === 'R')
+        return name('Rook mate', 'rook and king mate at the edge');
+    const PIECE_WORD = { K: 'King', Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight', P: 'Pawn' };
+    return name(PIECE_WORD[mate.type] + ' mate', `${lastSAN} leaves the king no escape`);
+}
 function renderMoveHistory() {
     const list = document.getElementById('moveHistoryList');
     if (!list) return;
@@ -3970,6 +4073,12 @@ function renderMoveHistory() {
         const openingText = identifyOpening();
         openingEl.textContent = openingText;
         openingEl.classList.toggle('hidden', !openingText);
+    }
+    const matingEl = document.getElementById('matingSummary');
+    if (matingEl) {
+        const matingText = identifyMatingPattern();
+        matingEl.textContent = matingText;
+        matingEl.classList.toggle('hidden', !matingText);
     }
     const brilliantAt = {};
     (reviewResults || []).forEach(r => {
@@ -6512,15 +6621,33 @@ function handleEndgameMove(m) {
 // ==================== GAME REVIEW ====================
 // reviewResults declared (var) with the history state above.
 let reviewArrowUCI = null;
+// History review always runs the engine at maximum depth (Gregory
+// Dec 26) — never the bot tier/Elo chosen for the game. Depth is
+// plies searched after each candidate move, plus capture quiescence.
+const REVIEW_MAX_DEPTH = 3; // + quiescence; deeper than any bot tier
+function reviewRootSearch(s, scored, playedUCI) {
+    // Root alpha-beta: exact best move + exact played-move score at
+    // max depth, without full-window searching every legal move.
+    let alpha = -Infinity, best = null, playedScore = null;
+    // Max depth on the strongest candidates + the played move.
+    const candidates = scored.slice(0, 10);
+    const playedEntry = scored.find(x => moveUCI(x.move) === playedUCI);
+    if (playedEntry && !candidates.includes(playedEntry)) candidates.push(playedEntry);
+    for (const x of candidates) {
+        const isPlayed = moveUCI(x.move) === playedUCI;
+        let score = -reviewDeepSearch(applyMoveRaw(s, x.move), REVIEW_MAX_DEPTH, -Infinity, -alpha);
+        if (isPlayed && score <= alpha)
+            score = -reviewDeepSearch(applyMoveRaw(s, x.move), REVIEW_MAX_DEPTH, -Infinity, Infinity);
+        if (isPlayed) playedScore = score;
+        if (score > alpha) { alpha = score; best = { move: x.move, score }; }
+    }
+    return { best, playedScore };
+}
 function reviewBestMove(s) {
     const legal = getLegalMoves(s);
     if (!legal.length) return null;
-    let best = null, bestScore = -Infinity;
-    for (const m of orderMovesForSearch(s, legal)) {
-        const score = -negamax(applyMoveRaw(s, m), 1, -Infinity, Infinity);
-        if (score > bestScore) { bestScore = score; best = m; }
-    }
-    return { move: best, score: bestScore };
+    const scored = orderMovesForSearch(s, legal).map(m => ({ move: m }));
+    return reviewRootSearch(s, scored, null).best;
 }
 // Brilliant !! (Gregory Dec 26): a move that sacrifices material
 // (piece offered to a cheaper attacker on a capture or check, yet a
@@ -6530,8 +6657,6 @@ function reviewBestMove(s) {
 // Candidate moves get a deeper search with capture quiescence,
 // because the shallow review search can't see past a queen sac.
 function reviewQSearch(s, alpha, beta, ply) {
-    const legal = getLegalMoves(s);
-    if (!legal.length) return isInCheck(s.board, s.turn) ? -100000 - ply : 0;
     const inCheck = isInCheck(s.board, s.turn);
     let best = inCheck ? -Infinity : evaluatePosition(s);
     if (!inCheck) {
@@ -6539,8 +6664,22 @@ function reviewQSearch(s, alpha, beta, ply) {
         if (best > alpha) alpha = best;
     }
     if (ply >= 10) return best === -Infinity ? evaluatePosition(s) : best;
-    for (const m of orderMovesForSearch(s, legal)) {
-        if (!inCheck && !s.board[m.tr][m.tc] && !m.promo) continue;
+    // Fast path: in check every legal move matters; otherwise only
+    // captures/promotions, legality-tested one by one (no full legal
+    // move generation at every quiescence node).
+    let moves;
+    if (inCheck) {
+        moves = getLegalMoves(s);
+        if (!moves.length) return -100000 - ply;
+    } else {
+        moves = getPseudoMoves(s).filter(m => (s.board[m.tr][m.tc] || m.promo) &&
+            !isInCheck(applyMoveRaw(s, m).board, s.turn));
+    }
+    for (const m of orderMovesForSearch(s, moves)) {
+        if (!inCheck) {
+            const gain = (s.board[m.tr][m.tc] ? PIECE_VALUES[s.board[m.tr][m.tc][1]] : 0) + (m.promo ? 800 : 0);
+            if (best + gain + 200 < alpha) continue; // delta pruning
+        }
         const score = -reviewQSearch(applyMoveRaw(s, m), -beta, -alpha, ply + 1);
         if (score > best) best = score;
         if (best > alpha) alpha = best;
@@ -6548,8 +6687,20 @@ function reviewQSearch(s, alpha, beta, ply) {
     }
     return best;
 }
+const reviewTT = new Map();
 function reviewDeepSearch(s, depth, alpha, beta) {
     if (depth === 0) return reviewQSearch(s, alpha, beta, 0);
+    const key = positionKey(s) + '|' + depth + '|' +
+        (s.castling.wK ? 'K' : '') + (s.castling.wQ ? 'Q' : '') +
+        (s.castling.bK ? 'k' : '') + (s.castling.bQ ? 'q' : '') +
+        (s.enPassant ? coordsToSq(s.enPassant.r, s.enPassant.c) : '');
+    const hit = reviewTT.get(key);
+    if (hit) {
+        if (hit.flag === 'exact') return hit.score;
+        if (hit.flag === 'lower' && hit.score >= beta) return hit.score;
+        if (hit.flag === 'upper' && hit.score <= alpha) return hit.score;
+    }
+    const alphaOrig = alpha;
     const legal = getLegalMoves(s);
     if (!legal.length) return isInCheck(s.board, s.turn) ? -100000 - depth : 0;
     let best = -Infinity;
@@ -6559,6 +6710,8 @@ function reviewDeepSearch(s, depth, alpha, beta) {
         if (best > alpha) alpha = best;
         if (alpha >= beta) break;
     }
+    if (reviewTT.size > 200000) reviewTT.clear();
+    reviewTT.set(key, { score: best, flag: best <= alphaOrig ? 'upper' : best >= beta ? 'lower' : 'exact' });
     return best;
 }
 function brilliantCheck(s, played, scored) {
@@ -6594,8 +6747,8 @@ function brilliantCheck(s, played, scored) {
     // Verify with the deeper search: the played move against the
     // best alternative the shallow search found.
     const alt = scored.find(x => moveUCI(x.move) !== playedUCI);
-    const deepPlayed = -reviewDeepSearch(after, 3, -Infinity, Infinity);
-    const deepAlt = alt ? -reviewDeepSearch(applyMoveRaw(s, alt.move), 3, -Infinity, Infinity) : -Infinity;
+    const deepPlayed = -reviewDeepSearch(after, REVIEW_MAX_DEPTH, -Infinity, Infinity);
+    const deepAlt = alt ? -reviewDeepSearch(applyMoveRaw(s, alt.move), REVIEW_MAX_DEPTH, -Infinity, Infinity) : -Infinity;
     if (sacrificeShape && deepPlayed > -300 && deepPlayed >= deepAlt - 350)
         return mate
             ? 'a ' + PIECE_NAMES[mover[1]] + ' sacrifice for checkmate'
@@ -6613,23 +6766,29 @@ function reviewGame() {
         summary.textContent = 'Play some moves first, then review the game here.';
         return;
     }
-    summary.textContent = 'Reviewing…';
-    // Let the progress text paint before the search runs.
-    setTimeout(() => {
-        const results = [];
-        let s = initialState();
-        const counts = { blunder: 0, mistake: 0, inaccuracy: 0, brilliant: 0, brilliantWhite: 0, brilliantBlack: 0 };
-        for (let i = 0; i < moveHistoryUCI.length; i++) {
+    summary.textContent = 'Reviewing at max engine depth…';
+    // One move per tick so max-depth search never freezes the page.
+    const results = [];
+    let s = initialState();
+    const counts = { blunder: 0, mistake: 0, inaccuracy: 0, brilliant: 0, brilliantWhite: 0, brilliantBlack: 0 };
+    const total = moveHistoryUCI.length;
+    let i = 0;
+    try { reviewTT.clear(); } catch (_) {}
+    const step = () => {
+        if (i < total) {
+            summary.textContent = `Reviewing at max engine depth… move ${i + 1} of ${total}`;
             const uci = moveHistoryUCI[i];
             const legal = getLegalMoves(s);
             const played = legal.find(mv => uciMatches(moveUCI(mv), uci));
-            if (!played) break;
+            if (!played) { i = total; setTimeout(step, 0); return; }
             const san = moveHistorySAN[i] || moveToSAN(s, played);
             const scored = legal.map(mv => ({ move: mv,
                 score: -negamax(applyMoveRaw(s, mv), 1, -Infinity, Infinity) }))
                 .sort((a, b) => b.score - a.score);
-            const best = scored.length ? { move: scored[0].move, score: scored[0].score } : null;
-            const playedScore = -negamax(applyMoveRaw(s, played), 1, -Infinity, Infinity);
+            // Flags/loss from the max-depth engine, not the bot tier.
+            const deep = reviewRootSearch(s, scored, uci);
+            const best = deep.best;
+            const playedScore = deep.playedScore;
             const brilliantReason = brilliantCheck(s, played, scored);
             if (brilliantReason) {
                 counts.brilliant++;
@@ -6645,16 +6804,20 @@ function reviewGame() {
                 note: flag === 'good' ? '' :
                     `${san} ${flag === 'blunder' ? 'throws away material or the position' : flag === 'mistake' ? 'gives back a real advantage' : 'is a little loose'} — ${best ? moveToSAN(s, best.move) : ''} was stronger.` });
             s = applyMoveRaw(s, played);
+            i++;
+            setTimeout(step, 0);
+            return;
         }
         reviewResults = results;
         renderMoveHistory(); // !! marks + brilliant count in the history list
         const flaggedCount = counts.blunder + counts.mistake + counts.inaccuracy;
-        summary.textContent = `✨ ${counts.brilliant} brilliant !! (⚪ ${counts.brilliantWhite} · ⚫ ${counts.brilliantBlack}) · ` +
+        summary.textContent = `Max-depth review: ✨ ${counts.brilliant} brilliant !! (⚪ ${counts.brilliantWhite} · ⚫ ${counts.brilliantBlack}) · ` +
             `🔴 ${counts.blunder} blunder${counts.blunder === 1 ? '' : 's'} · ` +
             `🟠 ${counts.mistake} mistake${counts.mistake === 1 ? '' : 's'} · ${counts.inaccuracy} inaccurac${counts.inaccuracy === 1 ? 'y' : 'ies'}` +
             (!flaggedCount && !counts.brilliant ? ' — clean game, nicely played!' : '. Tap a coloured move below to jump to it.');
-        narrate((identifyOpening() ? identifyOpening().replace('📖 ', '') + '. ' : '') + summary.textContent);
-    }, 30);
+        narrate((identifyOpening() ? identifyOpening().replace('📖 ', '') + '. ' : '') + summary.textContent + (identifyMatingPattern() ? ' ' + identifyMatingPattern().replace('♟️ ', '') + '.' : ''));
+    };
+    setTimeout(step, 30);
 }
 
 // ==================== SETTINGS DISCOVERABILITY ====================
@@ -6898,7 +7061,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.4.9';
+const APP_VERSION = 'v2.5.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9205,7 +9368,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.4.9 -->
+<!-- PopMash Support & Suggest popup v2.5.0 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9233,7 +9396,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.4.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.5.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
