@@ -115,6 +115,8 @@
         .sq-last-move { box-shadow: inset 0 0 0 4px rgba(168, 85, 247, 0.85), inset 0 0 18px rgba(168, 85, 247, 0.35); } /* violet = previous move, never yellow */
         .sq-selected  { box-shadow: inset 0 0 0 4px #38bdf8, inset 0 0 22px rgba(56, 189, 248, 0.45); }
         .sq-premove { box-shadow: inset 0 0 0 4px #f97316, inset 0 0 22px rgba(249,115,22,.55); }
+        .move-confirm { position:fixed; left:50%; bottom:18%; transform:translateX(-50%); z-index:9999; display:flex; align-items:center; gap:14px; background:rgba(15,23,42,.96); border:2px solid #f59e0b; border-radius:999px; padding:10px 14px; box-shadow:0 12px 40px rgba(0,0,0,.55); color:#fff; font-weight:800; }
+        .move-confirm button { width:52px; height:52px; border-radius:999px; font-size:26px; font-weight:900; color:#fff; }
         .premove-badge { position:absolute; top:2px; right:2px; z-index:20; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#f97316; color:#fff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; pointer-events:none; }
         .sq-check     { background-color: rgba(239, 68, 68, 0.72) !important; box-shadow: inset 0 0 24px #7f1d1d; }
         .sq-study-origin { box-shadow: inset 0 0 0 4px #fbbf24, inset 0 0 24px rgba(251, 191, 36, 0.55); }
@@ -407,7 +409,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.3.0 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.3.1 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -602,7 +604,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.3.0</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.3.1</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -691,6 +693,7 @@
                         <p class="set-desc" style="margin-top:5px">0 turns premove off. Queued squares glow orange with their order number. Tap a queued square to clear the queue.</p>
                         <button id="btnPremoveClear" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Clear queued premoves</button>
                     </div>
+                    <div class="set-row"><button id="btnConfirmMoveToggle" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">✓ Confirm piece move: OFF</button><span class="set-desc">After picking a destination, tap ✓ to move or ✕ to cancel.</span></div>
                 </div>
             </details>
 
@@ -1255,6 +1258,8 @@ let selectedSq = null;
 let hoveredSq = null;
 // Premove (Gregory Dec 25): queue up to N moves while opponent thinks.
 let premoveOn = false, premoveMax = 3, premoveQueue = [], premoveSelectedSq = null, premoveDialOpen = false;
+let confirmMoveOn = false, moveConfirmBypass = null, pendingMoveConfirm = null;
+try { confirmMoveOn = localStorage.getItem('luminachess_confirm_move') === 'true'; } catch (_) {}
 try { const _pm = JSON.parse(localStorage.getItem('luminachess_premove') || '{}');
   if (typeof _pm.on === 'boolean') premoveOn = _pm.on;
   if (Number.isFinite(_pm.max)) premoveMax = Math.max(0, Math.min(5, _pm.max|0));
@@ -2335,6 +2340,14 @@ function handlePremoveClick(sqName) {
         const legal = getLegalMoves(vs);
         const matches = legal.filter(m => coordsToSq(m.fr,m.fc) === premoveSelectedSq && coordsToSq(m.tr,m.tc) === sqName);
         if (matches.length) {
+            if (confirmMoveOn && moveConfirmBypass !== premoveSelectedSq + sqName) {
+                const fromSq2 = premoveSelectedSq;
+                showMoveConfirm(fromSq2, sqName,
+                    () => { moveConfirmBypass = fromSq2 + sqName; premoveSelectedSq = fromSq2; handlePremoveClick(sqName); },
+                    () => { premoveSelectedSq = null; renderBoard(); });
+                return true;
+            }
+            moveConfirmBypass = null;
             if (matches[0].promo && matches.length > 1) {
                 const fromSq = premoveSelectedSq;
                 showPromotionPicker(matches, chosen => { premoveSelectedSq = fromSq; queuePremove(moveUCI(chosen)); });
@@ -2388,6 +2401,29 @@ function setPremoveMax(n) {
     savePremovePrefs(); renderPremoveSettings(); renderBoard();
 }
 
+
+function closeMoveConfirm() {
+    if (pendingMoveConfirm) pendingMoveConfirm.el.remove();
+    pendingMoveConfirm = null;
+}
+function showMoveConfirm(fromSq, toSq, onConfirm, onCancel) {
+    closeMoveConfirm();
+    const el = document.createElement('div');
+    el.className = 'move-confirm'; el.setAttribute('role','dialog'); el.setAttribute('aria-label',`Confirm move ${fromSq} to ${toSq}`);
+    el.innerHTML = `<span>${fromSq} → ${toSq}</span>`;
+    const yes = document.createElement('button'); yes.type='button'; yes.textContent='✓'; yes.title='Confirm move'; yes.setAttribute('aria-label','Confirm move'); yes.style.background='#16a34a';
+    const no = document.createElement('button'); no.type='button'; no.textContent='✕'; no.title='Cancel move'; no.setAttribute('aria-label','Cancel move'); no.style.background='#dc2626';
+    yes.addEventListener('click', () => { closeMoveConfirm(); onConfirm(); });
+    no.addEventListener('click', () => { closeMoveConfirm(); if (onCancel) onCancel(); });
+    el.appendChild(yes); el.appendChild(no); document.body.appendChild(el);
+    pendingMoveConfirm = { el };
+    yes.focus();
+}
+function renderConfirmMoveSettings() {
+    const b = document.getElementById('btnConfirmMoveToggle'); if (!b) return;
+    b.textContent = `✓ Confirm piece move: ${confirmMoveOn ? 'ON' : 'OFF'}`;
+    b.setAttribute('aria-pressed', confirmMoveOn ? 'true' : 'false');
+}
 function handleSquareClick(sqName, legalMoves) {
     if (premoveOpponentTurn()) { handlePremoveClick(sqName); return; }
     if (online && modeState === 'game') { onlHandleClick(sqName, legalMoves); return; }
@@ -2412,6 +2448,14 @@ function handleSquareClick(sqName, legalMoves) {
     if (selectedSq) {
         const match = legalMoves.find(m => coordsToSq(m.fr, m.fc) === selectedSq && coordsToSq(m.tr, m.tc) === sqName);
         if (match) {
+            if (confirmMoveOn && modeState === 'game' && moveConfirmBypass !== selectedSq + sqName) {
+                const fromSq2 = selectedSq;
+                showMoveConfirm(fromSq2, sqName,
+                    () => { moveConfirmBypass = fromSq2 + sqName; selectedSq = fromSq2; handleSquareClick(sqName, legalMoves); },
+                    () => { selectedSq = null; renderBoard(); });
+                return;
+            }
+            moveConfirmBypass = null;
             // Promotion: offer Queen / Rook / Bishop / Knight — never auto-queen.
             if (match.promo) {
                 const variants = promotionVariants(legalMoves, selectedSq, sqName);
@@ -6083,7 +6127,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.3.0';
+const APP_VERSION = 'v2.3.1';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6558,6 +6602,14 @@ function onlHandleClick(sqName, legalMoves) {
     if (selectedSq) {
         const match = legalMoves.find(m => coordsToSq(m.fr, m.fc) === selectedSq && coordsToSq(m.tr, m.tc) === sqName);
         if (match) {
+            if (confirmMoveOn && moveConfirmBypass !== selectedSq + sqName) {
+                const fromSq2 = selectedSq;
+                showMoveConfirm(fromSq2, sqName,
+                    () => { moveConfirmBypass = fromSq2 + sqName; selectedSq = fromSq2; onlHandleClick(sqName, legalMoves); },
+                    () => { selectedSq = null; renderBoard(); });
+                return;
+            }
+            moveConfirmBypass = null;
             // Promotion online too: pick Queen / Rook / Bishop / Knight first.
             if (match.promo) {
                 const variants = promotionVariants(legalMoves, selectedSq, sqName);
@@ -7711,6 +7763,13 @@ function init() {
         premoveDialOpen = !premoveDialOpen;
         if (premoveDialOpen && !premoveOn) setPremoveMax(premoveMax > 0 ? premoveMax : 3);
         renderPremoveSettings();
+    document.getElementById('btnConfirmMoveToggle').addEventListener('click', () => {
+        confirmMoveOn = !confirmMoveOn;
+        try { localStorage.setItem('luminachess_confirm_move', confirmMoveOn ? 'true' : 'false'); } catch (_) {}
+        if (!confirmMoveOn) closeMoveConfirm();
+        renderConfirmMoveSettings();
+    });
+    renderConfirmMoveSettings();
     });
     document.getElementById('premoveRange').addEventListener('input', e => setPremoveMax(+e.target.value));
     document.getElementById('premoveMinus').addEventListener('click', () => setPremoveMax(premoveMax - 1));
@@ -8181,7 +8240,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.3.0 -->
+<!-- PopMash Support & Suggest popup v2.3.1 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8209,7 +8268,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.3.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.3.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
