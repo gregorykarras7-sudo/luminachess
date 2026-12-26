@@ -41,7 +41,7 @@
         }
         /* Board layout */
         :root { --board-max: min(720px, 100%); --piece-size: 88%; --piece-scale: 1; }
-        .board-col { width: min(100%, var(--board-max)); margin-inline: auto; }
+        .board-col { width: 100%; max-width: 720px; width: min(100%, var(--board-max)); margin-left: auto; margin-right: auto; }
         @media (min-width: 1024px) {
             body[data-board-preset="xl"] .main-grid { grid-template-columns: minmax(0, 1fr); }
             body[data-board-preset="xl"] .board-col, body[data-board-preset="xl"] .side-col { grid-column: auto; }
@@ -50,6 +50,7 @@
         .board-wrap {
             position: relative;
             width: 100%;
+            max-width: 720px;
             max-width: var(--board-max);
             aspect-ratio: 1 / 1;
             margin: 0 auto;
@@ -57,6 +58,7 @@
             overflow: hidden;
             box-shadow: 0 25px 60px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08);
         }
+        .board-wrap:before { content: ""; display: block; padding-top: 100%; }
         /* Engine bar: vertical eval bar on the side of the board */
         .board-with-engine { display: flex; gap: 8px; align-items: stretch; justify-content: center; }
         .board-with-engine .board-wrap { flex: 1 1 auto; min-width: 0; }
@@ -83,12 +85,14 @@
             background: rgba(15,23,42,0.82); color: #f8fafc;
         }
         #boardGrid {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
             display: grid;
             grid-template-columns: repeat(8, 1fr);
             grid-template-rows: repeat(8, 1fr);
             width: 100%;
             height: 100%;
         }
+        @supports not (display: grid) { .board-square { float: left; width: 12.5%; height: 12.5%; } }
         .board-square {
             position: relative;
             display: flex;
@@ -322,6 +326,7 @@
         /* SVG overlay for arrows & piece lines */
         #arrowOverlay {
             position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
             inset: 0;
             width: 100%;
             height: 100%;
@@ -412,7 +417,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.0 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.1 · Dec 26</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -631,7 +636,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.4.0</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.4.1</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -6525,7 +6530,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.4.0';
+const APP_VERSION = 'v2.4.1';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -8831,7 +8836,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.4.0 -->
+<!-- PopMash Support & Suggest popup v2.4.1 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8859,7 +8864,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.4.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.4.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
