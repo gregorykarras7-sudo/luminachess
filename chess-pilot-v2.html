@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#0f172a" />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Legacy browser compat (v2.4.8): Galaxy Tab A 8.4 / old Samsung Internet.
+    <!-- Legacy browser compat (v2.4.9): Galaxy Tab A 8.4 / old Samsung Internet.
          Critical layout utilities are duplicated here so the board still shows
          even if the Tailwind Play CDN script cannot run on an old browser.
          Values match Tailwind; when Tailwind loads it simply re-states them. -->
@@ -117,7 +117,7 @@
         .side-col{margin-left:auto;margin-right:auto}
     </style>
     <script>
-    /* Legacy polyfills (v2.4.8) — separate block, ES5 syntax only, so it
+    /* Legacy polyfills (v2.4.9) — separate block, ES5 syntax only, so it
        parses and runs on old Samsung Internet / Chromium < 80. */
     (function () {
         if (!Array.prototype.flat) {
@@ -595,7 +595,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.8 · Dec 26</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.9 · Dec 26</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -814,7 +814,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.4.8</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.4.9</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1129,6 +1129,7 @@
                         <div id="reviewPanel" class="hidden mb-2">
                             <p id="reviewSummary" class="text-xs text-amber-100 leading-relaxed"></p>
                         </div>
+                        <p id="openingSummary" class="hidden text-xs font-bold text-sky-300 mb-2"></p>
                         <div id="moveHistoryList" class="space-y-1 text-xs font-mono"></div>
                         <details class="mt-2">
                             <summary class="text-[11px] font-semibold text-slate-400 cursor-pointer">🎨 Colour legend</summary>
@@ -3930,9 +3931,46 @@ function renderHistoryNav() {
     }
 }
 
+// Identify the opening played (Gregory Dec 26): longest prefix match
+// against the openings library. Ties are named honestly as possibilities.
+function identifyOpening() {
+    const played = moveHistoryUCI.length;
+    if (!played || typeof OPENINGS === 'undefined') return '';
+    let best = 0, matches = [];
+    for (const opening of OPENINGS) {
+        let n = 0;
+        while (n < played && n < opening.moves.length && uciMatches(moveHistoryUCI[n], opening.moves[n])) n++;
+        if (n > best) { best = n; matches = [opening]; }
+        else if (n === best && n > 0) matches.push(opening);
+    }
+    if (best < 2) return played >= 2 ? '📖 Opening: no library match' : '';
+    // A completed library line beats a longer line that merely shares it.
+    const completed = matches.filter(o => best >= o.moves.length);
+    if (completed.length) matches = completed;
+    const leftBook = played > best && matches.some(o => best < o.moves.length);
+    const devPly = best;
+    const devText = leftBook && moveHistorySAN[devPly]
+        ? `, left the book at ${Math.floor(devPly / 2) + 1}${devPly % 2 ? '…' : '.'} ${moveHistorySAN[devPly]}` : '';
+    if (matches.length > 1) {
+        const names = matches.slice(0, 4).map(o => o.name).join(', ') + (matches.length > 4 ? '…' : '');
+        return `📖 Opening: matched the first ${best} moves — could be ${names}${devText}`;
+    }
+    const opening = matches[0];
+    if (best >= opening.moves.length)
+        return `📖 Opening: ${opening.name} — full library line matched (${best} moves)${played > best ? ', out of book after that' : ''}`;
+    if (played <= best)
+        return `📖 Opening: ${opening.name} — in book for all ${played} moves played`;
+    return `📖 Opening: ${opening.name} — matched the first ${best} moves${devText}`;
+}
 function renderMoveHistory() {
     const list = document.getElementById('moveHistoryList');
     if (!list) return;
+    const openingEl = document.getElementById('openingSummary');
+    if (openingEl) {
+        const openingText = identifyOpening();
+        openingEl.textContent = openingText;
+        openingEl.classList.toggle('hidden', !openingText);
+    }
     const brilliantAt = {};
     (reviewResults || []).forEach(r => {
         if (r.brilliant && moveHistoryUCI[r.ply] === r.uci) {
@@ -6615,7 +6653,7 @@ function reviewGame() {
             `🔴 ${counts.blunder} blunder${counts.blunder === 1 ? '' : 's'} · ` +
             `🟠 ${counts.mistake} mistake${counts.mistake === 1 ? '' : 's'} · ${counts.inaccuracy} inaccurac${counts.inaccuracy === 1 ? 'y' : 'ies'}` +
             (!flaggedCount && !counts.brilliant ? ' — clean game, nicely played!' : '. Tap a coloured move below to jump to it.');
-        narrate(summary.textContent);
+        narrate((identifyOpening() ? identifyOpening().replace('📖 ', '') + '. ' : '') + summary.textContent);
     }, 30);
 }
 
@@ -6860,7 +6898,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.4.8';
+const APP_VERSION = 'v2.4.9';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9167,7 +9205,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.4.8 -->
+<!-- PopMash Support & Suggest popup v2.4.9 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9195,7 +9233,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.4.8', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.4.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
