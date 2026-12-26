@@ -412,7 +412,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.3.5 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.3.6 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -442,6 +442,8 @@
 
         <!-- Share toast -->
         <div id="shareToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-50 px-4 py-2.5 rounded-full text-sm font-bold bg-emerald-600 text-white shadow-2xl border border-emerald-300/60"></div>
+        <!-- PvP quick chat bubble -->
+        <div id="quickChatBubble" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 top-4 z-[60] max-w-[92vw] px-4 py-2.5 rounded-2xl text-sm font-extrabold bg-cyan-600 text-white shadow-2xl border border-cyan-300/70 text-center"></div>
 
         <!-- Order (Gregory Dec 25): 🌐 Play a Friend, then 🤖 Bot Mode / You play / ⚙️ Settings (collapsed), 💡 Moves, piece filters below Moves -->
 <!-- Online rooms -->
@@ -498,6 +500,19 @@
                     <button id="btnOnlineDraw" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">½ Offer draw</button>
                     <button id="btnOnlineRematch" class="hidden px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white transition">↻ Rematch</button>
                     <button id="btnOnlineLeave" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 transition">Leave room</button>
+                </div>
+                <div id="onlineQuickChat" class="space-y-1.5" aria-label="Quick chat">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">💬 Quick chat</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" data-quick-chat="hello" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-cyan-700 text-slate-100 border border-cyan-500/40 transition disabled:opacity-40">👋 Hello!</button>
+                        <button type="button" data-quick-chat="nice" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-cyan-700 text-slate-100 border border-cyan-500/40 transition disabled:opacity-40">👍 Nice move!</button>
+                        <button type="button" data-quick-chat="well" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-cyan-700 text-slate-100 border border-cyan-500/40 transition disabled:opacity-40">👏 Well played!</button>
+                        <button type="button" data-quick-chat="good" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-cyan-700 text-slate-100 border border-cyan-500/40 transition disabled:opacity-40">🤝 Good game!</button>
+                        <button type="button" data-quick-chat="thanks" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-cyan-700 text-slate-100 border border-cyan-500/40 transition disabled:opacity-40">🙏 Thanks!</button>
+                        <button type="button" data-quick-chat="thinking" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-cyan-700 text-slate-100 border border-cyan-500/40 transition disabled:opacity-40">🤔 Thinking…</button>
+                        <button type="button" data-quick-chat="oops" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-cyan-700 text-slate-100 border border-cyan-500/40 transition disabled:opacity-40">😅 Oops!</button>
+                        <button type="button" data-quick-chat="rematch" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-cyan-700 text-slate-100 border border-cyan-500/40 transition disabled:opacity-40">↻ Rematch?</button>
+                    </div>
                 </div>
             </div>
             <div id="onlineSavedWrap" class="hidden space-y-1.5">
@@ -610,7 +625,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.3.5</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.3.6</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -6503,7 +6518,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.3.5';
+const APP_VERSION = 'v2.3.6';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6525,6 +6540,45 @@ let onlinePendingInvite = null;
 let onlineNameSheetMode = 'invite'; // 'invite' | 'rename'
 let onlineUpdateCheckAt = 0;
 let onlinePanelExpanded = false; // Play a Friend starts closed; tap the bar to open
+const ONLINE_QUICK_CHATS = {
+    hello: '👋 Hello!', nice: '👍 Nice move!', well: '👏 Well played!',
+    good: '🤝 Good game!', thanks: '🙏 Thanks!', thinking: '🤔 Thinking…',
+    oops: '😅 Oops!', rematch: '↻ Rematch?'
+};
+const onlineQuickChatSeen = new Set();
+let onlineQuickChatTimer = null;
+function onlShowQuickChat(name, text, mine) {
+    const bubble = onlEl('quickChatBubble');
+    if (!bubble) return;
+    bubble.textContent = `${name || 'Friend'}: ${text}`;
+    bubble.classList.remove('hidden');
+    bubble.style.background = mine ? '#334155' : '#0891b2';
+    if (onlineQuickChatTimer) clearTimeout(onlineQuickChatTimer);
+    onlineQuickChatTimer = setTimeout(() => bubble.classList.add('hidden'), 4500);
+    if (!mine) { try { narrate(`${name || 'Your friend'} says ${text}`); } catch (_) {} }
+}
+function onlSendQuickChat(key) {
+    const text = ONLINE_QUICK_CHATS[key];
+    if (!online || !text) return;
+    if (!online.everConnected) { narrate('Quick chat opens once your friend joins the room.'); return; }
+    const t = onlTopics();
+    const sent = onlPublish(online.role === 'host' ? t.host : t.guest,
+        { type: 'quick-chat', id: onlId('chat'), chat: key });
+    if (!sent) { narrate('Reconnecting — try quick chat again in a moment.'); return; }
+    onlShowQuickChat('You', text, true);
+}
+function onlOnQuickChat(msg) {
+    const text = ONLINE_QUICK_CHATS[msg && msg.chat];
+    if (!text) return;
+    if (msg.id) {
+        if (onlineQuickChatSeen.has(msg.id)) return; // same chat via another relay
+        onlineQuickChatSeen.add(msg.id);
+        if (onlineQuickChatSeen.size > 100) onlineQuickChatSeen.clear();
+    }
+    online.everConnected = true;
+    onlShowQuickChat(onlSanitizeName(msg.name) || online.oppName || 'Friend', text, false);
+    onlRenderPanel();
+}
 
 function setOnlinePanelExpanded(expanded) {
     onlinePanelExpanded = !!expanded;
@@ -7235,6 +7289,8 @@ function onlOnMessage(topic, msg) {
             if (first && typeof clockStart === 'function' && clockState && !moveHistoryUCI.length) clockStart();
             if (first) narrate(`${online.oppName || 'Your friend'} joined the room. ${state.turn === online.myColor ? 'Your move.' : 'Their move.'}`);
             onlPersist(); onlRenderPanel(); renderStatus();
+        } else if (msg.type === 'quick-chat') {
+            onlOnQuickChat(msg);
         } else if (msg.type === 'action') {
             online.everConnected = true;
             onlOnGuestAction(msg);
@@ -7256,6 +7312,8 @@ function onlOnMessage(topic, msg) {
             }
             if (online.stateReceived) online.everConnected = true;
             onlPersist(); onlRenderPanel();
+        } else if (msg.type === 'quick-chat') {
+            onlOnQuickChat(msg);
         } else if (msg.type === 'state') {
             onlOnState(msg);
             if (online.ackReceived) online.everConnected = true;
@@ -7461,6 +7519,7 @@ function onlRenderPanel() {
         applyRatedFriendLock();
         const rematch = onlEl('btnOnlineRematch');
         if (rematch) rematch.classList.toggle('hidden', !online.result);
+        document.querySelectorAll('[data-quick-chat]').forEach(b => { b.disabled = !online.everConnected; });
         const resign = onlEl('btnOnlineResign'), draw = onlEl('btnOnlineDraw');
         if (resign) resign.disabled = !!online.result;
         if (draw) draw.disabled = !!online.result || online.drawOfferBy === online.myColor;
@@ -7647,6 +7706,8 @@ function initOnline() {
         onlPersist(); onlRenderPanel(); renderAll();
         narrate('Book hint ' + (online.bookHint ? 'ON — gold arrow shows the book move on your turn.' : 'OFF.'));
     });
+    document.querySelectorAll('[data-quick-chat]').forEach(b =>
+        b.addEventListener('click', () => onlSendQuickChat(b.dataset.quickChat)));
     const resign = onlEl('btnOnlineResign');
     if (resign) resign.addEventListener('click', () => { if (online && !online.result) onlGuestAction('resign'); });
     const draw = onlEl('btnOnlineDraw');
@@ -8672,7 +8733,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.3.5 -->
+<!-- PopMash Support & Suggest popup v2.3.6 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8700,7 +8761,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.3.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.3.6', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
