@@ -161,6 +161,9 @@
         .chess-piece.piece-b .piece-detail { stroke: #f8fafc; }
         .chess-piece.piece-w .piece-detail-dot { fill: #0f172a; }
         .chess-piece.piece-b .piece-detail-dot { fill: #f8fafc; }
+        /* Egyptian shape accent: gold trim */
+        .chess-piece .piece-accent { fill: none; stroke: #f5c542; stroke-width: 3.5; stroke-linecap: round; }
+        .chess-piece .piece-accent-dot { fill: #f5c542; }
         /* Piece style variations (v1.4.22): body[data-piece-style] drives SVG fill/stroke/glow.
            White stays light-filled, black stays dark-filled in every style. */
         .style-btn.active { outline: 2px solid #34d399; background: rgba(52,211,153,0.18); color: #a7f3d0; }
@@ -402,7 +405,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.2.8 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.2.9 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -597,7 +600,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.2.8</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.2.9</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -638,6 +641,7 @@
                             <button data-piece-shape="staunton" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Classic</button>
                             <button data-piece-shape="modern" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Modern</button>
                             <button data-piece-shape="mech" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🤖 Sci-Fi Mech</button>
+                            <button data-piece-shape="egyptian" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🏺 Egyptian</button>
                         </div>
                         <div class="set-label" style="margin-top:10px">Colour</div>
                         <div class="pick-grid">
@@ -969,11 +973,19 @@ B: '<path class="piece-detail" d="M50 18L50 4"/><circle class="piece-detail-dot"
 Q: '<path class="piece-detail" d="M18 30L8 12"/><circle class="piece-detail-dot" cx="8" cy="11" r="4.5"/><path class="piece-detail" d="M50 24L50 6"/><circle class="piece-detail-dot" cx="50" cy="6" r="4.5"/><path class="piece-detail" d="M82 30L92 12"/><circle class="piece-detail-dot" cx="92" cy="11" r="4.5"/><path class="piece-shape" d="M18 74L14 28L36 50L50 24L64 50L86 28L82 74Z"/><rect class="piece-shape" x="20" y="74" width="60" height="18" rx="3"/><path class="piece-detail" d="M36 62L64 62"/><circle class="piece-detail-dot" cx="50" cy="54" r="3.5"/>',
 K: '<path class="piece-detail" d="M50 20L50 2"/><circle class="piece-detail-dot" cx="50" cy="4" r="4"/><path class="piece-shape" d="M42 8L58 8L58 16L68 16L68 28L58 28L58 36L42 36L42 28L32 28L32 16L42 16Z"/><path class="piece-shape" d="M20 76L28 44L40 34L60 34L72 44L80 76Z"/><rect class="piece-shape" x="20" y="76" width="60" height="16" rx="3"/><path class="piece-detail" d="M36 58L64 58"/><circle class="piece-detail-dot" cx="50" cy="66" r="3.5"/><path class="piece-detail" d="M34 84L66 84"/>',
 };
-const PIECE_SHAPES = ['default','staunton','modern','mech'];
+const PIECE_PATHS_EGYPTIAN = {
+P: '<ellipse class="piece-shape" cx="50" cy="20" rx="14" ry="14"/><path class="piece-shape" d="M34 38L66 38L66 46L60 46L60 54L66 54L72 78L78 78L78 90L22 90L22 78L28 78L34 54L40 54L40 46L34 46Z"/><path class="piece-accent" d="M42 20L58 20"/><circle class="piece-accent-dot" cx="50" cy="20" r="3"/><path class="piece-accent" d="M38 66L62 66"/>',
+R: '<path class="piece-shape" d="M24 10L36 10L36 20L44 20L44 10L56 10L56 20L64 20L64 10L76 10L76 32L68 32L68 44L62 44L62 62L68 62L68 76L76 76L76 90L24 90L24 76L32 76L32 62L38 62L38 44L32 44L32 32L24 32Z"/><path class="piece-accent" d="M42 58L50 46L58 58"/><path class="piece-accent" d="M42 58L58 58"/><circle class="piece-accent-dot" cx="50" cy="53" r="2.2"/>',
+N: '<path class="piece-shape" d="M22 92L28 72L34 60L18 56L10 44L18 34L28 24L30 4L40 18L52 10L60 22L68 32L58 40L68 50L58 58L68 68L62 80L80 92Z"/><circle class="piece-detail-dot" cx="34" cy="30" r="4.6"/><circle class="piece-detail-dot" cx="19" cy="43" r="2.6"/><path class="piece-detail" d="M28 53L42 44"/><path class="piece-accent" d="M54 24L44 40"/><path class="piece-accent" d="M62 38L50 54"/><path class="piece-accent" d="M64 56L54 68"/>',
+B: '<ellipse class="piece-shape" cx="50" cy="7" rx="5" ry="5"/><path class="piece-shape" d="M50 12L68 38L68 52L60 52L60 62L40 62L40 52L32 52L32 38Z"/><path class="piece-shape" d="M30 66L70 66L70 74L62 74L74 90L26 90L38 74L30 74Z"/><path class="piece-detail" d="M41 34L59 52"/><path class="piece-detail" d="M59 34L41 52"/><path class="piece-accent" d="M50 62L50 48"/><path class="piece-accent" d="M44 55L56 55"/>',
+Q: '<ellipse class="piece-shape" cx="18" cy="18" rx="6" ry="6"/><ellipse class="piece-shape" cx="50" cy="8" rx="6" ry="6"/><ellipse class="piece-shape" cx="82" cy="18" rx="6" ry="6"/><path class="piece-shape" d="M20 74L14 24L32 42L50 14L68 42L86 24L80 74L70 74L70 82L30 82L30 74Z"/><path class="piece-shape" d="M24 84L76 84L80 90L20 90Z"/><circle class="piece-accent-dot" cx="50" cy="62" r="3.4"/><path class="piece-accent" d="M38 70L62 70"/><path class="piece-accent" d="M42 76L58 76"/>',
+K: '<path class="piece-shape" d="M44 0L56 0L56 10L68 10L68 22L56 22L56 32L44 32L44 22L32 22L32 10L44 10Z"/><path class="piece-shape" d="M28 74L32 54L38 54L38 42L44 34L56 34L62 42L62 54L68 54L72 74L64 74L64 82L36 82L36 74Z"/><path class="piece-shape" d="M24 84L76 84L80 90L20 90Z"/><path class="piece-accent" d="M38 62L62 62"/><path class="piece-accent" d="M40 68L60 68"/>'
+};
+const PIECE_SHAPES = ['default','staunton','modern','mech','egyptian'];
 let pieceShape = 'default';
 try { pieceShape = localStorage.getItem('luminachess_piece_shape') || 'default'; } catch (_) {}
 if (!PIECE_SHAPES.includes(pieceShape)) pieceShape = 'default';
-function activePiecePaths() { return pieceShape==='staunton' ? PIECE_PATHS_STAUNTON : pieceShape==='modern' ? PIECE_PATHS_MODERN : pieceShape==='mech' ? PIECE_PATHS_MECH : PIECE_PATHS; }
+function activePiecePaths() { return pieceShape==='staunton' ? PIECE_PATHS_STAUNTON : pieceShape==='modern' ? PIECE_PATHS_MODERN : pieceShape==='mech' ? PIECE_PATHS_MECH : pieceShape==='egyptian' ? PIECE_PATHS_EGYPTIAN : PIECE_PATHS; }
 function makePieceSVG(color, type) {
     const fill = (PIECE_COLORS[type] && PIECE_COLORS[type].hex) || '#10b981';
     return `<svg class="chess-piece piece-${color}" style="--piece-fill:${fill}" viewBox="0 0 100 100" aria-hidden="true">${activePiecePaths()[type]}</svg>`;
@@ -5940,7 +5952,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.2.8';
+const APP_VERSION = 'v2.2.9';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -8037,7 +8049,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.2.8 -->
+<!-- PopMash Support & Suggest popup v2.2.9 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8065,7 +8077,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.2.8', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.2.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
