@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#0f172a" />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Legacy browser compat (v2.4.5): Galaxy Tab A 8.4 / old Samsung Internet.
+    <!-- Legacy browser compat (v2.4.6): Galaxy Tab A 8.4 / old Samsung Internet.
          Critical layout utilities are duplicated here so the board still shows
          even if the Tailwind Play CDN script cannot run on an old browser.
          Values match Tailwind; when Tailwind loads it simply re-states them. -->
@@ -117,7 +117,7 @@
         .side-col{margin-left:auto;margin-right:auto}
     </style>
     <script>
-    /* Legacy polyfills (v2.4.5) — separate block, ES5 syntax only, so it
+    /* Legacy polyfills (v2.4.6) — separate block, ES5 syntax only, so it
        parses and runs on old Samsung Internet / Chromium < 80. */
     (function () {
         if (!Array.prototype.flat) {
@@ -595,7 +595,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.5 · Dec 26</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.4.6 · Dec 26</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -814,7 +814,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.4.5</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.4.6</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1130,7 +1130,7 @@
                             <p id="reviewSummary" class="text-xs text-amber-100 leading-relaxed"></p>
                             <div id="reviewList" class="space-y-1"></div>
                         </div>
-                        <p class="text-[11px] font-semibold text-slate-300 mb-2">Guide Lines ON + Review: <span class="text-blue-300">🔵 brilliant !!</span> · <span class="text-emerald-300">🟢 good/best</span> · <span class="text-orange-300">🟠 inaccuracy</span> · <span class="text-rose-300">🔴 blunder</span> · gold arrow = better move</p>
+                        <p class="text-[11px] font-semibold text-slate-300 mb-2">Guide Lines ON + Review: <span class="text-blue-300">🔵 brilliant !!</span> · <span class="text-emerald-300">🟢 good/best</span> · <span class="text-orange-300">🟠 inaccuracy</span> · <span class="text-rose-300">🔴 blunder</span> · gold arrow = best move from here, adjusts as you step</p>
                         <p id="brilliantSummary" class="text-xs font-bold text-blue-300 mb-2">✨ Brilliant moves !!: tap Review game to count them</p>
                         <div id="moveHistoryList" class="space-y-1 text-xs font-mono"></div>
                     </div>
@@ -4152,9 +4152,9 @@ function renderBoard() {
     if (modeState === 'quiz') bookUCI = null;
     const reviewHL = currentReviewHighlight();
     if (reviewArrowUCI && modeState === 'game') bookUCI = reviewArrowUCI;
-    else if (reviewHL && reviewHL.result.bestUCI && reviewHL.result.bestUCI !== reviewHL.result.uci &&
-             reviewHL.info.key !== 'good' && reviewHL.info.key !== 'brilliant')
-        bookUCI = reviewHL.result.bestUCI; // gold guide arrow = better move
+    // Otherwise bookUCI stays the guide line for THIS position:
+    // getLearningGuidance() is keyed by position + viewIndex, so the
+    // gold arrow re-adjusts on every History step back/forth.
     const studyFrom = ((learningMode || modeState !== 'game') && bookUCI) ? bookUCI.slice(0, 2) : null;
     const studyTo = ((learningMode || modeState !== 'game') && bookUCI) ? bookUCI.slice(2, 4) : null;
     const patternHL = patternHighlightSquares();
@@ -6886,7 +6886,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.4.5';
+const APP_VERSION = 'v2.4.6';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9193,7 +9193,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.4.5 -->
+<!-- PopMash Support & Suggest popup v2.4.6 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9221,7 +9221,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.4.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.4.6', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
