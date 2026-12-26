@@ -402,7 +402,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.2.6 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.2.7 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -595,7 +595,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.2.6</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.2.7</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -2956,6 +2956,62 @@ function isDrawPosition() {
     return stateSnapshots.slice(0, viewIndex + 1).filter(s => key(s) === current).length >= 3;
 }
 
+
+// ---- Game-end announcement bubble (checkmate / stalemate / draw) ----
+let endBubbleShownKey = '';
+function hideEndBubble(){ const el=document.getElementById('endBubble'); if(el) el.remove(); }
+function maybeShowEndBubble(){
+  try{
+    if(typeof modeState!=='undefined' && modeState!=='game') return;
+    if(typeof viewIndex!=='undefined' && typeof moveHistoryUCI!=='undefined' && viewIndex!==moveHistoryUCI.length) return;
+    let title='', sub='', icon='🏆';
+    if(typeof online!=='undefined' && online && online.result){
+      const r=online.result;
+      if(r.type==='checkmate'){ title='Checkmate!'; }
+      else if(r.type==='stalemate'){ title='Stalemate'; icon='🤝'; }
+      else if(r.type && r.type.indexOf('draw')===0){ title='Draw'; icon='🤝'; }
+      else return;
+      sub=r.text||'';
+    } else {
+      const legal=getLegalMoves(state);
+      if(legal.length===0){
+        if(isInCheck(state.board,state.turn)){
+          const winner=state.turn==='w'?'Black':'White';
+          title='Checkmate!';
+          sub=winner+' wins'+(typeof gameMode!=='undefined'&&gameMode!=='human'&&gameMode!=='online' ? (((flipped?'b':'w')===(winner==='White'?'w':'b'))?' — you win! 🎉':' — the bot wins') : '');
+        } else { title='Stalemate'; icon='🤝'; sub='No legal moves — draw'; }
+      } else if(typeof isDrawPosition==='function' && isDrawPosition()){
+        title='Draw'; icon='🤝'; sub='Drawn position';
+      } else return;
+    }
+    const key=title+'|'+sub+'|'+(moveHistoryUCI?moveHistoryUCI.join(','):'')+'|'+(online&&online.result?online.result.type:'');
+    if(key===endBubbleShownKey) return;
+    endBubbleShownKey=key;
+    hideEndBubble();
+    const wrap=document.createElement('div');
+    wrap.id='endBubble'; wrap.setAttribute('role','alertdialog'); wrap.setAttribute('aria-label',title+' '+sub);
+    wrap.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.55);padding:20px';
+    wrap.innerHTML='<div style="background:linear-gradient(160deg,#1e293b,#0f172a);border:3px solid #f59e0b;border-radius:28px;padding:28px 26px;max-width:360px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6);color:#f8fafc">'
+      +'<div style="font-size:54px;line-height:1">'+icon+'</div>'
+      +'<div style="font-size:38px;font-weight:900;margin:8px 0 4px">'+title+'</div>'
+      +'<div style="font-size:18px;font-weight:700;color:#fcd34d;margin-bottom:20px">'+sub+'</div>'
+      +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
+      +'<button id="endBubbleAgain" style="background:#059669;color:#fff;border:0;border-radius:14px;padding:12px 20px;font-size:16px;font-weight:800;cursor:pointer">↻ Play again</button>'
+      +'<button id="endBubbleClose" style="background:#334155;color:#f8fafc;border:0;border-radius:14px;padding:12px 20px;font-size:16px;font-weight:800;cursor:pointer">Review board</button>'
+      +'</div></div>';
+    document.body.appendChild(wrap);
+    const close=()=>{ hideEndBubble(); };
+    wrap.querySelector('#endBubbleClose').addEventListener('click',close);
+    wrap.addEventListener('click',e=>{ if(e.target===wrap) close(); });
+    wrap.querySelector('#endBubbleAgain').addEventListener('click',()=>{
+      hideEndBubble(); endBubbleShownKey='';
+      if(typeof online!=='undefined' && online){ const b=document.getElementById('btnOnlineRematch'); if(b && !b.classList.contains('hidden')){ b.click(); return; } }
+      if(typeof resetGame==='function') resetGame();
+    });
+    const again=wrap.querySelector('#endBubbleAgain'); if(again) again.focus();
+  }catch(_){ }
+}
+
 function renderStatus() {
     const badge = document.getElementById('statusBadge');
     if (!badge) return;
@@ -3001,6 +3057,7 @@ function renderStatus() {
         badge.style.background = '#020617'; badge.style.color = '#ffffff';
         badge.style.borderColor = inCheck ? '#f59e0b' : '#94a3b8';
     }
+    maybeShowEndBubble();
 }
 
 function renderHistoryNav() {
@@ -5845,7 +5902,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.2.6';
+const APP_VERSION = 'v2.2.7';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7933,7 +7990,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.2.6 -->
+<!-- PopMash Support & Suggest popup v2.2.7 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -7961,7 +8018,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.2.6', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.2.7', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
