@@ -168,6 +168,9 @@
         /* Egyptian shape accent: gold trim */
         .chess-piece .piece-accent { fill: none; stroke: #f5c542; stroke-width: 3.5; stroke-linecap: round; }
         .chess-piece .piece-accent-dot { fill: #f5c542; }
+        /* Ice shape accent: frost blue */
+        body[data-piece-shape="ice"] .chess-piece .piece-accent { stroke: #7dd3fc; }
+        body[data-piece-shape="ice"] .chess-piece .piece-accent-dot { fill: #7dd3fc; }
         /* Piece style variations (v1.4.22): body[data-piece-style] drives SVG fill/stroke/glow.
            White stays light-filled, black stays dark-filled in every style. */
         .style-btn.active { outline: 2px solid #34d399; background: rgba(52,211,153,0.18); color: #a7f3d0; }
@@ -409,7 +412,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.3.2 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.3.3 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -604,7 +607,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.3.2</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.3.3</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -646,6 +649,7 @@
                             <button data-piece-shape="modern" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Modern</button>
                             <button data-piece-shape="mech" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🤖 Sci-Fi Mech</button>
                             <button data-piece-shape="egyptian" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🏺 Egyptian</button>
+                            <button data-piece-shape="ice" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">❄️ Ice</button>
                         </div>
                         <div class="set-label" style="margin-top:10px">Colour</div>
                         <div class="pick-grid">
@@ -1005,11 +1009,19 @@ B: '<ellipse class="piece-shape" cx="50" cy="7" rx="5" ry="5"/><path class="piec
 Q: '<ellipse class="piece-shape" cx="18" cy="18" rx="6" ry="6"/><ellipse class="piece-shape" cx="50" cy="8" rx="6" ry="6"/><ellipse class="piece-shape" cx="82" cy="18" rx="6" ry="6"/><path class="piece-shape" d="M20 74L14 24L32 42L50 14L68 42L86 24L80 74L70 74L70 82L30 82L30 74Z"/><path class="piece-shape" d="M24 84L76 84L80 90L20 90Z"/><circle class="piece-accent-dot" cx="50" cy="62" r="3.4"/><path class="piece-accent" d="M38 70L62 70"/><path class="piece-accent" d="M42 76L58 76"/>',
 K: '<path class="piece-shape" d="M44 0L56 0L56 10L68 10L68 22L56 22L56 32L44 32L44 22L32 22L32 10L44 10Z"/><path class="piece-shape" d="M28 74L32 54L38 54L38 42L44 34L56 34L62 42L62 54L68 54L72 74L64 74L64 82L36 82L36 74Z"/><path class="piece-shape" d="M24 84L76 84L80 90L20 90Z"/><path class="piece-accent" d="M38 62L62 62"/><path class="piece-accent" d="M40 68L60 68"/>'
 };
-const PIECE_SHAPES = ['default','staunton','modern','mech','egyptian'];
+const PIECE_PATHS_ICE = {
+P: '<ellipse class="piece-shape" cx="50" cy="20" rx="16" ry="16"/><path class="piece-shape" d="M30 40L70 40L64 50L36 50Z"/><path class="piece-shape" d="M38 50L37.4184 52.551L36.8163 55.0612L36.1939 57.5306L35.551 59.9592L34.8878 62.3469L34.2041 64.6939L33.5 67L32.7755 69.2653L32.0306 71.4898L31.2653 73.6735L30.4796 75.8163L29.6735 77.9184L28.8469 79.9796L28 82L31.1429 82.7959L34.2857 83.4694L37.4286 84.0204L40.5714 84.449L43.7143 84.7551L46.8571 84.9388L50 85L53.1429 84.9388L56.2857 84.7551L59.4286 84.449L62.5714 84.0204L65.7143 83.4694L68.8571 82.7959L72 82L71.1531 79.9796L70.3265 77.9184L69.5204 75.8163L68.7347 73.6735L67.9694 71.4898L67.2245 69.2653L66.5 67L65.7959 64.6939L65.1122 62.3469L64.449 59.9592L63.8061 57.5306L63.1837 55.0612L62.5816 52.551L62 50Z"/><path class="piece-shape" d="M24 82L76 82L72 92L64 84L56 94L48 84L40 94L32 84L26 92Z"/><path class="piece-accent" d="M50 14L50 30"/><path class="piece-accent" d="M42 22L58 22"/><path class="piece-accent" d="M38 30L44 36L50 32L56 36L62 30"/><circle class="piece-accent-dot" cx="50" cy="10" r="2.6"/>',
+R: '<path class="piece-shape" d="M22 32L22 10L34 10L34 20L43 20L43 10L57 10L57 20L66 20L66 10L78 10L78 32L68 38L66 66L74 82L26 82L34 66L32 38Z"/><path class="piece-shape" d="M22 82L78 82L74 92L64 84L54 95L44 84L34 95L26 84L18 92Z"/><path class="piece-accent" d="M50 38L50 72"/><path class="piece-accent" d="M50 42L64 58L50 58"/><path class="piece-accent" d="M50 48L38 62L50 62"/><circle class="piece-accent-dot" cx="50" cy="36" r="2.6"/>',
+N: '<path class="piece-shape" d="M22 92L30 78L24 70L34 58L26 54L12 48L8 38L18 30L30 20L34 2L43 15L52 3L57 17L72 12L63 26L80 28L66 40L84 46L68 56L82 68L67 72L78 86L84 92L74 86L64 95L54 85L44 94L34 85L26 92Z"/><circle class="piece-detail-dot" cx="32" cy="30" r="5.2"/><circle class="piece-detail-dot" cx="16" cy="42" r="3"/><path class="piece-detail" d="M24 52L40 42"/><path class="piece-accent" d="M27 25L37 35"/><path class="piece-accent" d="M37 25L27 35"/><path class="piece-accent" d="M32 23L32 37"/><path class="piece-accent" d="M8 44L-2 40"/><path class="piece-accent" d="M10 50L0 52"/><circle class="piece-accent-dot" cx="2" cy="36" r="2.4"/><circle class="piece-accent-dot" cx="4" cy="56" r="2"/><path class="piece-accent" d="M58 24L50 42"/><path class="piece-accent" d="M66 46L54 62"/><path class="piece-accent" d="M62 68L50 80"/><path class="piece-accent" d="M34 80L64 80"/><circle class="piece-accent-dot" cx="66" cy="34" r="3"/>',
+B: '<ellipse class="piece-shape" cx="50" cy="8" rx="6" ry="6"/><path class="piece-shape" d="M50 12L53.0204 14.5714L55.7959 17.1429L58.3265 19.7143L60.6122 22.2857L62.6531 24.8571L64.449 27.4286L66 30L67.3061 32.5714L68.3673 35.1429L69.1837 37.7143L69.7551 40.2857L70.0816 42.8571L70.1633 45.4286L70 48L69.3673 49.949L68.6122 51.7959L67.7347 53.5408L66.7347 55.1837L65.6122 56.7245L64.3673 58.1633L63 59.5L61.5102 60.7347L59.898 61.8673L58.1633 62.898L56.3061 63.8265L54.3265 64.6531L52.2245 65.3776L50 66L47.7755 65.3776L45.6735 64.6531L43.6939 63.8265L41.8367 62.898L40.102 61.8673L38.4898 60.7347L37 59.5L35.6327 58.1633L34.3878 56.7245L33.2653 55.1837L32.2653 53.5408L31.3878 51.7959L30.6327 49.949L30 48L29.8367 45.4286L29.9184 42.8571L30.2449 40.2857L30.8163 37.7143L31.6327 35.1429L32.6939 32.5714L34 30L35.551 27.4286L37.3469 24.8571L39.3878 22.2857L41.6735 19.7143L44.2041 17.1429L46.9796 14.5714L50 12Z"/><path class="piece-shape" d="M28 68L72 68L66 76L34 76Z"/><path class="piece-shape" d="M24 78L76 78L72 90L62 82L52 94L42 82L32 94L24 84L18 90Z"/><path class="piece-detail" d="M40 32L60 54"/><path class="piece-detail" d="M60 32L40 54"/><path class="piece-accent" d="M50 64L50 44"/><path class="piece-accent" d="M50 46L62 56L50 56"/>',
+Q: '<ellipse class="piece-shape" cx="17" cy="19" rx="7" ry="7"/><ellipse class="piece-shape" cx="50" cy="9" rx="7" ry="7"/><ellipse class="piece-shape" cx="83" cy="19" rx="7" ry="7"/><path class="piece-shape" d="M20 74L18.9184 69.5L17.9592 65.1429L17.1224 60.9286L16.4082 56.8571L15.8163 52.9286L15.3469 49.1429L15 45.5L14.7755 42L14.6735 38.6429L14.6939 35.4286L14.8367 32.3571L15.102 29.4286L15.4898 26.6429L16 24L17.551 25.9592L19.0612 27.8367L20.5306 29.6327L21.9592 31.3469L23.3469 32.9796L24.6939 34.5306L26 36L27.2653 37.3878L28.4898 38.6939L29.6735 39.9184L30.8163 41.0612L31.9184 42.1224L32.9796 43.102L34 44L35.0102 41.4643L36.0408 39L37.0918 36.6071L38.1633 34.2857L39.2551 32.0357L40.3673 29.8571L41.5 27.75L42.6531 25.7143L43.8265 23.75L45.0204 21.8571L46.2347 20.0357L47.4694 18.2857L48.7245 16.6071L50 15L51.2755 16.6071L52.5306 18.2857L53.7653 20.0357L54.9796 21.8571L56.1735 23.75L57.3469 25.7143L58.5 27.75L59.6327 29.8571L60.7449 32.0357L61.8367 34.2857L62.9082 36.6071L63.9592 39L64.9898 41.4643L66 44L67.0204 43.102L68.0816 42.1224L69.1837 41.0612L70.3265 39.9184L71.5102 38.6939L72.7347 37.3878L74 36L75.3061 34.5306L76.6531 32.9796L78.0408 31.3469L79.4694 29.6327L80.9388 27.8367L82.449 25.9592L84 24L84.5102 26.6429L84.898 29.4286L85.1633 32.3571L85.3061 35.4286L85.3265 38.6429L85.2245 42L85 45.5L84.6531 49.1429L84.1837 52.9286L83.5918 56.8571L82.8776 60.9286L82.0408 65.1429L81.0816 69.5L80 74L75.7143 75.0612L71.4286 75.9592L67.1429 76.6939L62.8571 77.2653L58.5714 77.6735L54.2857 77.9184L50 78L45.7143 77.9184L41.4286 77.6735L37.1429 77.2653L32.8571 76.6939L28.5714 75.9592L24.2857 75.0612L20 74Z"/><path class="piece-shape" d="M20 76L80 76L76 90L64 80L54 94L44 80L32 94L22 82L14 90Z"/><circle class="piece-accent-dot" cx="50" cy="60" r="3.4"/><path class="piece-accent" d="M50 46L50 74"/><path class="piece-accent" d="M36 60L64 60"/><path class="piece-accent" d="M40 50L60 70"/><path class="piece-accent" d="M60 50L40 70"/>',
+K: '<path class="piece-shape" d="M43 0L57 0L57 9L70 9L70 23L57 23L57 34L43 34L43 23L30 23L30 9L43 9Z"/><path class="piece-shape" d="M28 74L28.0612 70.3469L28.2449 66.8163L28.551 63.4082L28.9796 60.1224L29.5306 56.9592L30.2041 53.9184L31 51L31.9184 48.2041L32.9592 45.5306L34.1224 42.9796L35.4082 40.551L36.8163 38.2449L38.3469 36.0612L40 34L41.4286 33.4694L42.8571 33.0204L44.2857 32.6531L45.7143 32.3673L47.1429 32.1633L48.5714 32.0408L50 32L51.4286 32.0408L52.8571 32.1633L54.2857 32.3673L55.7143 32.6531L57.1429 33.0204L58.5714 33.4694L60 34L61.6531 36.0612L63.1837 38.2449L64.5918 40.551L65.8776 42.9796L67.0408 45.5306L68.0816 48.2041L69 51L69.7959 53.9184L70.4694 56.9592L71.0204 60.1224L71.449 63.4082L71.7551 66.8163L71.9388 70.3469L72 74L68.8571 74.7959L65.7143 75.4694L62.5714 76.0204L59.4286 76.449L56.2857 76.7551L53.1429 76.9388L50 77L46.8571 76.9388L43.7143 76.7551L40.5714 76.449L37.4286 76.0204L34.2857 75.4694L31.1429 74.7959L28 74Z"/><path class="piece-shape" d="M22 76L78 76L74 90L62 80L52 94L42 80L30 94L22 82L16 90Z"/><path class="piece-accent" d="M50 42L50 68"/><path class="piece-accent" d="M40 50L60 50"/><path class="piece-accent" d="M36 62L43 70L50 65L57 70L64 62"/><circle class="piece-accent-dot" cx="50" cy="40" r="2.8"/>',
+};
+const PIECE_SHAPES = ['default','staunton','modern','mech','egyptian','ice'];
 let pieceShape = 'default';
 try { pieceShape = localStorage.getItem('luminachess_piece_shape') || 'default'; } catch (_) {}
 if (!PIECE_SHAPES.includes(pieceShape)) pieceShape = 'default';
-function activePiecePaths() { return pieceShape==='staunton' ? PIECE_PATHS_STAUNTON : pieceShape==='modern' ? PIECE_PATHS_MODERN : pieceShape==='mech' ? PIECE_PATHS_MECH : pieceShape==='egyptian' ? PIECE_PATHS_EGYPTIAN : PIECE_PATHS; }
+function activePiecePaths() { return pieceShape==='staunton' ? PIECE_PATHS_STAUNTON : pieceShape==='modern' ? PIECE_PATHS_MODERN : pieceShape==='mech' ? PIECE_PATHS_MECH : pieceShape==='egyptian' ? PIECE_PATHS_EGYPTIAN : pieceShape==='ice' ? PIECE_PATHS_ICE : PIECE_PATHS; }
 function makePieceSVG(color, type) {
     const fill = (PIECE_COLORS[type] && PIECE_COLORS[type].hex) || '#10b981';
     return `<svg class="chess-piece piece-${color}" style="--piece-fill:${fill}" viewBox="0 0 100 100" aria-hidden="true">${activePiecePaths()[type]}</svg>`;
@@ -3240,8 +3252,8 @@ function maybeShowEndBubble(){
       +'<div style="font-size:38px;font-weight:900;margin:8px 0 4px">'+title+'</div>'
       +'<div style="font-size:18px;font-weight:700;color:#fcd34d;margin-bottom:20px">'+sub+'</div>'
       +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
-      +'<button id="endBubbleAgain" style="background:#059669;color:#fff;border:0;border-radius:14px;padding:12px 20px;font-size:16px;font-weight:800;cursor:pointer">↻ Play again</button>'
-      +'<button id="endBubbleClose" style="background:#334155;color:#f8fafc;border:0;border-radius:14px;padding:12px 20px;font-size:16px;font-weight:800;cursor:pointer">Review board</button>'
+      +'<button id="endBubbleAgain" style="background:#059669;color:#fff;border:0;border-radius:14px;padding:12px 20px;font-size:16px;font-weight:800;cursor:pointer">↻ Restart game</button>'
+      +'<button id="endBubbleClose" style="background:#334155;color:#f8fafc;border:0;border-radius:14px;padding:12px 20px;font-size:16px;font-weight:800;cursor:pointer">Review game</button>'
       +'</div></div>';
     document.body.appendChild(wrap);
     const close=()=>{ hideEndBubble(); };
@@ -5429,6 +5441,7 @@ function applyPieceStyle(style) {
 function applyPieceShape(shape) {
     if (!PIECE_SHAPES.includes(shape)) shape = 'default';
     pieceShape = shape;
+    document.body.dataset.pieceShape = shape;
     PIECE_SVGS = { wK: makePieceSVG('w','K'), wQ: makePieceSVG('w','Q'), wR: makePieceSVG('w','R'), wB: makePieceSVG('w','B'), wN: makePieceSVG('w','N'), wP: makePieceSVG('w','P'), bK: makePieceSVG('b','K'), bQ: makePieceSVG('b','Q'), bR: makePieceSVG('b','R'), bB: makePieceSVG('b','B'), bN: makePieceSVG('b','N'), bP: makePieceSVG('b','P') };
     document.querySelectorAll('button[data-piece-shape]').forEach(b => { const on=b.dataset.pieceShape===shape; b.classList.toggle('active',on); b.setAttribute('aria-pressed',on?'true':'false'); });
     try { localStorage.setItem('luminachess_piece_shape', shape); } catch (_) {}
@@ -6153,7 +6166,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.3.2';
+const APP_VERSION = 'v2.3.3';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -8275,7 +8288,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.3.2 -->
+<!-- PopMash Support & Suggest popup v2.3.3 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8303,7 +8316,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.3.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.3.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
