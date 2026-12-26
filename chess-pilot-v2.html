@@ -409,7 +409,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.3.1 · Dec 25</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.3.2 · Dec 25</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -604,7 +604,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.3.1</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.3.2</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -3186,7 +3186,7 @@ function maybeShowEndBubble(){
     if(typeof online!=='undefined' && online && online.result){
       const r=online.result;
       if(r.type==='checkmate'){ title='Checkmate!'; }
-      else if(r.type==='stalemate'){ title='Stalemate'; icon='🤝'; }
+      else if(r.type==='stalemate'){ title='Stalemate'; icon='😐'; }
       else if(r.type && r.type.indexOf('draw')===0){ title='Draw'; icon='🤝'; }
       else return;
       sub=r.text||'';
@@ -3197,7 +3197,7 @@ function maybeShowEndBubble(){
           const winner=state.turn==='w'?'Black':'White';
           title='Checkmate!';
           sub=winner+' wins'+(typeof gameMode!=='undefined'&&gameMode!=='human'&&gameMode!=='online' ? (((flipped?'b':'w')===(winner==='White'?'w':'b'))?' — you win! 🎉':' — the bot wins') : '');
-        } else { title='Stalemate'; icon='🤝'; sub='No legal moves — draw'; }
+        } else { title='Stalemate'; icon='😐'; sub='No legal moves — draw'; }
       } else if(typeof isDrawPosition==='function' && isDrawPosition()){
         title='Draw'; icon='🤝'; sub='Drawn position';
       } else return;
@@ -3486,7 +3486,7 @@ function updateTurnHeader() {
     } else if (!getLegalMoves(state).length) {
         text = isInCheck(state.board, state.turn)
             ? `🏆 Checkmate — ${whiteTurn ? 'Black' : 'White'} wins`
-            : '🤝 Stalemate — draw';
+            : '😐 Stalemate — draw';
     } else {
         text = `${whiteTurn ? '⚪ White' : '⚫ Black'} to move${isInCheck(state.board, state.turn) ? ' — check' : ''}`;
     }
@@ -6127,7 +6127,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.3.1';
+const APP_VERSION = 'v2.3.2';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -8240,7 +8240,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.3.1 -->
+<!-- PopMash Support & Suggest popup v2.3.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -8268,7 +8268,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.3.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.3.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
