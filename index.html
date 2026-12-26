@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#0f172a" />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Legacy browser compat (v2.4.4): Galaxy Tab A 8.4 / old Samsung Internet.
+    <!-- Legacy browser compat (v2.4.5): Galaxy Tab A 8.4 / old Samsung Internet.
          Critical layout utilities are duplicated here so the board still shows
          even if the Tailwind Play CDN script cannot run on an old browser.
          Values match Tailwind; when Tailwind loads it simply re-states them. -->
@@ -117,7 +117,7 @@
         .side-col{margin-left:auto;margin-right:auto}
     </style>
     <script>
-    /* Legacy polyfills (v2.4.4) — separate block, ES5 syntax only, so it
+    /* Legacy polyfills (v2.4.5) — separate block, ES5 syntax only, so it
        parses and runs on old Samsung Internet / Chromium < 80. */
     (function () {
         if (!Array.prototype.flat) {
@@ -288,6 +288,14 @@
         .fav-star { font-size: 15px; line-height: 1; padding: 2px 4px; }
         .sq-last-move { box-shadow: inset 0 0 0 4px rgba(168, 85, 247, 0.85), inset 0 0 18px rgba(168, 85, 247, 0.35); } /* violet = previous move, never yellow */
         .sq-selected  { box-shadow: inset 0 0 0 4px #38bdf8, inset 0 0 22px rgba(56, 189, 248, 0.45); }
+        /* Review colours (Gregory Dec 26) — board squares only, Guide Lines / learning mode ON */
+        .sq-review-blunder    { background-color: rgba(239, 68, 68, 0.62) !important; box-shadow: inset 0 0 0 5px #ef4444, inset 0 0 24px rgba(239, 68, 68, 0.65); }
+        .sq-review-inaccuracy { background-color: rgba(249, 115, 22, 0.58) !important; box-shadow: inset 0 0 0 5px #f97316, inset 0 0 24px rgba(249, 115, 22, 0.6); }
+        .sq-review-good       { background-color: rgba(34, 197, 94, 0.52) !important; box-shadow: inset 0 0 0 5px #22c55e, inset 0 0 24px rgba(34, 197, 94, 0.55); }
+        .sq-review-brilliant  { background-color: rgba(59, 130, 246, 0.58) !important; box-shadow: inset 0 0 0 5px #3b82f6, inset 0 0 26px rgba(59, 130, 246, 0.7); }
+        .review-class-badge { position:absolute; top:2px; right:2px; z-index:20; min-width:20px; height:20px; padding:0 5px; border-radius:999px; color:#fff; font-size:11px; font-weight:900; display:flex; align-items:center; justify-content:center; pointer-events:none; border:2px solid rgba(255,255,255,.9); }
+        .review-class-badge.blunder { background:#dc2626; } .review-class-badge.inaccuracy { background:#ea580c; }
+        .review-class-badge.good { background:#16a34a; } .review-class-badge.brilliant { background:#2563eb; }
         .sq-premove { box-shadow: inset 0 0 0 4px #f97316, inset 0 0 22px rgba(249,115,22,.55); }
         .move-confirm { position:fixed; left:50%; bottom:18%; transform:translateX(-50%); z-index:9999; display:flex; align-items:center; gap:14px; background:rgba(15,23,42,.96); border:2px solid #f59e0b; border-radius:999px; padding:10px 14px; box-shadow:0 12px 40px rgba(0,0,0,.55); color:#fff; font-weight:800; }
         .move-confirm button { width:52px; height:52px; border-radius:999px; font-size:26px; font-weight:900; color:#fff; }
@@ -587,7 +595,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.4.4 · Dec 26</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.4.5 · Dec 26</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -806,7 +814,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.4.4</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.4.5</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1122,7 +1130,8 @@
                             <p id="reviewSummary" class="text-xs text-amber-100 leading-relaxed"></p>
                             <div id="reviewList" class="space-y-1"></div>
                         </div>
-                        <p id="brilliantSummary" class="text-xs font-bold text-teal-300 mb-2">✨ Brilliant moves !!: tap Review game to count them</p>
+                        <p class="text-[11px] font-semibold text-slate-300 mb-2">Guide Lines ON + Review: <span class="text-blue-300">🔵 brilliant !!</span> · <span class="text-emerald-300">🟢 good/best</span> · <span class="text-orange-300">🟠 inaccuracy</span> · <span class="text-rose-300">🔴 blunder</span> · gold arrow = better move</p>
+                        <p id="brilliantSummary" class="text-xs font-bold text-blue-300 mb-2">✨ Brilliant moves !!: tap Review game to count them</p>
                         <div id="moveHistoryList" class="space-y-1 text-xs font-mono"></div>
                     </div>
                 </div>
@@ -1481,6 +1490,28 @@ let stateSnapshots = [cloneState(state)];
 let moveHistoryUCI = [];
 let moveHistorySAN = [];
 var reviewResults = null; // var (hoisted): renderMoveHistory reads it before the review section runs
+// Review square colours (Gregory Dec 26): red blunder, orange
+// inaccuracy/mistake, green good/best, blue brilliant. Board squares
+// show ONLY when Guide Lines / learning mode is ON.
+function reviewClassInfo(r) {
+    if (!r) return null;
+    if (r.brilliant) return { key: 'brilliant', label: 'Brilliant !!', symbol: '!!', emoji: '🔵' };
+    if (r.flag === 'blunder') return { key: 'blunder', label: 'Blunder', symbol: '??', emoji: '🔴' };
+    if (r.flag === 'mistake') return { key: 'inaccuracy', label: 'Mistake', symbol: '?', emoji: '🟠' };
+    if (r.flag === 'inaccuracy') return { key: 'inaccuracy', label: 'Inaccuracy', symbol: '?!', emoji: '🟠' };
+    return { key: 'good', label: (r.bestUCI && r.bestUCI === r.uci) ? 'Best move' : 'Good move', symbol: '✓', emoji: '🟢' };
+}
+function reviewResultAt(ply) {
+    if (!reviewResults || ply < 0 || ply >= reviewResults.length) return null;
+    const r = reviewResults[ply];
+    return (r && r.ply === ply && moveHistoryUCI[ply] === r.uci) ? r : null;
+}
+function currentReviewHighlight() {
+    if (!learningMode || modeState !== 'game' || viewIndex < 1) return null;
+    const r = reviewResultAt(viewIndex - 1);
+    if (!r) return null;
+    return { result: r, info: reviewClassInfo(r), from: r.uci.slice(0, 2), to: r.uci.slice(2, 4) };
+}
 let viewIndex = 0;
 
 let selectedSq = null;
@@ -3106,6 +3137,7 @@ function handleSquareClick(sqName, legalMoves) {
 }
 
 function jumpToMove(idx) {
+    reviewArrowUCI = null;
     clearPremoves(true);
     cancelAllPacedSteps();
     if (lessonContinuation && idx < (lessonContinuation.lessonLength || 0))
@@ -3904,7 +3936,9 @@ function renderHistoryNav() {
         const isRev = viewIndex < total;
         banner.classList.toggle('hidden', !isRev);
         if (isRev && reviewText) {
-            reviewText.textContent = `Reviewing ${viewIndex === 0 ? 'Start' : moveHistorySAN[viewIndex - 1]} — Play a move to branch`;
+            const _rr = learningMode ? reviewResultAt(viewIndex - 1) : null;
+            const _ri = _rr ? reviewClassInfo(_rr) : null;
+            reviewText.textContent = `Reviewing ${viewIndex === 0 ? 'Start' : moveHistorySAN[viewIndex - 1]}${_ri ? ' — ' + _ri.emoji + ' ' + _ri.label : ''} — Play a move to branch`;
         }
     }
 }
@@ -3938,9 +3972,17 @@ function renderMoveHistory() {
             const btn = document.createElement('button');
             const active = viewIndex === idx + 1;
             const brilliant = brilliantAt[idx];
-            btn.className = `col-span-5 text-left px-2 py-1 rounded-lg transition ${active ? 'bg-cyan-600 text-white font-bold' : brilliant ? 'bg-teal-900/80 hover:bg-teal-800 text-teal-200 font-bold' : 'bg-slate-800/80 hover:bg-slate-700 text-slate-200'}`;
-            btn.textContent = moveHistorySAN[idx] + (brilliant ? '!! ✨' : '');
+            const rr = reviewResultAt(idx);
+            const ri = rr ? reviewClassInfo(rr) : null;
+            const clsBtn = !ri ? 'bg-slate-800/80 hover:bg-slate-700 text-slate-200'
+                : ri.key === 'brilliant' ? 'bg-blue-900/90 hover:bg-blue-800 text-blue-100 font-bold'
+                : ri.key === 'blunder' ? 'bg-rose-950/90 hover:bg-rose-900 text-rose-200 font-bold'
+                : ri.key === 'inaccuracy' ? 'bg-orange-950/90 hover:bg-orange-900 text-orange-200 font-bold'
+                : 'bg-emerald-950/80 hover:bg-emerald-900 text-emerald-200';
+            btn.className = `col-span-5 text-left px-2 py-1 rounded-lg transition ${active ? 'bg-cyan-600 text-white font-bold' : clsBtn}`;
+            btn.textContent = moveHistorySAN[idx] + (brilliant ? '!! ✨' : ri && ri.key !== 'good' ? ' ' + ri.symbol : '');
             if (brilliant) btn.title = 'Brilliant move!! ' + brilliant.brilliantReason;
+            else if (ri) btn.title = ri.emoji + ' ' + ri.label;
             btn.addEventListener('click', () => jumpToMove(idx + 1));
             row.appendChild(btn);
         });
@@ -4134,7 +4176,11 @@ function renderBoard() {
         bookUCI = currentPattern.puzzle.solution[currentPattern.ply];
     if (modeState === 'puzzle' && puzzleHintUCI) bookUCI = puzzleHintUCI;
     if (modeState === 'quiz') bookUCI = null;
+    const reviewHL = currentReviewHighlight();
     if (reviewArrowUCI && modeState === 'game') bookUCI = reviewArrowUCI;
+    else if (reviewHL && reviewHL.result.bestUCI && reviewHL.result.bestUCI !== reviewHL.result.uci &&
+             reviewHL.info.key !== 'good' && reviewHL.info.key !== 'brilliant')
+        bookUCI = reviewHL.result.bestUCI; // gold guide arrow = better move
     const studyFrom = ((learningMode || modeState !== 'game') && bookUCI) ? bookUCI.slice(0, 2) : null;
     const studyTo = ((learningMode || modeState !== 'game') && bookUCI) ? bookUCI.slice(2, 4) : null;
     const patternHL = patternHighlightSquares();
@@ -4167,6 +4213,16 @@ function renderBoard() {
             sqDiv.dataset.sq = sqName;
 
             if (highlightLastMove && state.lastMove && (state.lastMove.from === sqName || state.lastMove.to === sqName)) sqDiv.classList.add('sq-last-move');
+            if (reviewHL && (reviewHL.from === sqName || reviewHL.to === sqName)) {
+                sqDiv.classList.add('sq-review-' + reviewHL.info.key);
+                sqDiv.title = reviewHL.info.emoji + ' ' + reviewHL.info.label + ': ' + reviewHL.result.san;
+                if (reviewHL.to === sqName) {
+                    const rb = document.createElement('span');
+                    rb.className = 'review-class-badge ' + reviewHL.info.key;
+                    rb.textContent = reviewHL.info.symbol;
+                    sqDiv.appendChild(rb);
+                }
+            }
             if (selectedSq === sqName || premoveSelectedSq === sqName) sqDiv.classList.add('sq-selected');
             if (premoveMap[sqName]) {
                 sqDiv.classList.add('sq-premove');
@@ -6579,11 +6635,11 @@ function reviewGame() {
         summary.textContent = `Review complete: ✨ ${counts.brilliant} brilliant !! (⚪ ${counts.brilliantWhite} · ⚫ ${counts.brilliantBlack}), ` +
             `${counts.blunder} blunder${counts.blunder === 1 ? '' : 's'}, ` +
             `${counts.mistake} mistake${counts.mistake === 1 ? '' : 's'}, ${counts.inaccuracy} inaccurac${counts.inaccuracy === 1 ? 'y' : 'ies'}. ` +
-            'Tap a flagged move to see the position and the better move.';
+            'Tap a flagged move to see the position and the better move. With Guide Lines ON, stepping through History colours the squares: 🔵 brilliant, 🟢 good/best, 🟠 inaccuracy, 🔴 blunder.';
         list.innerHTML = '';
         results.filter(r => r.brilliant).forEach(r => {
             const btn = document.createElement('button');
-            btn.className = 'w-full text-left px-3 py-2 rounded-lg text-xs font-bold bg-teal-900/80 hover:bg-teal-800 text-teal-200 transition';
+            btn.className = 'w-full text-left px-3 py-2 rounded-lg text-xs font-bold bg-blue-900/90 hover:bg-blue-800 text-blue-100 transition';
             btn.textContent = `✨ ${Math.floor(r.ply / 2) + 1}${r.ply % 2 ? '…' : '.'} ${r.san}!! — brilliant: ${r.brilliantReason}.`;
             btn.addEventListener('click', () => {
                 jumpToMove(r.ply + 1);
@@ -6601,11 +6657,11 @@ function reviewGame() {
         flagged.forEach(r => {
             const btn = document.createElement('button');
             btn.className = 'w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 transition ' +
-                (r.flag === 'blunder' ? 'text-rose-300' : r.flag === 'mistake' ? 'text-amber-300' : 'text-slate-200');
+                (r.flag === 'blunder' ? 'text-rose-300' : 'text-orange-300');
             btn.textContent = `${Math.floor(r.ply / 2) + 1}${r.ply % 2 ? '…' : '.'} ${r.san} — ${r.flag}. Better: ${r.bestSAN}`;
             btn.addEventListener('click', () => {
-                reviewArrowUCI = r.bestUCI;
                 jumpToMove(r.ply);
+                reviewArrowUCI = r.bestUCI;
                 narrate(r.note + ` The gold arrow shows ${r.bestSAN}.`);
                 renderBoard();
             });
@@ -6696,7 +6752,7 @@ function openTutorialVideo() {
                 <li><strong>Moves, Filter &amp; Guide Lines:</strong> one button above the board for legal-move lighting, Piece colors, Arrows / lines, Highlight last move, Filter Piece, Guide Lines and the Engine bar.</li>
                 <li><strong>Lessons:</strong> 55 openings, 16 mate lines and patterns; Watch or Hands-On; Learn Bot makes the exact lesson move; Coach Narrator and Read Aloud explain it.</li>
                 <li><strong>Puzzles:</strong> 58 mates, Daily Puzzle and streak, filters, Hint, Reveal Solution, Name That Mate and the Endgame Trainer.</li>
-                <li><strong>History &amp; Settings:</strong> step through moves, Reset beside Live, review blunders and best moves; Settings covers board, pieces, sound, music, narrator, voice, lessons and app options.</li>
+                <li><strong>History &amp; Settings:</strong> step through moves, Reset beside Live, review blunders and best moves — Guide Lines ON colours reviewed squares 🔵 brilliant, 🟢 good/best, 🟠 inaccuracy, 🔴 blunder; Settings covers board, pieces, sound, music, narrator, voice, lessons and app options.</li>
                 <li><strong>More:</strong> Install, Share, PopMash Home, optional Leaderboard, Support &amp; Feedback, Suggest a Game, Donate and Pro — Coming soon.</li>
                 <li><strong>Rules — have fun:</strong> White first, checkmate wins, stalemate draws, castling, promotion and en passant included.</li>
               </ul>
@@ -6856,7 +6912,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.4.4';
+const APP_VERSION = 'v2.4.5';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9172,7 +9228,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.4.4 -->
+<!-- PopMash Support & Suggest popup v2.4.5 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9200,7 +9256,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.4.4', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.4.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
