@@ -26,11 +26,13 @@
     <meta name="theme-color" content="#0f172a" />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Legacy browser compat (v2.5.0): Galaxy Tab A 8.4 / old Samsung Internet.
+    <!-- Legacy browser compat (v2.5.1): Galaxy Tab A 8.4 / old Samsung Internet.
          Critical layout utilities are duplicated here so the board still shows
          even if the Tailwind Play CDN script cannot run on an old browser.
          Values match Tailwind; when Tailwind loads it simply re-states them. -->
     <style id="legacy-compat">
+#shareToast,#settingsTipToast,#quickChatBubble{pointer-events:none!important}
+
         .hidden{display:none!important}
         .block{display:block}.inline-block{display:inline-block}.inline-flex{display:inline-flex}
         .flex{display:flex}.grid{display:grid}
@@ -117,7 +119,7 @@
         .side-col{margin-left:auto;margin-right:auto}
     </style>
     <script>
-    /* Legacy polyfills (v2.5.0) — separate block, ES5 syntax only, so it
+    /* Legacy polyfills (v2.5.1) — separate block, ES5 syntax only, so it
        parses and runs on old Samsung Internet / Chromium < 80. */
     (function () {
         if (!Array.prototype.flat) {
@@ -595,7 +597,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.5.0 · Dec 26</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.5.1 · Dec 26</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -814,7 +816,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.5.0</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.5.1</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -2842,7 +2844,7 @@ function applyTimedChoice(choice, mode) {
 function renderClockBar() {
   const bar = document.getElementById('clockBar');
   if (!bar) return;
-  if (!clockState) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  if (!clockState) { bar.classList.add('hidden'); bar.innerHTML = ''; bar.dataset.sig=''; return; }
   bar.classList.remove('hidden');
   const now = Date.now();
   const wMs = clockRemaining('w', now), bMs = clockRemaining('b', now);
@@ -2851,10 +2853,18 @@ function renderClockBar() {
     const low = ms < 20000;
     return `<div style="flex:1;text-align:center;padding:8px 6px;border-radius:14px;${active ? 'background:#065f46;box-shadow:0 0 0 2px #34d399' : 'background:#1e293b'};color:${low ? '#fca5a5' : '#f8fafc'}">
       <div style="font-size:11px;font-weight:800;opacity:.85">${color === 'w' ? '⚪' : '⚫'} ${name}${active ? ' ▶' : ''}</div>
-      <div style="font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1">${clockFmt(ms)}</div></div>`;
+      <div id="clockTime${color}" style="font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1">${clockFmt(ms)}</div></div>`;
   };
   const wName = (typeof online !== 'undefined' && online) ? onlPlayerNameWithElo('w') : 'White';
   const bName = (typeof online !== 'undefined' && online) ? onlPlayerNameWithElo('b') : 'Black';
+  const clockSig = [clockState.tc, timedMode, clockState.turn, clockState.running, clockState.flagged, clockState.started, wName, bName, wMs<20000, bMs<20000].join('|');
+  if (bar.dataset.sig === clockSig && document.getElementById('btnClockSwitch')) {
+    const wt = document.getElementById('clockTimew'), bt = document.getElementById('clockTimeb');
+    if (wt) wt.textContent = clockFmt(wMs);
+    if (bt) bt.textContent = clockFmt(bMs);
+    return;
+  }
+  bar.dataset.sig = clockSig;
   bar.innerHTML = `<div style="display:flex;gap:8px;align-items:stretch">
     ${cell('w', wMs, wName)}
     <button type="button" id="btnClockSwitch" title="${timedMode === 'manual' ? 'Tap to stop this clock and start the other' : 'Auto clock — switches when a move completes'}"
@@ -3887,7 +3897,7 @@ function maybeShowEndBubble(){
 
 function renderStatus() {
     const badge = document.getElementById('statusBadge');
-    if (!badge) return;
+    if (!badge) { maybeShowEndBubble(); return; }
     // Show the turn for the position on screen (history review included),
     // so the badge flips White <-> Black with every move in every mode.
     const viewState = (typeof stateSnapshots !== 'undefined' && stateSnapshots[viewIndex]) || state;
@@ -7087,7 +7097,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.5.0';
+const APP_VERSION = 'v2.5.1';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -7294,6 +7304,9 @@ function onlRenderSaved() {
             `▶ Saved game — Room ${latest.code} vs ${latest.oppName || 'friend'} · ${latest.moves ? latest.moves.length : 0} moves${latest.result ? ' · finished' : ''}`;
         banner.dataset.sid = latest ? latest.sid : '';
     }
+    const savedSig = games.map(g => [g.sid,g.code,g.oppName,g.myColor,g.moves?g.moves.length:0,g.result?'1':'',g.updatedAt||''].join(':')).join('|');
+    if (list.dataset.sig === savedSig) return;
+    list.dataset.sig = savedSig;
     list.innerHTML = '';
     games.forEach(g => {
         const row = document.createElement('div');
@@ -8917,6 +8930,7 @@ function init() {
         premoveDialOpen = !premoveDialOpen;
         if (premoveDialOpen && !premoveOn) setPremoveMax(premoveMax > 0 ? premoveMax : 3);
         renderPremoveSettings();
+    });
     if (typeof renderTimedPickers === 'function') renderTimedPickers();
     if (typeof clockReset === 'function' && !online) clockReset(timedChoice, false);
     document.getElementById('btnShowEloToggle').addEventListener('click', () => {
@@ -8933,7 +8947,6 @@ function init() {
         renderConfirmMoveSettings();
     });
     renderConfirmMoveSettings();
-    });
     document.getElementById('premoveRange').addEventListener('input', e => setPremoveMax(+e.target.value));
     document.getElementById('premoveMinus').addEventListener('click', () => setPremoveMax(premoveMax - 1));
     document.getElementById('premovePlus').addEventListener('click', () => setPremoveMax(premoveMax + 1));
@@ -9185,7 +9198,7 @@ function switchTrack(){ /* cycles tracks only, wraps — never turns music off/o
   if(musicOn){stop(); start();}
 }
 function cycle(){switchTrack();} /* legacy alias: track switch only */
-function unlock(){if(!musicOn)return;
+function unlock(e){if(e&&e.target&&e.target.closest&&e.target.closest('[data-music-btn],[data-master-sound-btn]'))return;if(!musicOn)return;
   if(started&&ctx&&ctx.state==='suspended'&&ctx.resume)ctx.resume(); else start();}
 document.addEventListener('pointerdown',unlock);
 document.addEventListener('touchend',unlock);
@@ -9403,7 +9416,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.5.0 -->
+<!-- PopMash Support & Suggest popup v2.5.1 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9431,7 +9444,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.5.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.5.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -9513,6 +9526,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
   try{var bp=JSON.parse(JSON.stringify(payload));bp._subject='[PopMash backup] '+payload._subject;fetch('https://formsubmit.co/ajax/'+BACKUP,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(bp)}).catch(function(){});}catch(e){}
   var btn=document.getElementById('pmfSend'), st=document.getElementById('pmfStatus');
   btn.disabled=true;btn.textContent='Sending…';st.textContent='';
+  var pmfSendTimeout=setTimeout(function(){if(btn.disabled&&btn.textContent==='Sending…'){btn.disabled=false;btn.textContent='Send';st.textContent='That took too long — check your connection and try again.';var fb=document.getElementById('pmfFallback');if(fb)fb.classList.add('show');}},15000);
   document.getElementById('pmfFallback').classList.remove('show');
   fetch('https://formsubmit.co/ajax/'+EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)})
    .then(function(r){return r.json().catch(function(){return {};});})
