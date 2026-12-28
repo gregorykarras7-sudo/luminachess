@@ -597,7 +597,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.6.0 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.6.1 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -816,7 +816,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.6.0</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.6.1</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -918,7 +918,7 @@
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
                     <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks.</span></div>
                     <div class="set-row"><button id="toggleNarrator" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: OFF</button><span class="set-desc">Coach Narrator read aloud — same switch as Read Aloud on the Coach card. Coach text always shows.</span></div>
-                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "e2" to light up your pawn, then "e4" to move it. Or say "knight to f3", "knight takes e5" or "pawn takes bishop". Other speech is ignored.</span></div>
+                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "e2" to light up your pawn, then "e4" to move it. Or say "knight to f3", "knight takes e5", "pawn takes bishop", "promote pawn" or "en passant". Other speech is ignored.</span></div>
                 </div>
             </details>
 
@@ -1580,7 +1580,7 @@ if (_movesPrefsMigrated || _yellowLinesMigrated || _allHelpersDefaultOffMigrated
 // or glowing squares on the open board / vs bot. Starting a lesson turns
 // Guide Lines on; the Guide Lines toggle inside the 💡 Moves · Filter · Guide Lines button can turn it on any time.
 let learningMode = false;
-// ONE narrator switch (v2.6.0): Settings "Narrator" and the Coach card
+// ONE narrator switch (v2.6.1): Settings "Narrator" and the Coach card
 // "Read Aloud" are the same state. narratorOn is the source of truth;
 // ttsOn is kept equal to it for the speech/pacing checks. Default OFF
 // (the old effective default: Read Aloud started OFF), remembered.
@@ -4629,7 +4629,7 @@ function maybeTriggerAI() {
 }
 
 // ==================== VOICE RECOGNITION ====================
-// Voice moves (v2.6.0): ONLY chess-shaped commands act or get feedback —
+// Voice moves (v2.6.1): ONLY chess-shaped commands act or get feedback —
 // piece-takes-piece works for every piece ("pawn takes bishop",
 // "knight takes queen", "takes bishop"): unique legal capture moves,
 // several ask which square and the square answer completes it.
@@ -4694,7 +4694,7 @@ function watchVoiceDeviceChanges() {
         }, 600);
     });
 }
-// Watchdog (v2.6.0): green mic light on but nothing heard = recognition
+// Watchdog (v2.6.1): green mic light on but nothing heard = recognition
 // session is dead / mic route hogged. If a session never delivers audio
 // (no onaudiostart in 8s) or hears no sound/results for 35s, restart
 // recognition. Never opens/holds a getUserMedia stream.
@@ -4857,10 +4857,19 @@ function parseVoiceMove(raw) {
     if (/\b(castle|castling)\b/.test(text) || /\b(o|oh|zero) (o|oh|zero)\b/.test(text)) {
         const side = /\b(queenside|queen side|long)\b/.test(text) ? 'Q'
             : /\b(kingside|king side|short)\b/.test(text) ? 'K' : 'either';
-        return { castle: side, squares: [], piece: 'K', promo: null, capture: false };
+        return { castle: side, squares: [], piece: 'K', promo: null, capture: false, promote: false, enPassant: false };
     }
     let promo = null, body = text;
-    const promoMatch = body.match(/\b(?:promote|promotion|equals)\s+(?:to\s+)?(queen|rook|bishop|knight|night)\b/);
+    // En passant (v2.6.1): "en passant", "pawn en passant",
+    // "pawn takes en passant" (mishears "on passant" / "in passing").
+    const enPassant = /\b(?:en|on|in)\s+(?:passant|passent|passing)\b/.test(body);
+    if (enPassant) body = body.replace(/\b(?:en|on|in)\s+(?:passant|passent|passing)\b/g, ' ');
+    // Promote command (v2.6.1): "promote pawn" alone promotes (the
+    // picker asks the piece); "promote pawn to queen", "promote to
+    // rook", "pawn promote knight" name the piece.
+    const promote = /\b(?:promote|promotes|promoting|promotion)\b/.test(body);
+    const promoMatch = body.match(/\b(?:promote|promotes|promotion|equals)\s+(?:(?:the|my)\s+)?(?:pawn\s+)?(?:to\s+)?(queen|rook|bishop|knight|night)\b/)
+        || body.match(/\bpawn\s+(?:promote|promotes|promoting)\s+(?:to\s+)?(queen|rook|bishop|knight|night)\b/);
     if (promoMatch) {
         promo = VOICE_PIECE_WORDS[promoMatch[1]];
         body = body.replace(promoMatch[0], ' ');
@@ -4942,17 +4951,19 @@ function parseVoiceMove(raw) {
         // Filler words (move, to, from, please, the, my…) are ignored.
     }
     if (!squares.length) {
-        // Piece-takes-piece with no square: "pawn takes bishop",
-        // "knight takes queen", "takes bishop", "knight takes".
-        if (capture && (victim || piece))
-            return { castle: null, squares, piece, promo, capture, victim, looseFile, looseRank };
+        // No square: piece-takes-piece ("pawn takes bishop"),
+        // "promote pawn" / "promote to queen", "en passant" /
+        // "pawn takes en passant" — resolved against legal moves.
+        if ((capture && (victim || piece)) || promote || enPassant)
+            return { castle: null, squares, piece, promo, capture, victim, looseFile, looseRank, promote, enPassant };
         return null;
     }
-    return { castle: null, squares, piece, promo, capture, victim, looseFile, looseRank };
+    return { castle: null, squares, piece, promo, capture, victim, looseFile, looseRank, promote, enPassant };
 }
 const VOICE_FILLER_WORDS = { move:1, moves:1, to:1, from:1, on:1, at:1,
     with:1, using:1, by:1, my:1, the:1, a:1, an:1, please:1, go:1, play:1,
-    promote:1, promotion:1, equals:1, piece:1, square:1, can:1, you:1,
+    promote:1, promotes:1, promoting:1, promotion:1, equals:1, piece:1, square:1, can:1, you:1,
+    en:1, in:1, passant:1, passent:1, passing:1,
     select:1, selected:1, highlight:1, pick:1, choose:1, light:1, up:1,
     your:1, his:1, her:1, their:1, opponent:1, opponents:1, other:1 };
 // Only chess-shaped speech is a command. Ordinary talk that merely
@@ -4973,7 +4984,8 @@ function isVoiceChessCommand(text) {
     const tokens = clean.split(/\s+/).filter(Boolean);
     if (parsed.castle)
         return tokens.every(t => /^(castle|castling|kingside|king|queenside|queen|side|long|short|please|go|move|o|oh|zero)$/.test(t));
-    if (!parsed.squares.length && !(parsed.capture && (parsed.victim || parsed.piece))) return false;
+    if (!parsed.squares.length && !(parsed.capture && (parsed.victim || parsed.piece)) &&
+        !parsed.promote && !parsed.enPassant) return false;
     const nonChess = tokens.filter(t =>
         !VOICE_FILLER_WORDS[t] && !VOICE_PIECE_WORDS[t] && !VOICE_CAPTURE_WORDS[t] &&
         !VOICE_FILE_WORDS[t] && !VOICE_RANK_WORDS[t] &&
@@ -5010,14 +5022,22 @@ function resolveVoiceMove(parsed, raw) {
         if (parsed.piece) candidates = candidates.filter(mv => pieceOf(mv) === parsed.piece);
     } else if (parsed.squares.length === 1) {
         const to = parsed.squares[0];
-        candidates = candidates.filter(mv => coordsToSq(mv.tr, mv.tc) === to);
+        // "promote pawn on e7" / "en passant e5" name the pawn's own
+        // square; "promote e8" / "en passant d6" name the destination.
+        candidates = (parsed.promote || parsed.enPassant)
+            ? candidates.filter(mv => coordsToSq(mv.fr, mv.fc) === to ||
+                                      coordsToSq(mv.tr, mv.tc) === to)
+            : candidates.filter(mv => coordsToSq(mv.tr, mv.tc) === to);
         if (parsed.piece) candidates = candidates.filter(mv => pieceOf(mv) === parsed.piece);
         if (parsed.looseFile) candidates = candidates.filter(mv => FILES[mv.fc] === parsed.looseFile);
         if (parsed.looseRank) candidates = candidates.filter(mv => 8 - mv.fr === parsed.looseRank);
     } else {
-        // Piece-takes-piece, no square ("pawn takes bishop", "takes
-        // bishop"): only real legal captures count, for every piece.
-        candidates = candidates.filter(mv => mv.capture);
+        // No square: "en passant" = only the legal en passant capture;
+        // "promote pawn" = only legal promotions; piece-takes-piece
+        // ("pawn takes bishop") = only real legal captures.
+        if (parsed.enPassant) candidates = candidates.filter(mv => mv.enPassant);
+        else if (parsed.promote) candidates = candidates.filter(mv => mv.promo);
+        else candidates = candidates.filter(mv => mv.capture);
         if (parsed.piece) candidates = candidates.filter(mv => pieceOf(mv) === parsed.piece);
         if (parsed.looseFile) candidates = candidates.filter(mv => FILES[mv.fc] === parsed.looseFile);
         if (parsed.looseRank) candidates = candidates.filter(mv => 8 - mv.fr === parsed.looseRank);
@@ -5035,6 +5055,8 @@ function resolveVoiceMove(parsed, raw) {
         // misheard "takes" must not kill an otherwise unique move.
         if (caps.length) candidates = caps;
     }
+    if (parsed.enPassant) candidates = candidates.filter(mv => mv.enPassant);
+    if (parsed.promote) candidates = candidates.filter(mv => mv.promo);
     if (parsed.promo) candidates = candidates.filter(mv => mv.promo === parsed.promo);
     // Promotion variants of one move count once — the picker (or the
     // spoken promotion piece) settles which piece.
@@ -5064,13 +5086,29 @@ function resolveVoiceMove(parsed, raw) {
         else
             ask = 'Say a starting or destination square: ' +
                 unique.map((mv, i) => froms[i] + ' to ' + tos[i]).join(', or ') + '.';
-        const lead = (parsed.victim && !parsed.squares.length)
+        const lead = parsed.enPassant
+            ? 'More than one pawn can take en passant. '
+            : parsed.promote
+            ? 'More than one pawn can promote. '
+            : (parsed.victim && !parsed.squares.length)
             ? 'More than one ' + (parsed.piece ? PIECE_NAMES[parsed.piece] + ' ' : '') +
               'can take that ' + PIECE_NAMES[parsed.victim] + '. '
             : 'More than one piece can do that. ';
         return { status: 'recognized', msg: lead + ask, pill: 'Which one? ' + ask };
     }
     voicePendingCapture = null;
+    if (parsed.enPassant)
+        return { status: 'illegal',
+            msg: parsed.squares.length
+                ? 'That en passant capture is not legal here. Say "en passant" for the legal one.'
+                : 'No en passant capture is legal here.',
+            pill: 'No legal en passant capture here.' };
+    if (parsed.promote)
+        return { status: 'illegal',
+            msg: parsed.squares.length
+                ? 'That promotion is not legal here. Say "promote pawn" for the legal one.'
+                : 'No pawn can promote here.',
+            pill: 'No legal promotion here.' };
     if (!parsed.squares.length && parsed.capture)
         return { status: 'illegal',
             msg: 'No ' + (parsed.piece ? PIECE_NAMES[parsed.piece] : 'piece') +
@@ -5134,7 +5172,7 @@ function handleVoiceCommand(raw, opts) {
         const hc = premoveHumanColor();
         if (hc && state.turn !== hc && !premoveOpponentTurn())
             return done('recognized', online ? 'Waiting for your friend to move.' : 'Waiting for the bot to move.');
-        // --- Saying a square lights the piece up (v2.6.0) ---
+        // --- Saying a square lights the piece up (v2.6.1) ---
         // "e2" / "g1" / "knight g1" / "select e2" selects your piece on
         // that square (sq-selected + legal destination dots, same as a
         // tap); then saying the destination square moves it, captures
@@ -5233,12 +5271,14 @@ function handleVoiceCommand(raw, opts) {
             const explicitSelect = /\b(select|highlight|pick|choose|light)\b/.test(cleanCmd);
             const ownPiece = pc && pc[0] === ownColor;
             if (ownPiece && !parsed.capture && !parsed.promo &&
+                !parsed.promote && !parsed.enPassant &&
                 (!parsed.piece || parsed.piece === pc[1]))
                 return selectSquare(sq);
             if (explicitSelect)
                 return done('acted', 'No piece of yours there to select.',
                     'No piece of yours on ' + sq + ' — say your piece\'s square.');
-            if (curSel && sq !== curSel && !parsed.promo) {
+            if (curSel && sq !== curSel && !parsed.promo &&
+                !parsed.promote && !parsed.enPassant) {
                 const selPc = vs.board[sqToCoords(curSel).r][sqToCoords(curSel).c];
                 if (!parsed.piece || (selPc && parsed.piece === selPc[1])) {
                     const mv = legalNow.find(m =>
@@ -5276,7 +5316,7 @@ function handleVoiceCommand(raw, opts) {
         return done('acted');
     }
     if (/^(help|what can i say|voice help)$/.test(clean))
-        return done('recognized', 'Say a square like "e2" to light your piece, then the destination. Or say "knight to f3", "knight takes e5", "pawn takes bishop", "castle kingside", or "undo".');
+        return done('recognized', 'Say a square like "e2" to light your piece, then the destination. Or say "knight to f3", "knight takes e5", "pawn takes bishop", "castle kingside", "promote pawn", "en passant", or "undo".');
     return done('ignored');
 }
 
@@ -7750,7 +7790,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.6.0';
+const APP_VERSION = 'v2.6.1';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -10063,7 +10103,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.6.0 -->
+<!-- PopMash Support & Suggest popup v2.6.1 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -10091,7 +10131,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.6.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.6.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
