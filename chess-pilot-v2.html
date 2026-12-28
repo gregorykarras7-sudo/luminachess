@@ -606,7 +606,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.6.7 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.6.8 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -829,7 +829,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.6.7</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.6.8</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1973,24 +1973,83 @@ function splitNarrationSentences(text) {
 function spokenNarrationText(text) {
     // Chess terms only: "knight" alone sounds like "night" out loud, so
     // the voice says "knight piece" — display text keeps "knight".
-    const PIECE_WORDS = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight piece' };
-    return String(text || '')
+    // SAN is read as chess, never as letters (v2.6.8): Rac1 = "a-file
+    // rook to c 1", Raxc1 = "a-file rook captures on c 1", exd5 =
+    // "e-file pawn captures on d 5", e8=Q = "pawn promotes to a queen
+    // on e 8", O-O+ = "castle kingside, check".
+    const PIECE_WORDS = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight piece', P: 'pawn' };
+    const PROMO_WORDS = { Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
+    const sq = s => s[0] + ' ' + s[1];
+    // Check/mate/annotation suffix; skipped when the sentence already
+    // says check/checkmate right after the move (no double "check, Check!").
+    const suffix = (mark, ann, rest) => {
+        let out = '';
+        if (mark && !/^\s*[—–\-.,;:]*\s*(checkmate|check)\b/i.test(rest))
+            out += mark === '#' ? ', checkmate' : ', check';
+        if (ann) out += ann === '!!' ? ', brilliant' : ann === '??' ? ', blunder' : ', inaccuracy';
+        return out;
+    };
+    const END = String.raw`(?=$|[\s.,;:!?)\]])`;
+    let t = String(text || '')
+        // Figurine notation reads as the piece it pictures.
+        .replace(/[♔♚]/g, 'K').replace(/[♕♛]/g, 'Q').replace(/[♖♜]/g, 'R')
+        .replace(/[♗♝]/g, 'B').replace(/[♘♞]/g, 'N').replace(/[♙♟]️?/g, 'P')
         .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
         .replace(/brilliant\s*!!/gi, 'brilliant!')
-        .replace(/!!/g, ', brilliant!')
         .replace(/[·•]/g, ', ')
-        .replace(/—/g, ', ')
-        .replace(/O-O-O/g, 'castle queenside')
-        .replace(/O-O/g, 'castle kingside')
         .replace(/\s*→\s*/g, ' to ')
+        .replace(/(\d)\s*×\s*(\d)/g, '$1 by $2')
         .replace(/\s*×\s*/g, ' captures ')
+        // Castling, incl. 0-0 spelling and check/mate/annotation.
+        .replace(new RegExp(String.raw`\b(?:O-O-O|0-0-0)([+#])?(\?\?|!!|\?!)?` + END, 'g'),
+            (m, mark, ann, off, full) => 'castle queenside' + suffix(mark, ann, full.slice(off + m.length)))
+        .replace(new RegExp(String.raw`\b(?:O-O|0-0)([+#])?(\?\?|!!|\?!)?` + END, 'g'),
+            (m, mark, ann, off, full) => 'castle kingside' + suffix(mark, ann, full.slice(off + m.length)))
+        // Piece moves: Nf3, Nxf3, Nbd7, R1e2, Qh4e1, Rac1, Raxc1, Ng1-f3.
+        .replace(new RegExp(String.raw`\b([KQRBNP])([a-h][1-8]|[a-h]|[1-8])?([x-])?([a-h][1-8])(?:=([QRBN]))?([+#])?(\?\?|!!|\?!)?` + END, 'g'),
+            (m, p, dis, cap, dest, promo, mark, ann, off, full) => {
+                const name = PIECE_WORDS[p];
+                const subject = !dis ? name
+                    : dis.length === 2 ? name + ' on ' + sq(dis)
+                    : /[a-h]/.test(dis) ? dis + '-file ' + name
+                    : name + ' on rank ' + dis;
+                return subject + (cap === 'x' ? ' captures on ' : ' to ') + sq(dest)
+                    + (promo ? ' and promotes to a ' + PROMO_WORDS[promo] : '')
+                    + suffix(mark, ann, full.slice(off + m.length));
+            })
+        // Pawn captures and capture-promotions: exd5, exd8=Q, exd6 e.p.
+        .replace(new RegExp(String.raw`\b([a-h])x([a-h][1-8])(?:=([QRBN]))?([+#])?(\?\?|!!|\?!)?(\s+e\.p\.)?` + END, 'g'),
+            (m, file, dest, promo, mark, ann, ep, off, full) =>
+                file + '-file pawn captures on ' + sq(dest)
+                + (ep ? ' en passant' : '')
+                + (promo ? ' and promotes to a ' + PROMO_WORDS[promo] : '')
+                + suffix(mark, ann, full.slice(off + m.length)))
+        // Pawn promotions: e8=Q, e8Q, a1=N#.
+        .replace(new RegExp(String.raw`\b([a-h][18])=?([QRBN])([+#])?(\?\?|!!|\?!)?` + END, 'g'),
+            (m, dest, promo, mark, ann, off, full) =>
+                'pawn promotes to a ' + PROMO_WORDS[promo] + ' on ' + sq(dest)
+                + suffix(mark, ann, full.slice(off + m.length)))
+        // Long algebraic / UCI: e2-e4, e2e4, e7e8q.
+        .replace(/\b([a-h][1-8])-?([a-h][1-8])([qrbn])?\b/g,
+            (m, from, dest, promo) => sq(from) + ' to ' + sq(dest)
+                + (promo ? ', promoting to a ' + PROMO_WORDS[promo.toUpperCase()] : ''))
+        // Plain pawn moves only where the words around them say "move"
+        // (played e4, 1. e4, Move 3: e4, sentence-start e4) — a square
+        // being pointed at ("the pawn on e4") stays just "e 4".
+        .replace(new RegExp(String.raw`(^|[.!?:;]\s+|\(\s*|\b(?:played|plays|play|playing|move|moves|moved|is|was)\s+|\b\d+\.(?:\.\.)?\s+|\b\d+\.\.\.\s+|—\s+)([a-h][1-8])([+#])?(\?\?|!!|\?!)?` + END, 'g'),
+            (m, pre, dest, mark, ann, off, full) =>
+                pre + 'pawn to ' + sq(dest) + suffix(mark, ann, full.slice(off + m.length)))
+        // Game results.
+        .replace(/\b1\/2-1\/2\b/g, 'draw')
+        .replace(/\b1-0\b/g, 'White wins')
+        .replace(/\b0-1\b/g, 'Black wins')
         .replace(/\bknights\b/gi, 'knight pieces')
         .replace(/\bknight\b(?!\s+pieces?\b)/gi, 'knight piece')
-        .replace(/\b([KQRBN])x?([a-h])([1-8])\b/g, (m, p, f, r) => PIECE_WORDS[p] + ' ' + f + ' ' + r)
         .replace(/\b([a-h])([1-8])\b/g, '$1 $2')
-        .replace(/\+/g, ' check')
-        .replace(/#/g, ' checkmate')
+        .replace(/\+(?!\d)/g, ' check')
+        .replace(/#(?!\d)/g, ' checkmate')
         .replace(/\s+/g, ' ').trim();
+    return t;
 }
 function narrate(text, forceSpeak = false) {
     lastSpokenText = text;
@@ -8141,7 +8200,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.6.7';
+const APP_VERSION = 'v2.6.8';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -10477,7 +10536,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.6.7 -->
+<!-- PopMash Support & Suggest popup v2.6.8 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -10505,7 +10564,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.6.7', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.6.8', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -10815,6 +10874,7 @@ function clean(t){
   .replace(/⇄/g,' or ').replace(/→/g,' then ').replace(/·/g,', ')
   .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F\u20E3]/gu,' ')
   .replace(/[ \t]+/g,' ');
+ if(typeof spokenNarrationText==='function')t=spokenNarrationText(t);
  t=t.replace(/\bknights\b/gi,'knight pieces').replace(/\bknight\b(?!\s+pieces?\b)/gi,'knight piece');
  t=t.split(/\n+/).map(function(l){return l.trim()}).filter(Boolean).map(function(l){
    return /[.!?:;]$/.test(l)?l:l+'.';
