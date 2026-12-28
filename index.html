@@ -597,7 +597,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.5.1 · Dec 26</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.5.2 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -816,7 +816,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.5.1</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.5.2</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -918,7 +918,7 @@
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
                     <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks.</span></div>
                     <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">Coach explains moves in text. Read Aloud speaks slower and clearer, slowest with Guide Lines on.</span></div>
-                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Say moves, like "knight to f3".</span></div>
+                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Say moves, like "knight to f3", "e2 to e4" or "pawn e4".</span></div>
                 </div>
             </details>
 
@@ -946,7 +946,7 @@
         <div id="voiceStatusPill" class="hidden flex items-center justify-between gap-3 bg-rose-950/60 border border-rose-500/40 rounded-xl px-4 py-2 text-xs">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-rose-500 voice-pulse"></span>
-                <span id="voiceStatusText" class="text-rose-200 font-medium">Listening… say e.g. "e2 to e4", "knight to f3", "undo"</span>
+                <span id="voiceStatusText" class="text-rose-200 font-medium">Listening… say e.g. "e2 to e4", "knight to f3", "pawn e4", "undo"</span>
             </div>
             <span id="voiceTranscript" class="text-amber-300 font-mono"></span>
         </div>
@@ -3047,7 +3047,7 @@ function showMoveConfirm(fromSq, toSq, onConfirm, onCancel) {
     yes.addEventListener('click', () => { closeMoveConfirm(); onConfirm(); });
     no.addEventListener('click', () => { closeMoveConfirm(); if (onCancel) onCancel(); });
     el.appendChild(yes); el.appendChild(no); document.body.appendChild(el);
-    pendingMoveConfirm = { el };
+    pendingMoveConfirm = { el, onConfirm, onCancel };
     yes.focus();
 }
 function renderConfirmMoveSettings() {
@@ -4578,56 +4578,260 @@ function maybeTriggerAI() {
 }
 
 // ==================== VOICE RECOGNITION ====================
-let recognition = null, voiceActive = false;
+// Voice moves (fixed v2.5.2): the old parser only accepted TWO squares
+// ("e2 to e4"), so the advertised "knight to f3" did nothing at all.
+// Now a spoken move is resolved against the legal move list, so
+// piece+destination ("knight to f3", "pawn e4"), destination alone
+// ("e4"), spoken squares ("e two to e four", "gee one to eff three"),
+// captures ("bishop takes c6", "e takes d5"), castling and promotion
+// ("e8 queen") all work. Ambiguous/illegal commands get spoken
+// feedback instead of silence. Recognition also survives the routine
+// no-speech/aborted errors Android Chrome fires while listening —
+// before, any error switched voice OFF, so the next command vanished.
+let recognition = null, voiceActive = false, voiceRunning = false, voiceRestartTimer = null;
+function voiceFeedback(msg) {
+    const el = document.getElementById('voiceStatusText');
+    if (el) el.textContent = msg;
+    narrate(msg);
+}
+function setVoiceUI(on) {
+    const pill = document.getElementById('voiceStatusPill');
+    const btn = document.getElementById('toggleVoice');
+    if (pill) pill.classList.toggle('hidden', !on);
+    if (btn) {
+        btn.textContent = on ? '🎤 Voice: ON' : '🎤 Voice: OFF';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition ' +
+            (on ? 'bg-rose-600 hover:bg-rose-500 voice-pulse' : 'bg-slate-700 hover:bg-slate-600');
+    }
+}
 function setupVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return;
     recognition = new SR();
     recognition.continuous = true;
     recognition.interimResults = false;
-    recognition.lang = 'en-US';
-    recognition.onresult = (e) => {
-        const text = e.results[e.results.length - 1][0].transcript.trim().toLowerCase();
-        const tr = document.getElementById('voiceTranscript');
-        if (tr) tr.textContent = `"${text}"`;
-        handleVoiceCommand(text);
+    recognition.maxAlternatives = 5;
+    recognition.lang = 'en-CA';
+    recognition.onstart = () => {
+        voiceRunning = true;
+        const el = document.getElementById('voiceStatusText');
+        if (el) el.textContent = 'Listening… say e.g. "e2 to e4", "knight to f3", "pawn e4", "undo"';
     };
-    recognition.onend = () => { if (voiceActive) try { recognition.start(); } catch (_) {} };
-    recognition.onerror = () => {
-        voiceActive = false;
-        const pill = document.getElementById('voiceStatusPill');
-        const btn = document.getElementById('toggleVoice');
-        if (pill) pill.classList.add('hidden');
-        if (btn) {
-            btn.textContent = '🎤 Voice: OFF';
-            btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition';
+    recognition.onresult = (e) => {
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+            const result = e.results[i];
+            if (!result.isFinal) continue;
+            const alts = [];
+            for (let j = 0; j < result.length; j++) alts.push(result[j].transcript.trim().toLowerCase());
+            const tr = document.getElementById('voiceTranscript');
+            if (tr && alts.length) tr.textContent = '"' + alts[0] + '"';
+            // Try each recognition alternative until one acts — a misheard
+            // first guess ("a4" for "e4") shouldn't kill the command.
+            let outcome = { status: 'unknown', msg: '' };
+            for (const alt of alts) {
+                outcome = handleVoiceCommand(alt, { quiet: true });
+                if (outcome.status === 'acted' || outcome.status === 'recognized') break;
+            }
+            if (outcome.msg && outcome.status !== 'acted') voiceFeedback(outcome.msg);
         }
-        narrate('Voice recognition stopped. Tap Voice to try again.');
+    };
+    recognition.onend = () => {
+        voiceRunning = false;
+        if (voiceActive && !voiceRestartTimer) {
+            voiceRestartTimer = setTimeout(() => {
+                voiceRestartTimer = null;
+                if (voiceActive && !voiceRunning) { try { recognition.start(); } catch (_) {} }
+            }, 300);
+        }
+    };
+    recognition.onerror = (e) => {
+        const err = e && e.error;
+        // Routine while listening on Android: keep voice ON, onend restarts.
+        if (err === 'no-speech' || err === 'aborted') return;
+        if (err === 'network') {
+            const el = document.getElementById('voiceStatusText');
+            if (el) el.textContent = 'Voice reconnecting…';
+            return;
+        }
+        voiceActive = false;
+        setVoiceUI(false);
+        narrate('Voice recognition stopped — check microphone permission, then tap Voice to try again.');
     };
 }
-function handleVoiceCommand(text) {
+const VOICE_FILE_WORDS = { a:'a', ay:'a', alpha:'a', b:'b', bee:'b', bravo:'b',
+    c:'c', see:'c', sea:'c', charlie:'c', d:'d', dee:'d', delta:'d',
+    e:'e', ee:'e', echo:'e', f:'f', ef:'f', eff:'f', foxtrot:'f',
+    g:'g', gee:'g', golf:'g', h:'h', aitch:'h', haitch:'h', hotel:'h' };
+const VOICE_RANK_WORDS = { one:1, won:1, two:2, too:2, three:3, four:4, for:4,
+    fore:4, five:5, six:6, seven:7, eight:8, ate:8 };
+const VOICE_PIECE_WORDS = { pawn:'P', pond:'P', knight:'N', night:'N',
+    bishop:'B', rook:'R', rock:'R', queen:'Q', king:'K' };
+function parseVoiceMove(raw) {
+    const text = ' ' + String(raw || '').toLowerCase()
+        .replace(/[-–—]/g, ' ').replace(/[.,!?;:'"]/g, ' ')
+        .replace(/=/g, ' equals ').replace(/\s+/g, ' ') + ' ';
+    if (/\b(castle|castling)\b/.test(text) || /\b(o|oh|zero) (o|oh|zero)\b/.test(text)) {
+        const side = /\b(queenside|queen side|long)\b/.test(text) ? 'Q'
+            : /\b(kingside|king side|short)\b/.test(text) ? 'K' : 'either';
+        return { castle: side, squares: [], piece: 'K', promo: null, capture: false };
+    }
+    let promo = null, body = text;
+    const promoMatch = body.match(/\b(?:promote|promotion|equals)\s+(?:to\s+)?(queen|rook|bishop|knight|night)\b/);
+    if (promoMatch) {
+        promo = VOICE_PIECE_WORDS[promoMatch[1]];
+        body = body.replace(promoMatch[0], ' ');
+    }
+    const tokens = body.trim().split(/\s+/).filter(Boolean);
+    const squares = [];
+    let piece = null, capture = false, looseFile = null, looseRank = null;
+    for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        let m;
+        if (VOICE_PIECE_WORDS[tok]) {
+            // "e8 queen" — a piece word trailing a square is the promotion.
+            if (!promo && squares.length && i === tokens.length - 1 &&
+                (!piece || piece === 'P') && tok !== 'pawn' && tok !== 'king')
+                promo = VOICE_PIECE_WORDS[tok];
+            else if (!piece) piece = VOICE_PIECE_WORDS[tok];
+            continue;
+        }
+        if (tok === 'x' || tok === 'takes' || tok === 'take' || tok === 'captures' ||
+            tok === 'capture' || tok === 'capturing') { capture = true; continue; }
+        if ((m = tok.match(/^([a-h][1-8])([a-h][1-8])$/))) { squares.push(m[1], m[2]); continue; }
+        if (/^[a-h][1-8]$/.test(tok)) { squares.push(tok); continue; }
+        if ((m = tok.match(/^([a-h])x([a-h][1-8])$/))) {
+            looseFile = m[1]; capture = true; squares.push(m[2]); continue;
+        }
+        if ((m = tok.match(/^([kqrbn])([a-h])x?([a-h][1-8])$/))) {
+            piece = m[1].toUpperCase(); looseFile = m[2]; squares.push(m[3]); continue;
+        }
+        if ((m = tok.match(/^([kqrbn])([a-h][1-8])$/))) {
+            piece = m[1].toUpperCase(); squares.push(m[2]); continue;
+        }
+        if (VOICE_FILE_WORDS[tok]) {
+            const next = tokens[i + 1];
+            const rank = next && (/^[1-8]$/.test(next) ? +next : VOICE_RANK_WORDS[next]);
+            if (rank) { squares.push(VOICE_FILE_WORDS[tok] + rank); i++; }
+            else looseFile = VOICE_FILE_WORDS[tok];
+            continue;
+        }
+        if (/^[1-8]$/.test(tok)) { looseRank = +tok; continue; }
+        if (VOICE_RANK_WORDS[tok]) { looseRank = VOICE_RANK_WORDS[tok]; continue; }
+        // Filler words (move, to, from, please, the, my…) are ignored.
+    }
+    if (!squares.length) return null;
+    return { castle: null, squares, piece, promo, capture, looseFile, looseRank };
+}
+function resolveVoiceMove(parsed, raw) {
+    const premove = premoveOpponentTurn();
+    const vs = premove ? premoveVirtualState() : state;
+    const legal = getLegalMoves(vs);
+    const pieceOf = mv => vs.board[mv.fr][mv.fc] ? vs.board[mv.fr][mv.fc][1] : null;
+    let candidates = legal.slice();
+    if (parsed.castle) {
+        candidates = candidates.filter(mv => mv.castle &&
+            (parsed.castle === 'either' || (parsed.castle === 'K') === (mv.tc === 6)));
+        if (parsed.castle === 'either' && candidates.length > 1)
+            return { status: 'recognized', msg: 'Castle which side? Say castle kingside or castle queenside.' };
+    } else if (parsed.squares.length >= 2) {
+        const from = parsed.squares[0], to = parsed.squares[1];
+        candidates = candidates.filter(mv =>
+            coordsToSq(mv.fr, mv.fc) === from && coordsToSq(mv.tr, mv.tc) === to);
+        if (parsed.piece) candidates = candidates.filter(mv => pieceOf(mv) === parsed.piece);
+    } else {
+        const to = parsed.squares[0];
+        candidates = candidates.filter(mv => coordsToSq(mv.tr, mv.tc) === to);
+        if (parsed.piece) candidates = candidates.filter(mv => pieceOf(mv) === parsed.piece);
+        if (parsed.looseFile) candidates = candidates.filter(mv => FILES[mv.fc] === parsed.looseFile);
+        if (parsed.looseRank) candidates = candidates.filter(mv => 8 - mv.fr === parsed.looseRank);
+    }
+    if (parsed.capture) candidates = candidates.filter(mv => mv.capture);
+    if (parsed.promo) candidates = candidates.filter(mv => mv.promo === parsed.promo);
+    // Promotion variants of one move count once — the picker (or the
+    // spoken promotion piece) settles which piece.
+    const unique = [];
+    const seen = {};
+    for (const mv of candidates) {
+        const key = coordsToSq(mv.fr, mv.fc) + coordsToSq(mv.tr, mv.tc);
+        if (!seen[key]) { seen[key] = true; unique.push(mv); }
+    }
+    if (unique.length === 1)
+        return { status: 'acted', move: unique[0], legal, premove };
+    if (unique.length > 1) {
+        const options = unique.map(mv =>
+            coordsToSq(mv.fr, mv.fc) + ' to ' + coordsToSq(mv.tr, mv.tc));
+        return { status: 'recognized',
+            msg: 'More than one piece can do that. Say ' + options.join(', or ') + '.' };
+    }
+    return { status: 'illegal',
+        msg: 'I heard "' + raw + '", but that move is not legal here. Try "e2 to e4" or "knight to f3".' };
+}
+function handleVoiceCommand(raw, opts) {
+    const quiet = !!(opts && opts.quiet);
+    const done = (status, msg) => {
+        if (msg && !quiet) voiceFeedback(msg);
+        return { status, msg: msg || '' };
+    };
+    const text = String(raw || '').trim().toLowerCase();
     if (pendingPromotion) {
         const pick = { queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', night: 'N' };
         for (const word of Object.keys(pick))
-            if (text.includes(word)) { choosePromotion(pick[word]); return; }
-        if (text.includes('cancel')) { closePromotionPicker(); renderBoard(); return; }
+            if (new RegExp('\\b' + word + '\\b').test(text)) {
+                choosePromotion(pick[word]); return done('acted');
+            }
+        if (/\b(cancel|no)\b/.test(text)) { closePromotionPicker(); renderBoard(); return done('acted'); }
+        return done('recognized', 'Promote to what? Say queen, rook, bishop or knight.');
     }
-    if (text.includes('undo') || text.includes('back')) return stepHistory(-1);
-    if (text.includes('next') || text.includes('forward')) return stepHistory(1);
-    if (text.includes('reset')) return resetGame();
-    if (text.includes('flip')) {
+    if (pendingMoveConfirm) {
+        const pc = pendingMoveConfirm;
+        if (/^(yes|yeah|yep|confirm|confirmed|do it|move it|ok|okay)\b/.test(text)) {
+            closeMoveConfirm(); if (pc.onConfirm) pc.onConfirm(); return done('acted');
+        }
+        if (/^(no|nope|cancel|stop|never mind)\b/.test(text)) {
+            closeMoveConfirm(); if (pc.onCancel) pc.onCancel(); return done('acted');
+        }
+        return done('recognized', 'Say yes to confirm the move, or no to cancel.');
+    }
+    const parsed = parseVoiceMove(text);
+    if (parsed) {
+        if (modeState === 'game' && viewIndex !== moveHistoryUCI.length)
+            return done('recognized', 'You are reviewing earlier moves — say next until you are back at the live game.');
+        const hc = premoveHumanColor();
+        if (hc && state.turn !== hc && !premoveOpponentTurn())
+            return done('recognized', online ? 'Waiting for your friend to move.' : 'Waiting for the bot to move.');
+        const resolved = resolveVoiceMove(parsed, text);
+        if (!resolved.move) return done(resolved.status, resolved.msg);
+        const mv = resolved.move;
+        const from = coordsToSq(mv.fr, mv.fc), to = coordsToSq(mv.tr, mv.tc);
+        if (resolved.premove) premoveSelectedSq = from; else selectedSq = from;
+        handleSquareClick(to, resolved.legal);
+        if (pendingPromotion && parsed.promo) choosePromotion(parsed.promo);
+        if (pendingMoveConfirm)
+            return done('recognized', 'Confirm ' + from + ' to ' + to + '? Say yes or no.');
+        if (pendingPromotion)
+            return done('recognized', 'Promote to what? Say queen, rook, bishop or knight.');
+        return done('acted');
+    }
+    const clean = text.replace(/\bplease\b/g, '').replace(/\s+/g, ' ').trim();
+    if (/^(undo|take back|go back|back|undo that|undo move)$/.test(clean)) {
+        stepHistory(-1); return done('acted');
+    }
+    if (/^(next|forward|go forward|next move)$/.test(clean)) {
+        stepHistory(1); return done('acted');
+    }
+    if (/^(reset|reset game|reset board|restart|restart game|new game)$/.test(clean)) {
+        resetGame(); return done('acted');
+    }
+    if (/^(flip|flip board|flip the board)$/.test(clean)) {
         cancelAITimer(); cancelStudyAutoReply();
         flipped = !flipped;
         if (!online && activeStudy) studySide = flipped ? 'b' : 'w';
         renderAll(); maybeTriggerAI(); maybeAutoStudyReply();
-        return;
+        return done('acted');
     }
-    const squares = text.replace(/\s+to\s+/g, ' ').match(/[a-h][1-8]/g);
-    if (squares && squares.length >= 2) {
-        selectedSq = null;
-        handleSquareClick(squares[0], getLegalMoves(state));
-        handleSquareClick(squares[1], getLegalMoves(state));
-    }
+    if (/^(help|what can i say|voice help)$/.test(clean))
+        return done('recognized', 'Say a move like "e2 to e4", "knight to f3", "pawn e4", "castle kingside", or "undo".');
+    return done('unknown', 'Did not catch a move. Try "e2 to e4", "knight to f3" or "pawn e4".');
 }
 
 const PUZZLES = [
@@ -7097,7 +7301,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.5.1';
+const APP_VERSION = 'v2.5.2';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9416,7 +9620,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.5.1 -->
+<!-- PopMash Support & Suggest popup v2.5.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9444,7 +9648,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.5.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.5.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
