@@ -597,7 +597,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.5.2 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.5.3 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -816,7 +816,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.5.2</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.5.3</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -918,7 +918,7 @@
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
                     <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks.</span></div>
                     <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">Coach explains moves in text. Read Aloud speaks slower and clearer, slowest with Guide Lines on.</span></div>
-                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Say moves, like "knight to f3", "e2 to e4" or "pawn e4".</span></div>
+                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "knight to f3", "knight takes e5", "e2 to e4" or "pawn e4". Other speech is ignored.</span></div>
                 </div>
             </details>
 
@@ -946,7 +946,7 @@
         <div id="voiceStatusPill" class="hidden flex items-center justify-between gap-3 bg-rose-950/60 border border-rose-500/40 rounded-xl px-4 py-2 text-xs">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-rose-500 voice-pulse"></span>
-                <span id="voiceStatusText" class="text-rose-200 font-medium">Listening… say e.g. "e2 to e4", "knight to f3", "pawn e4", "undo"</span>
+                <span id="voiceStatusText" class="text-rose-200 font-medium">Listening for chess commands… "knight takes e5", "e2 to e4", "undo"</span>
             </div>
             <span id="voiceTranscript" class="text-amber-300 font-mono"></span>
         </div>
@@ -1978,6 +1978,14 @@ function narrate(text, forceSpeak = false) {
     if (el) el.textContent = text;
     if (!narratorOn || (!ttsOn && !forceSpeak)) return;
     if (!('speechSynthesis' in window)) return;
+    if (voiceActive) {
+        // Remember exactly what the narrator is about to say so the mic
+        // hearing it back is never treated as Gregory's command.
+        voiceEchoText = spokenNarrationText(text).toLowerCase();
+        const w = voiceEchoText.split(/\s+/).filter(Boolean).length;
+        voiceEchoUntil = Date.now() + w * 550 + 2500;
+        voiceNarratorPaused = false;
+    }
     try {
         window.speechSynthesis.cancel();
         const voice = pickNarratorVoice();
@@ -1989,12 +1997,13 @@ function narrate(text, forceSpeak = false) {
             else if (narratorVoicePref !== 'default') utt.lang = 'en-GB';
             utt.rate = learningMode ? 0.90 : 0.96; // smooth natural pace, a touch slower with Guide Lines on
             utt.pitch = 1.0; // natural pitch — lowered pitch sounds robotic
-            utt.volume = 1;
+            utt.volume = voiceActive ? 0.45 : 1; // duck under the mic
             const isLast = i === sentences.length - 1;
             utt.onstart = () => bars && bars.classList.remove('hidden');
             // Only the final sentence ends the speaking indicator; pacing
             // waits on speechSynthesis.speaking/pending for the whole queue.
-            utt.onend = () => { if (isLast) bars && bars.classList.add('hidden'); };
+            utt.onend = () => { if (isLast) { bars && bars.classList.add('hidden');
+                if (voiceActive) voiceEchoUntil = Date.now() + 1200; } };
             utt.onerror = () => { if (isLast) bars && bars.classList.add('hidden'); };
             currentUtterance = utt;
             window.speechSynthesis.speak(utt);
@@ -2011,8 +2020,15 @@ function narrationDelayMs(text, initial = false) {
     if (initial) return Math.max(400, Math.round(900 * mult));
     const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
     const base = Math.min(11000, Math.max(3200, words * 385)); // matches slower narrator
-    return Math.max(1500, Math.round(base * mult));
+    // Voice on: narrator pauses longer so Gregory has a real window to
+    // speak his move before the bot/lesson carries on.
+    const listenPause = voiceActive ? 2200 : 0;
+    return Math.max(1500, Math.round(base * mult)) + listenPause;
 }
+// Voice state lives here (not in the voice section below) so narrate()
+// and the pacing scheduler can duck/pause for listening.
+let recognition = null, voiceActive = false, voiceRunning = false, voiceRestartTimer = null;
+let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
 function isSpeaking() {
     return ttsOn && narratorOn && 'speechSynthesis' in window &&
         (window.speechSynthesis.speaking || window.speechSynthesis.pending);
@@ -2038,8 +2054,11 @@ function scheduleAfterNarration(text, fn, initial = false) {
             token.timer = setTimeout(tick, step);
             return;
         }
-        if (speechSeen && afterSpeech < 600) {
-            const step = Math.min(200, 600 - afterSpeech);
+        // After the narrator finishes, hold a longer listening pause
+        // (3.2s vs 0.6s) when voice is on, so a spoken move can land.
+        const listenHold = voiceActive ? 3200 : 600;
+        if (speechSeen && afterSpeech < listenHold) {
+            const step = Math.min(200, listenHold - afterSpeech);
             afterSpeech += step; waited += step;
             token.timer = setTimeout(tick, step);
             return;
@@ -4578,7 +4597,14 @@ function maybeTriggerAI() {
 }
 
 // ==================== VOICE RECOGNITION ====================
-// Voice moves (fixed v2.5.2): the old parser only accepted TWO squares
+// Voice moves (v2.5.3): ONLY chess-shaped commands act or get feedback —
+// ordinary speech is ignored silently (no pill, no spoken reply), and the
+// narrator ducks, pauses for a real command, and its own words coming
+// back through the mic are never treated as a command. Captures resolve
+// in every spoken form ("knight takes/take/captures/cakes e5", "take the
+// pawn on e5 with my knight", "capture e5 with knight", "e takes d5",
+// destination-only, premove captures whose target square is still empty).
+// (v2.5.3: the old parser only accepted TWO squares
 // ("e2 to e4"), so the advertised "knight to f3" did nothing at all.
 // Now a spoken move is resolved against the legal move list, so
 // piece+destination ("knight to f3", "pawn e4"), destination alone
@@ -4588,7 +4614,6 @@ function maybeTriggerAI() {
 // feedback instead of silence. Recognition also survives the routine
 // no-speech/aborted errors Android Chrome fires while listening —
 // before, any error switched voice OFF, so the next command vanished.
-let recognition = null, voiceActive = false, voiceRunning = false, voiceRestartTimer = null;
 function voiceFeedback(msg) {
     const el = document.getElementById('voiceStatusText');
     if (el) el.textContent = msg;
@@ -4609,30 +4634,58 @@ function setupVoice() {
     if (!SR) return;
     recognition = new SR();
     recognition.continuous = true;
-    recognition.interimResults = false;
     recognition.maxAlternatives = 5;
     recognition.lang = 'en-CA';
     recognition.onstart = () => {
         voiceRunning = true;
         const el = document.getElementById('voiceStatusText');
-        if (el) el.textContent = 'Listening… say e.g. "e2 to e4", "knight to f3", "pawn e4", "undo"';
+        if (el && !el.textContent) el.textContent = 'Listening for chess commands…';
     };
+    recognition.interimResults = true; // interim only pauses the narrator
     recognition.onresult = (e) => {
         for (let i = e.resultIndex; i < e.results.length; i++) {
             const result = e.results[i];
-            if (!result.isFinal) continue;
             const alts = [];
             for (let j = 0; j < result.length; j++) alts.push(result[j].transcript.trim().toLowerCase());
-            const tr = document.getElementById('voiceTranscript');
-            if (tr && alts.length) tr.textContent = '"' + alts[0] + '"';
-            // Try each recognition alternative until one acts — a misheard
-            // first guess ("a4" for "e4") shouldn't kill the command.
-            let outcome = { status: 'unknown', msg: '' };
-            for (const alt of alts) {
-                outcome = handleVoiceCommand(alt, { quiet: true });
-                if (outcome.status === 'acted' || outcome.status === 'recognized') break;
+            if (!alts.length) continue;
+            if (!result.isFinal) {
+                // Gregory starts a real chess command over the narrator:
+                // pause the narrator so it stops talking over him. Interim
+                // words never touch the pill or trigger feedback, and the
+                // narrator's own echo never pauses it.
+                if (isSpeaking() && !voiceNarratorPaused &&
+                    !isVoiceEcho(alts[0]) && isVoiceChessCommand(alts[0])) {
+                    try { window.speechSynthesis.pause(); } catch (_) {}
+                    voiceNarratorPaused = true;
+                }
+                continue;
             }
-            if (outcome.msg && outcome.status !== 'acted') voiceFeedback(outcome.msg);
+            // Try every alternative until one acts — a misheard or
+            // ambiguous first guess must not kill a correct later one.
+            // Non-chess speech and narrator echo are ignored silently:
+            // no transcript pill, no spoken reply.
+            let best = { status: 'ignored', msg: '', alt: '' };
+            const rank = { acted: 3, recognized: 2, illegal: 1, ignored: 0, unknown: 0 };
+            for (const alt of alts) {
+                if (isVoiceEcho(alt)) continue;
+                const outcome = handleVoiceCommand(alt, { quiet: true });
+                outcome.alt = alt;
+                if (rank[outcome.status] > rank[best.status]) best = outcome;
+                if (best.status === 'acted') break;
+            }
+            if (best.status === 'ignored' || best.status === 'unknown') continue;
+            const tr = document.getElementById('voiceTranscript');
+            if (tr) tr.textContent = '"' + best.alt + '"';
+            if (best.status === 'acted') {
+                // A real command landed: drop any paused narrator line
+                // instead of resuming stale speech over the move.
+                if (voiceNarratorPaused) {
+                    try { window.speechSynthesis.cancel(); } catch (_) {}
+                    voiceNarratorPaused = false;
+                }
+                const el = document.getElementById('voiceStatusText');
+                if (el) el.textContent = 'Listening for chess commands…';
+            } else if (best.msg) voiceFeedback(best.msg);
         }
     };
     recognition.onend = () => {
@@ -4664,8 +4717,22 @@ const VOICE_FILE_WORDS = { a:'a', ay:'a', alpha:'a', b:'b', bee:'b', bravo:'b',
     g:'g', gee:'g', golf:'g', h:'h', aitch:'h', haitch:'h', hotel:'h' };
 const VOICE_RANK_WORDS = { one:1, won:1, two:2, too:2, three:3, four:4, for:4,
     fore:4, five:5, six:6, seven:7, eight:8, ate:8 };
-const VOICE_PIECE_WORDS = { pawn:'P', pond:'P', knight:'N', night:'N',
-    bishop:'B', rook:'R', rock:'R', queen:'Q', king:'K' };
+const VOICE_PIECE_WORDS = { pawn:'P', pond:'P', pon:'P', knight:'N', night:'N',
+    nite:'N', bishop:'B', biship:'B', rook:'R', rock:'R', queen:'Q', king:'K' };
+const VOICE_CAPTURE_WORDS = { x:1, takes:1, take:1, captured:1, captures:1,
+    capturing:1, cake:1, cakes:1, grab:1, grabs:1, eat:1, eats:1, kill:1, kills:1 };
+// Is this transcript just the narrator's own recent speech coming back
+// through the mic? Only while/just after it speaks — repeating the
+// narrator's move after the listening pause still counts as a command.
+function isVoiceEcho(text) {
+    if (!voiceEchoText || Date.now() > voiceEchoUntil) return false;
+    const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ')
+        .split(/\s+/).filter(Boolean);
+    const heard = norm(text), said = new Set(norm(voiceEchoText));
+    if (!heard.length) return false;
+    const hits = heard.filter(w => said.has(w)).length;
+    return hits / heard.length >= 0.7;
+}
 function parseVoiceMove(raw) {
     const text = ' ' + String(raw || '').toLowerCase()
         .replace(/[-–—]/g, ' ').replace(/[.,!?;:'"]/g, ' ')
@@ -4687,23 +4754,47 @@ function parseVoiceMove(raw) {
     for (let i = 0; i < tokens.length; i++) {
         const tok = tokens[i];
         let m;
-        if (VOICE_PIECE_WORDS[tok]) {
-            // "e8 queen" — a piece word trailing a square is the promotion.
-            if (!promo && squares.length && i === tokens.length - 1 &&
-                (!piece || piece === 'P') && tok !== 'pawn' && tok !== 'king')
-                promo = VOICE_PIECE_WORDS[tok];
-            else if (!piece) piece = VOICE_PIECE_WORDS[tok];
+        if (VOICE_PIECE_WORDS[tok] || /^[kqrbn]$/.test(tok)) {
+            const thisPiece = VOICE_PIECE_WORDS[tok] || tok.toUpperCase();
+            const prev = tokens[i - 1], prev2 = tokens[i - 2];
+            const afterWith = prev === 'with' || prev === 'using' || prev === 'by' ||
+                ((prev === 'my' || prev === 'the') &&
+                 (prev2 === 'with' || prev2 === 'using' || prev2 === 'by'));
+            if (afterWith) {
+                // "take the pawn on e5 with my knight" / "capture e5 with
+                // knight" — the piece after "with" is the mover, never a
+                // promotion (the old parser made it one and captures died).
+                piece = thisPiece;
+            } else if (capture && !squares.length && piece) {
+                // "knight takes pawn e5" — victim piece, ignore.
+            } else if (capture && !squares.length && !piece &&
+                       i + 1 < tokens.length &&
+                       (/^[a-h][1-8]$/.test(tokens[i + 1]) ||
+                        tokens[i + 1] === 'on' || tokens[i + 1] === 'at' ||
+                        tokens[i + 1] === 'with')) {
+                // "takes pawn e5" / "take pawn with knight e5" — victim.
+            } else if (!promo && squares.length && i === tokens.length - 1 &&
+                       /[18]$/.test(squares[squares.length - 1]) &&
+                       (!piece || piece === 'P') && thisPiece !== 'P' && thisPiece !== 'K') {
+                // "e8 queen" / "pawn takes e8 queen" — promotion piece.
+                promo = thisPiece;
+            } else if (!piece) piece = thisPiece;
+            // A second piece word with a mover already set is the victim.
             continue;
         }
-        if (tok === 'x' || tok === 'takes' || tok === 'take' || tok === 'captures' ||
-            tok === 'capture' || tok === 'capturing') { capture = true; continue; }
+        if (VOICE_CAPTURE_WORDS[tok]) { capture = true; continue; }
+        if ((m = tok.match(/^([kqrbn])x([a-h][1-8])$/))) {
+            piece = m[1].toUpperCase(); capture = true; squares.push(m[2]); continue;
+        }
         if ((m = tok.match(/^([a-h][1-8])([a-h][1-8])$/))) { squares.push(m[1], m[2]); continue; }
         if (/^[a-h][1-8]$/.test(tok)) { squares.push(tok); continue; }
         if ((m = tok.match(/^([a-h])x([a-h][1-8])$/))) {
             looseFile = m[1]; capture = true; squares.push(m[2]); continue;
         }
-        if ((m = tok.match(/^([kqrbn])([a-h])x?([a-h][1-8])$/))) {
-            piece = m[1].toUpperCase(); looseFile = m[2]; squares.push(m[3]); continue;
+        if ((m = tok.match(/^([kqrbn])([a-h])(x)?([a-h][1-8])$/))) {
+            piece = m[1].toUpperCase(); looseFile = m[2];
+            if (m[3]) capture = true;
+            squares.push(m[4]); continue;
         }
         if ((m = tok.match(/^([kqrbn])([a-h][1-8])$/))) {
             piece = m[1].toUpperCase(); squares.push(m[2]); continue;
@@ -4721,6 +4812,38 @@ function parseVoiceMove(raw) {
     }
     if (!squares.length) return null;
     return { castle: null, squares, piece, promo, capture, looseFile, looseRank };
+}
+const VOICE_FILLER_WORDS = { move:1, moves:1, to:1, from:1, on:1, at:1,
+    with:1, using:1, by:1, my:1, the:1, a:1, an:1, please:1, go:1, play:1,
+    promote:1, promotion:1, equals:1, piece:1, square:1, can:1, you:1 };
+// Only chess-shaped speech is a command. Ordinary talk that merely
+// mentions a piece, a square or castling ("castle in the sky", "good
+// night", a sentence about a game) is ignored silently.
+function isVoiceChessCommand(text) {
+    const clean = String(text || '').trim().toLowerCase()
+        .replace(/[-–—]/g, ' ').replace(/[.,!?;:'"]/g, ' ')
+        .replace(/\s+/g, ' ').trim();
+    if (!clean) return false;
+    if (/^(undo|take back|go back|back|undo that|undo move|next|forward|go forward|next move|reset|reset game|reset board|restart|restart game|new game|flip|flip board|flip the board|help|what can i say|voice help)$/.test(clean))
+        return true;
+    const parsed = parseVoiceMove(clean);
+    if (!parsed) return false;
+    const tokens = clean.split(/\s+/).filter(Boolean);
+    if (parsed.castle)
+        return tokens.every(t => /^(castle|castling|kingside|king|queenside|queen|side|long|short|please|go|move|o|oh|zero)$/.test(t));
+    if (!parsed.squares.length) return false;
+    const nonChess = tokens.filter(t =>
+        !VOICE_FILLER_WORDS[t] && !VOICE_PIECE_WORDS[t] && !VOICE_CAPTURE_WORDS[t] &&
+        !VOICE_FILE_WORDS[t] && !VOICE_RANK_WORDS[t] &&
+        !/^[a-h][1-8]$/.test(t) && !/^[a-h][1-8][a-h][1-8]$/.test(t) &&
+        !/^[a-h]x[a-h][1-8]$/.test(t) && !/^[kqrbn]$/.test(t) &&
+        !/^[kqrbn][a-h]?x?[a-h][1-8]$/.test(t) && !/^[1-8]$/.test(t));
+    if (nonChess.length > 2 || tokens.length > 11) return false;
+    // Bare destination ("e5") must be nearly the whole utterance.
+    if (parsed.squares.length === 1 && !parsed.piece && !parsed.capture &&
+        !tokens.some(t => VOICE_FILLER_WORDS[t] && t !== 'please'))
+        return nonChess.length === 0 && tokens.length <= 3;
+    return true;
 }
 function resolveVoiceMove(parsed, raw) {
     const premove = premoveOpponentTurn();
@@ -4745,7 +4868,13 @@ function resolveVoiceMove(parsed, raw) {
         if (parsed.looseFile) candidates = candidates.filter(mv => FILES[mv.fc] === parsed.looseFile);
         if (parsed.looseRank) candidates = candidates.filter(mv => 8 - mv.fr === parsed.looseRank);
     }
-    if (parsed.capture) candidates = candidates.filter(mv => mv.capture);
+    if (parsed.capture) {
+        const caps = candidates.filter(mv => mv.capture);
+        // Keep capture candidates when they exist; otherwise fall back —
+        // a premove capture's target square may still be empty, and a
+        // misheard "takes" must not kill an otherwise unique move.
+        if (caps.length) candidates = caps;
+    }
     if (parsed.promo) candidates = candidates.filter(mv => mv.promo === parsed.promo);
     // Promotion variants of one move count once — the picker (or the
     // spoken promotion piece) settles which piece.
@@ -4773,25 +4902,31 @@ function handleVoiceCommand(raw, opts) {
         return { status, msg: msg || '' };
     };
     const text = String(raw || '').trim().toLowerCase();
+    const cleanText = text.replace(/\bplease\b/g, '').replace(/\s+/g, ' ').trim();
     if (pendingPromotion) {
-        const pick = { queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', night: 'N' };
-        for (const word of Object.keys(pick))
-            if (new RegExp('\\b' + word + '\\b').test(text)) {
-                choosePromotion(pick[word]); return done('acted');
-            }
-        if (/\b(cancel|no)\b/.test(text)) { closePromotionPicker(); renderBoard(); return done('acted'); }
-        return done('recognized', 'Promote to what? Say queen, rook, bishop or knight.');
+        const pick = { queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', night: 'N', nite: 'N' };
+        const words = cleanText.split(/\s+/).filter(Boolean);
+        // Only a short promotion answer acts; other speech is ignored
+        // silently instead of nagging on every word.
+        if (words.length <= 4)
+            for (const word of Object.keys(pick))
+                if (words.includes(word)) {
+                    choosePromotion(pick[word]); return done('acted');
+                }
+        if (/^(cancel|no|nope)$/.test(cleanText)) { closePromotionPicker(); renderBoard(); return done('acted'); }
+        return done('ignored');
     }
     if (pendingMoveConfirm) {
         const pc = pendingMoveConfirm;
-        if (/^(yes|yeah|yep|confirm|confirmed|do it|move it|ok|okay)\b/.test(text)) {
+        if (/^(yes|yeah|yep|confirm|confirmed|do it|move it|ok|okay|yes do it)$/.test(cleanText)) {
             closeMoveConfirm(); if (pc.onConfirm) pc.onConfirm(); return done('acted');
         }
-        if (/^(no|nope|cancel|stop|never mind)\b/.test(text)) {
+        if (/^(no|nope|cancel|stop|never mind)$/.test(cleanText)) {
             closeMoveConfirm(); if (pc.onCancel) pc.onCancel(); return done('acted');
         }
-        return done('recognized', 'Say yes to confirm the move, or no to cancel.');
+        return done('ignored');
     }
+    if (!isVoiceChessCommand(text)) return done('ignored');
     const parsed = parseVoiceMove(text);
     if (parsed) {
         if (modeState === 'game' && viewIndex !== moveHistoryUCI.length)
@@ -4831,7 +4966,7 @@ function handleVoiceCommand(raw, opts) {
     }
     if (/^(help|what can i say|voice help)$/.test(clean))
         return done('recognized', 'Say a move like "e2 to e4", "knight to f3", "pawn e4", "castle kingside", or "undo".');
-    return done('unknown', 'Did not catch a move. Try "e2 to e4", "knight to f3" or "pawn e4".');
+    return done('ignored');
 }
 
 const PUZZLES = [
@@ -7301,7 +7436,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.5.2';
+const APP_VERSION = 'v2.5.3';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9620,7 +9755,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.5.2 -->
+<!-- PopMash Support & Suggest popup v2.5.3 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9648,7 +9783,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.5.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.5.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
