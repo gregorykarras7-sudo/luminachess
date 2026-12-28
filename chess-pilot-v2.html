@@ -597,7 +597,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.5.3 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.5.4 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -816,7 +816,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.5.3</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.5.4</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -918,7 +918,7 @@
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
                     <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks.</span></div>
                     <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">Coach explains moves in text. Read Aloud speaks slower and clearer, slowest with Guide Lines on.</span></div>
-                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "knight to f3", "knight takes e5", "e2 to e4" or "pawn e4". Other speech is ignored.</span></div>
+                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "knight to f3", "knight takes e5", "e2 to e4" or "pawn e4". Other speech is ignored. In the car, connect Bluetooth first, then turn Voice ON — it opens the mic so the car mic can pick you up (music may switch to call quality while Voice is ON).</span></div>
                 </div>
             </details>
 
@@ -2015,6 +2015,7 @@ function narrationDelayMs(text, initial = false) {
 // Voice state lives here (not in the voice section below) so narrate()
 // and the pacing scheduler can duck/pause for listening.
 let recognition = null, voiceActive = false, voiceRunning = false, voiceRestartTimer = null;
+let voiceMicStream = null, voiceMicLabel = '', voiceMicPriming = null, voiceMicFallbackTried = false, voiceDeviceTimer = null;
 let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
 function isSpeaking() {
     return ttsOn && narratorOn && 'speechSynthesis' in window &&
@@ -4571,14 +4572,14 @@ function maybeTriggerAI() {
 }
 
 // ==================== VOICE RECOGNITION ====================
-// Voice moves (v2.5.3): ONLY chess-shaped commands act or get feedback —
+// Voice moves (v2.5.4): ONLY chess-shaped commands act or get feedback —
 // ordinary speech is ignored silently (no pill, no spoken reply), and the
 // narrator ducks, pauses for a real command, and its own words coming
 // back through the mic are never treated as a command. Captures resolve
 // in every spoken form ("knight takes/take/captures/cakes e5", "take the
 // pawn on e5 with my knight", "capture e5 with knight", "e takes d5",
 // destination-only, premove captures whose target square is still empty).
-// (v2.5.3: the old parser only accepted TWO squares
+// (v2.5.4: the old parser only accepted TWO squares
 // ("e2 to e4"), so the advertised "knight to f3" did nothing at all.
 // Now a spoken move is resolved against the legal move list, so
 // piece+destination ("knight to f3", "pawn e4"), destination alone
@@ -4603,6 +4604,110 @@ function setVoiceUI(on) {
             (on ? 'bg-rose-600 hover:bg-rose-500 voice-pulse' : 'bg-slate-700 hover:bg-slate-600');
     }
 }
+
+// Bluetooth / car mic (v2.5.4): SpeechRecognition has no device picker —
+// it uses the browser/OS default mic. Opening a getUserMedia stream first
+// (no pinned deviceId, ideal voice constraints) asks Android/Chrome to
+// route capture to the connected Bluetooth hands-free (HFP/SCO) mic, and
+// holding that stream while Voice is ON keeps the car route active so
+// recognition hears the car mic instead of only the phone. Trade-off:
+// holding a call-profile mic can drop Bluetooth music to call quality,
+// so the stream is released the moment Voice goes OFF. Chrome may still
+// choose the phone mic on some cars — the pill names the mic it got.
+function voiceMicLooksBluetooth(label) {
+    return /bluetooth|hands.?free|hfp|sco|headset|car|vehicle|uconnect|sync|entune|mylink|bluelink/i.test(label || '');
+}
+function updateVoiceMicStatus(prefix) {
+    const el = document.getElementById('voiceStatusText');
+    if (!el || !voiceActive) return;
+    const mic = voiceMicLabel
+        ? (voiceMicLooksBluetooth(voiceMicLabel) ? 'car/Bluetooth mic: ' + voiceMicLabel : 'mic: ' + voiceMicLabel)
+        : 'mic: browser default';
+    el.textContent = (prefix || 'Listening for chess commands…') + ' (' + mic + ')';
+}
+function releaseVoiceMic() {
+    if (voiceMicStream) {
+        try { voiceMicStream.getTracks().forEach(t => { t.onended = null; t.stop(); }); } catch (_) {}
+        voiceMicStream = null;
+    }
+    voiceMicLabel = '';
+}
+function restartRecognitionSoon() {
+    if (!voiceActive || !recognition) return;
+    try { recognition.stop(); } catch (_) {}
+    // onend restarts it; if it was not running, start directly.
+    setTimeout(() => {
+        if (voiceActive && !voiceRunning) { try { recognition.start(); } catch (_) {} }
+    }, 450);
+}
+async function primeVoiceMic() {
+    if (voiceMicStream && voiceMicStream.active) return true;
+    if (voiceMicPriming) return voiceMicPriming;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+    voiceMicPriming = (async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: { ideal: true },
+                    noiseSuppression: { ideal: true },
+                    autoGainControl: { ideal: true },
+                    channelCount: { ideal: 1 }
+                },
+                video: false
+            });
+            if (!voiceActive) { stream.getTracks().forEach(t => t.stop()); return false; }
+            voiceMicStream = stream;
+            const track = stream.getAudioTracks()[0];
+            voiceMicLabel = (track && track.label) || '';
+            if (track) track.onended = () => {
+                // Car disconnected / route changed mid-game: re-prime on
+                // the new default mic and restart recognition onto it.
+                if (!voiceActive) return;
+                voiceMicStream = null; voiceMicLabel = '';
+                updateVoiceMicStatus('Mic disconnected — reconnecting…');
+                primeVoiceMic().then(() => { updateVoiceMicStatus(); restartRecognitionSoon(); });
+            };
+            // Honest status: if a Bluetooth mic exists but the browser
+            // handed us a different one, say so instead of pretending.
+            try {
+                const devs = await navigator.mediaDevices.enumerateDevices();
+                const bt = devs.filter(d => d.kind === 'audioinput' && voiceMicLooksBluetooth(d.label));
+                if (bt.length && !voiceMicLooksBluetooth(voiceMicLabel)) {
+                    const el = document.getElementById('voiceStatusText');
+                    if (el) el.textContent = 'Bluetooth mic seen (' + bt[0].label + ') but browser chose "' +
+                        (voiceMicLabel || 'default') + '" — reconnect Bluetooth, then Voice OFF/ON.';
+                    return true;
+                }
+            } catch (_) {}
+            updateVoiceMicStatus();
+            return true;
+        } catch (err) {
+            const el = document.getElementById('voiceStatusText');
+            if (el && voiceActive) el.textContent =
+                (err && err.name === 'NotAllowedError')
+                    ? 'Microphone permission blocked — allow mic for this site, then Voice OFF/ON.'
+                    : 'Could not open mic — trying voice recognition anyway…';
+            return false;
+        } finally { voiceMicPriming = null; }
+    })();
+    return voiceMicPriming;
+}
+function watchVoiceDeviceChanges() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.addEventListener) return;
+    if (watchVoiceDeviceChanges.done) return;
+    watchVoiceDeviceChanges.done = true;
+    navigator.mediaDevices.addEventListener('devicechange', () => {
+        if (!voiceActive) return;
+        // Bluetooth connected/disconnected while listening: re-prime on
+        // the new default route and restart recognition onto it.
+        clearTimeout(voiceDeviceTimer);
+        voiceDeviceTimer = setTimeout(() => {
+            if (!voiceActive) return;
+            releaseVoiceMic();
+            primeVoiceMic().then(() => { updateVoiceMicStatus(); restartRecognitionSoon(); });
+        }, 600);
+    });
+}
 function setupVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return;
@@ -4613,7 +4718,7 @@ function setupVoice() {
     recognition.onstart = () => {
         voiceRunning = true;
         const el = document.getElementById('voiceStatusText');
-        if (el && !el.textContent) el.textContent = 'Listening for chess commands…';
+        if (el) updateVoiceMicStatus();
     };
     recognition.interimResults = true; // interim only pauses the narrator
     recognition.onresult = (e) => {
@@ -4657,8 +4762,7 @@ function setupVoice() {
                     try { window.speechSynthesis.cancel(); } catch (_) {}
                     voiceNarratorPaused = false;
                 }
-                const el = document.getElementById('voiceStatusText');
-                if (el) el.textContent = 'Listening for chess commands…';
+                updateVoiceMicStatus();
             } else if (best.msg) voiceFeedback(best.msg);
         }
     };
@@ -4680,7 +4784,18 @@ function setupVoice() {
             if (el) el.textContent = 'Voice reconnecting…';
             return;
         }
+        if (err === 'audio-capture' && voiceMicStream && !voiceMicFallbackTried) {
+            // Some phones won't share the mic between the priming stream
+            // and recognition: drop the stream, retry recognition alone.
+            voiceMicFallbackTried = true;
+            releaseVoiceMic();
+            const el2 = document.getElementById('voiceStatusText');
+            if (el2) el2.textContent = 'Car mic busy — retrying on the phone mic…';
+            restartRecognitionSoon();
+            return;
+        }
         voiceActive = false;
+        releaseVoiceMic();
         setVoiceUI(false);
         narrate('Voice recognition stopped — check microphone permission, then tap Voice to try again.');
     };
@@ -7410,7 +7525,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.5.3';
+const APP_VERSION = 'v2.5.4';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9109,21 +9224,28 @@ function init() {
     document.getElementById('navEndBtn').addEventListener('click', () => jumpToMove(moveHistoryUCI.length));
     document.getElementById('btnJumpStart').addEventListener('click', () => jumpToMove(0));
 
-    document.getElementById('toggleVoice').addEventListener('click', () => {
+    document.getElementById('toggleVoice').addEventListener('click', async () => {
         const pill = document.getElementById('voiceStatusPill');
         const btn = document.getElementById('toggleVoice');
         if (!recognition) { narrate('Voice recognition is not supported in this browser.'); return; }
         voiceActive = !voiceActive;
         if (voiceActive) {
+            voiceMicFallbackTried = false;
+            setVoiceUI(true);
+            const el = document.getElementById('voiceStatusText');
+            if (el) el.textContent = 'Opening mic — car/Bluetooth mic if connected…';
+            watchVoiceDeviceChanges();
+            // Prime the mic first so Bluetooth hands-free routing engages,
+            // but never hang Voice ON waiting on a permission prompt.
+            await Promise.race([primeVoiceMic(),
+                new Promise(r => setTimeout(r, 4000))]);
+            if (!voiceActive) return; // toggled OFF while priming
             try { recognition.start(); } catch (_) {}
-            btn.textContent = '🎤 Voice: ON';
-            btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 transition voice-pulse';
-            pill.classList.remove('hidden');
+            updateVoiceMicStatus();
         } else {
-            recognition.stop();
-            btn.textContent = '🎤 Voice: OFF';
-            btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition';
-            pill.classList.add('hidden');
+            try { recognition.stop(); } catch (_) {}
+            releaseVoiceMic(); // frees Bluetooth back to music quality
+            setVoiceUI(false);
         }
     });
 
@@ -9720,7 +9842,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.5.3 -->
+<!-- PopMash Support & Suggest popup v2.5.4 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9748,7 +9870,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.5.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.5.4', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
