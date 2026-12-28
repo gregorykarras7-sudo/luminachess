@@ -597,7 +597,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.5.6 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.5.7 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -816,7 +816,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.5.6</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.5.7</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -918,7 +918,7 @@
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
                     <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks.</span></div>
                     <div class="set-row"><button id="toggleNarrator" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: ON</button><span class="set-desc">Coach explains moves in text. Read Aloud speaks slower and clearer, slowest with Guide Lines on.</span></div>
-                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "knight to f3", "knight takes e5", "e2 to e4" or "pawn e4". Other speech is ignored. In the car, connect Bluetooth first, then turn Voice ON. Voice uses the phone's default mic route — the car mic if your phone sends it there, otherwise the phone mic.</span></div>
+                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "knight to f3", "knight takes e5", "e2 to e4" or "pawn e4". Other speech is ignored.</span></div>
                 </div>
             </details>
 
@@ -2015,7 +2015,7 @@ function narrationDelayMs(text, initial = false) {
 // Voice state lives here (not in the voice section below) so narrate()
 // and the pacing scheduler can duck/pause for listening.
 let recognition = null, voiceActive = false, voiceRunning = false, voiceRestartTimer = null;
-let voiceBtMicLabel = '', voiceAudioCaptureRetries = 0, voiceDeviceTimer = null;
+let voiceAudioCaptureRetries = 0, voiceDeviceTimer = null;
 let voiceWatchdogTimer = null, voiceAudioLive = false, voiceSessionStartedAt = 0, voiceLastSoundAt = 0, voiceDeadRestarts = 0;
 let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
 function isSpeaking() {
@@ -4573,7 +4573,7 @@ function maybeTriggerAI() {
 }
 
 // ==================== VOICE RECOGNITION ====================
-// Voice moves (v2.5.6): ONLY chess-shaped commands act or get feedback —
+// Voice moves (v2.5.7): ONLY chess-shaped commands act or get feedback —
 // ordinary speech is ignored silently (no pill, no spoken reply), and the
 // narrator ducks, pauses for a real command, and its own words coming
 // back through the mic are never treated as a command. Captures resolve
@@ -4606,34 +4606,11 @@ function setVoiceUI(on) {
     }
 }
 
-// Bluetooth / car mic (v2.5.6): recognition-only. v2.5.4 held a
-// getUserMedia stream to engage the car route, but that forced the phone
-// into Bluetooth call (HFP/SCO) mode and recognition could not hear
-// Gregory. So: NO getUserMedia stream is opened or held — ever. Voice is
-// SpeechRecognition alone on the browser/OS default route: the car mic if
-// Android routes recognition there, otherwise the phone mic. A web page
-// cannot pick a Bluetooth mic. enumerateDevices() only *lists* mics (it
-// opens nothing) so the pill can say a Bluetooth mic exists.
-function voiceMicLooksBluetooth(label) {
-    return /bluetooth|hands.?free|hfp|sco|headset|car|vehicle|uconnect|sync|entune|mylink|bluelink/i.test(label || '');
-}
+// Voice mic: recognition-only. No mic stream is opened or held.
 function updateVoiceMicStatus(prefix) {
     const el = document.getElementById('voiceStatusText');
     if (!el || !voiceActive) return;
-    const mic = voiceBtMicLabel
-        ? 'Bluetooth mic available: ' + voiceBtMicLabel + ' — using phone default route'
-        : 'phone default mic route';
-    el.textContent = (prefix || 'Listening for chess commands…') + ' (' + mic + ')';
-}
-async function refreshVoiceMicHint() {
-    // List-only: never opens a mic, never triggers call mode.
-    try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
-        const devs = await navigator.mediaDevices.enumerateDevices();
-        const bt = devs.filter(d => d.kind === 'audioinput' && d.label && voiceMicLooksBluetooth(d.label));
-        voiceBtMicLabel = bt.length ? bt[0].label : '';
-    } catch (_) { voiceBtMicLabel = ''; }
-    updateVoiceMicStatus();
+    el.textContent = prefix || 'Listening for chess commands…';
 }
 function restartRecognitionSoon() {
     if (!voiceActive || !recognition) return;
@@ -4649,17 +4626,16 @@ function watchVoiceDeviceChanges() {
     watchVoiceDeviceChanges.done = true;
     navigator.mediaDevices.addEventListener('devicechange', () => {
         if (!voiceActive) return;
-        // Bluetooth connected/disconnected while listening: restart
-        // recognition so it picks up the new default route. No mic stream.
+        // Audio device changed while listening: restart recognition
+        // so it picks up the new default route. No mic stream.
         clearTimeout(voiceDeviceTimer);
         voiceDeviceTimer = setTimeout(() => {
             if (!voiceActive) return;
-            refreshVoiceMicHint();
             restartRecognitionSoon();
         }, 600);
     });
 }
-// Watchdog (v2.5.6): green mic light on but nothing heard = recognition
+// Watchdog (v2.5.7): green mic light on but nothing heard = recognition
 // session is dead / mic route hogged. If a session never delivers audio
 // (no onaudiostart in 8s) or hears no sound/results for 35s, restart
 // recognition. Never opens/holds a getUserMedia stream.
@@ -4676,7 +4652,7 @@ function startVoiceWatchdog() {
         voiceLastSoundAt = now; voiceSessionStartedAt = now; voiceAudioLive = false;
         const el = document.getElementById('voiceStatusText');
         if (el) el.textContent = voiceDeadRestarts >= 3
-            ? 'Still not hearing audio — restarting voice. If this keeps up, Voice OFF/ON or check the Bluetooth mic route.'
+            ? 'Still not hearing audio — restarting voice. If this keeps up, try Voice OFF/ON.'
             : 'No audio heard — restarting voice…';
         restartRecognitionSoon();
     }, 4000);
@@ -4770,7 +4746,7 @@ function setupVoice() {
             return;
         }
         if (err === 'audio-capture' && voiceAudioCaptureRetries < 2) {
-            // Transient route switch (e.g. Bluetooth just connected):
+            // Transient route switch:
             // retry recognition alone a couple of times before giving up.
             voiceAudioCaptureRetries++;
             const el2 = document.getElementById('voiceStatusText');
@@ -7509,7 +7485,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.5.6';
+const APP_VERSION = 'v2.5.7';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9215,7 +9191,6 @@ function init() {
             voiceAudioCaptureRetries = 0;
             setVoiceUI(true);
             watchVoiceDeviceChanges();
-            refreshVoiceMicHint(); // list-only, opens no mic / no call mode
             voiceLastSoundAt = Date.now(); voiceDeadRestarts = 0;
             startVoiceWatchdog();
             try { recognition.start(); } catch (_) {}
@@ -9820,7 +9795,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.5.6 -->
+<!-- PopMash Support & Suggest popup v2.5.7 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9848,7 +9823,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.5.6', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.5.7', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
