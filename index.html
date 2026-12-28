@@ -597,7 +597,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.5.5 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.5.6 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -816,7 +816,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.5.5</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.5.6</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -2029,6 +2029,7 @@ function narrationDelayMs(text, initial = false) {
 // and the pacing scheduler can duck/pause for listening.
 let recognition = null, voiceActive = false, voiceRunning = false, voiceRestartTimer = null;
 let voiceBtMicLabel = '', voiceAudioCaptureRetries = 0, voiceDeviceTimer = null;
+let voiceWatchdogTimer = null, voiceAudioLive = false, voiceSessionStartedAt = 0, voiceLastSoundAt = 0, voiceDeadRestarts = 0;
 let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
 function isSpeaking() {
     return ttsOn && narratorOn && 'speechSynthesis' in window &&
@@ -4598,7 +4599,7 @@ function maybeTriggerAI() {
 }
 
 // ==================== VOICE RECOGNITION ====================
-// Voice moves (v2.5.5): ONLY chess-shaped commands act or get feedback —
+// Voice moves (v2.5.6): ONLY chess-shaped commands act or get feedback —
 // ordinary speech is ignored silently (no pill, no spoken reply), and the
 // narrator ducks, pauses for a real command, and its own words coming
 // back through the mic are never treated as a command. Captures resolve
@@ -4631,7 +4632,7 @@ function setVoiceUI(on) {
     }
 }
 
-// Bluetooth / car mic (v2.5.5): recognition-only. v2.5.4 held a
+// Bluetooth / car mic (v2.5.6): recognition-only. v2.5.4 held a
 // getUserMedia stream to engage the car route, but that forced the phone
 // into Bluetooth call (HFP/SCO) mode and recognition could not hear
 // Gregory. So: NO getUserMedia stream is opened or held — ever. Voice is
@@ -4684,6 +4685,28 @@ function watchVoiceDeviceChanges() {
         }, 600);
     });
 }
+// Watchdog (v2.5.6): green mic light on but nothing heard = recognition
+// session is dead / mic route hogged. If a session never delivers audio
+// (no onaudiostart in 8s) or hears no sound/results for 35s, restart
+// recognition. Never opens/holds a getUserMedia stream.
+function stopVoiceWatchdog() { clearInterval(voiceWatchdogTimer); voiceWatchdogTimer = null; }
+function startVoiceWatchdog() {
+    stopVoiceWatchdog();
+    voiceWatchdogTimer = setInterval(() => {
+        if (!voiceActive) { stopVoiceWatchdog(); return; }
+        const now = Date.now();
+        const deadSession = voiceRunning && !voiceAudioLive && voiceSessionStartedAt && now - voiceSessionStartedAt > 8000;
+        const silentSession = voiceRunning && voiceAudioLive && voiceLastSoundAt && now - voiceLastSoundAt > 35000;
+        if (!deadSession && !silentSession) return;
+        voiceDeadRestarts++;
+        voiceLastSoundAt = now; voiceSessionStartedAt = now; voiceAudioLive = false;
+        const el = document.getElementById('voiceStatusText');
+        if (el) el.textContent = voiceDeadRestarts >= 3
+            ? 'Still not hearing audio — restarting voice. If this keeps up, Voice OFF/ON or check the Bluetooth mic route.'
+            : 'No audio heard — restarting voice…';
+        restartRecognitionSoon();
+    }, 4000);
+}
 function setupVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return;
@@ -4694,11 +4717,18 @@ function setupVoice() {
     recognition.onstart = () => {
         voiceRunning = true;
         voiceAudioCaptureRetries = 0;
+        voiceAudioLive = false;
+        voiceSessionStartedAt = Date.now();
+        if (!voiceLastSoundAt) voiceLastSoundAt = Date.now();
         const el = document.getElementById('voiceStatusText');
         if (el) updateVoiceMicStatus();
     };
-    recognition.interimResults = true; // interim only pauses the narrator
+    recognition.onaudiostart = () => { voiceAudioLive = true; voiceLastSoundAt = Date.now(); voiceDeadRestarts = 0; };
+    recognition.onsoundstart = () => { voiceAudioLive = true; voiceLastSoundAt = Date.now(); };
+    recognition.onspeechstart = () => { voiceAudioLive = true; voiceLastSoundAt = Date.now(); };
+    recognition.interimResults = true; // interim: narrator pause + chess-only transcript
     recognition.onresult = (e) => {
+        voiceAudioLive = true; voiceLastSoundAt = Date.now(); voiceDeadRestarts = 0;
         for (let i = e.resultIndex; i < e.results.length; i++) {
             const result = e.results[i];
             const alts = [];
@@ -4709,6 +4739,10 @@ function setupVoice() {
                 // pause the narrator so it stops talking over him. Interim
                 // words never touch the pill or trigger feedback, and the
                 // narrator's own echo never pauses it.
+                if (!isVoiceEcho(alts[0]) && isVoiceChessCommand(alts[0])) {
+                    const trI = document.getElementById('voiceTranscript');
+                    if (trI) trI.textContent = 'hearing: "' + alts[0] + '"';
+                }
                 if (isSpeaking() && !voiceNarratorPaused &&
                     !isVoiceEcho(alts[0]) && isVoiceChessCommand(alts[0])) {
                     try { window.speechSynthesis.pause(); } catch (_) {}
@@ -4731,7 +4765,7 @@ function setupVoice() {
             }
             if (best.status === 'ignored' || best.status === 'unknown') continue;
             const tr = document.getElementById('voiceTranscript');
-            if (tr) tr.textContent = '"' + best.alt + '"';
+            if (tr) tr.textContent = 'heard: "' + best.alt + '"';
             if (best.status === 'acted') {
                 // A real command landed: drop any paused narrator line
                 // instead of resuming stale speech over the move.
@@ -4771,6 +4805,7 @@ function setupVoice() {
             return;
         }
         voiceActive = false;
+        stopVoiceWatchdog();
         setVoiceUI(false);
         narrate('Voice recognition stopped — check microphone permission, then tap Voice to try again.');
     };
@@ -7500,7 +7535,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.5.5';
+const APP_VERSION = 'v2.5.6';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9216,9 +9251,12 @@ function init() {
             setVoiceUI(true);
             watchVoiceDeviceChanges();
             refreshVoiceMicHint(); // list-only, opens no mic / no call mode
+            voiceLastSoundAt = Date.now(); voiceDeadRestarts = 0;
+            startVoiceWatchdog();
             try { recognition.start(); } catch (_) {}
             updateVoiceMicStatus();
         } else {
+            stopVoiceWatchdog();
             try { recognition.stop(); } catch (_) {}
             setVoiceUI(false);
         }
@@ -9817,7 +9855,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.5.5 -->
+<!-- PopMash Support & Suggest popup v2.5.6 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -9845,7 +9883,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.5.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.5.6', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
