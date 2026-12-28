@@ -597,7 +597,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.6.1 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.6.2 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -816,7 +816,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.6.1</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.6.2</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -918,7 +918,7 @@
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
                     <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks.</span></div>
                     <div class="set-row"><button id="toggleNarrator" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: OFF</button><span class="set-desc">Coach Narrator read aloud — same switch as Read Aloud on the Coach card. Coach text always shows.</span></div>
-                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "e2" to light up your pawn, then "e4" to move it. Or say "knight to f3", "knight takes e5", "pawn takes bishop", "promote pawn" or "en passant". Other speech is ignored.</span></div>
+                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "e2" or "light-squared bishop" to light up a piece, then its destination to move it. Or say "knight to f3", "knight takes e5", "pawn takes bishop", "promote pawn" or "en passant". Other speech is ignored.</span></div>
                 </div>
             </details>
 
@@ -2038,6 +2038,7 @@ let voiceAudioCaptureRetries = 0, voiceDeviceTimer = null;
 let voiceWatchdogTimer = null, voiceAudioLive = false, voiceSessionStartedAt = 0, voiceLastSoundAt = 0, voiceDeadRestarts = 0;
 let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
 let voicePendingCapture = null; // ambiguous voice capture options awaiting a square answer
+let voicePendingPieceSelect = null; // ambiguous bare-piece options awaiting square / light-dark answer
 function isSpeaking() {
     return narratorOn && 'speechSynthesis' in window &&
         (window.speechSynthesis.speaking || window.speechSynthesis.pending);
@@ -4603,7 +4604,10 @@ function maybeTriggerAI() {
 }
 
 // ==================== VOICE RECOGNITION ====================
-// Voice moves (v2.6.1): ONLY chess-shaped commands act or get feedback —
+// Voice moves (v2.6.2): ONLY chess-shaped commands act or get feedback —
+// saying a piece name lights it up; with doubles, say its square or
+// "light-squared bishop" / "dark-squared knight" / "light rook" (horse
+// = knight), then say the destination to move it.
 // piece-takes-piece works for every piece ("pawn takes bishop",
 // "knight takes queen", "takes bishop"): unique legal capture moves,
 // several ask which square and the square answer completes it.
@@ -4801,13 +4805,54 @@ const VOICE_FILE_WORDS = { a:'a', ay:'a', alpha:'a', b:'b', bee:'b', bravo:'b',
 const VOICE_RANK_WORDS = { one:1, won:1, two:2, too:2, three:3, four:4, for:4,
     fore:4, five:5, six:6, seven:7, eight:8, ate:8 };
 const VOICE_PIECE_WORDS = { pawn:'P', pond:'P', pon:'P', knight:'N', night:'N',
-    nite:'N', bishop:'B', biship:'B', rook:'R', rock:'R', queen:'Q', king:'K' };
+    nite:'N', horse:'N', bishop:'B', biship:'B', rook:'R', rock:'R', queen:'Q', king:'K' };
 const VOICE_CAPTURE_WORDS = { x:1, takes:1, take:1, captured:1, captures:1,
     capturing:1, cake:1, cakes:1, grab:1, grabs:1, eat:1, eats:1, kill:1, kills:1 };
+// Square colour of a square: a1 is dark, h1 is light.
+function voiceSquareColor(sq) {
+    const { r, c } = sqToCoords(sq);
+    return ((r + c) % 2 === 0) ? 'light' : 'dark';
+}
+// Bare piece selection (v2.6.2): "bishop", "select my queen",
+// "light-squared bishop", "dark square rook", "light knight",
+// "dark horse" (horse = knight), "bishop on a light square".
+// Exact utterance only — ordinary speech mentioning a piece is ignored.
+function parseVoicePieceSelect(raw) {
+    const clean = String(raw || '').trim().toLowerCase()
+        .replace(/[-–—]/g, ' ').replace(/[.,!?;:'"]/g, ' ')
+        .replace(/\bplease\b/g, ' ').replace(/\s+/g, ' ').trim();
+    const pieceAlt = '(pawn|pond|knight|night|nite|horse|bishop|biship|rook|rock|queen|king)s?';
+    let m = clean.match(new RegExp('^(?:(?:select|highlight|pick|choose|light up)\\s+)?(?:(?:my|the)\\s+)?(?:(light|dark)(?:\\s+(?:squared|square))?\\s+)?' + pieceAlt + '$'));
+    if (m) return { type: VOICE_PIECE_WORDS[m[2]], squareColor: m[1] || null };
+    m = clean.match(new RegExp('^(?:(?:select|highlight|pick|choose|light up)\\s+)?(?:(?:my|the)\\s+)?' + pieceAlt + '\\s+(?:on\\s+)?(?:(?:a|the)\\s+)?(light|dark)(?:\\s+(?:squared|square))?$'));
+    if (m) return { type: VOICE_PIECE_WORDS[m[1]], squareColor: m[2] };
+    return null;
+}
+// Colour-only answer to "Which knight?": "light", "dark squared",
+// "the light one".
+function parseVoiceColorAnswer(raw) {
+    const clean = String(raw || '').trim().toLowerCase()
+        .replace(/[-–—]/g, ' ').replace(/[.,!?;:'"]/g, ' ')
+        .replace(/\bplease\b/g, ' ').replace(/\s+/g, ' ').trim();
+    const m = clean.match(/^(?:the\s+)?(light|dark)(?:\s+(?:squared|square))?(?:\s+one)?$/);
+    return m ? m[1] : null;
+}
 // Is this transcript just the narrator's own recent speech coming back
 // through the mic? Only while/just after it speaks — repeating the
 // narrator's move after the listening pause still counts as a command.
 function isVoiceEcho(text) {
+    if (voicePendingPieceSelect) {
+        // The square / light-dark answer to "Which knight?" is a command,
+        // even though the narrator just said those words out loud.
+        const sel = parseVoicePieceSelect(text);
+        if (parseVoiceColorAnswer(text) ||
+            (sel && sel.type === voicePendingPieceSelect.type))
+            return false;
+        const p = parseVoiceMove(text);
+        if (p && p.squares.length === 1 && !p.piece && !p.capture &&
+            voicePendingPieceSelect.options.includes(p.squares[0]))
+            return false;
+    }
     if (voicePendingCapture) {
         // The square answering an ambiguous-capture prompt is a command,
         // even though the narrator just said that square out loud.
@@ -4831,9 +4876,16 @@ function parseVoiceMove(raw) {
     if (/\b(castle|castling)\b/.test(text) || /\b(o|oh|zero) (o|oh|zero)\b/.test(text)) {
         const side = /\b(queenside|queen side|long)\b/.test(text) ? 'Q'
             : /\b(kingside|king side|short)\b/.test(text) ? 'K' : 'either';
-        return { castle: side, squares: [], piece: 'K', promo: null, capture: false, promote: false, enPassant: false };
+        return { castle: side, squares: [], piece: 'K', promo: null, capture: false, promote: false, enPassant: false, fromSquareColor: null };
     }
     let promo = null, body = text;
+    // Mover named by square colour (v2.6.2): "light-squared bishop to
+    // c4", "dark rook takes e5", "move the light knight to f3". Only a
+    // leading descriptor counts — in "pawn takes light-squared bishop"
+    // the colour belongs to the victim, not the mover.
+    let fromSquareColor = null;
+    const colourLead = body.match(/^\s*(?:(?:select|highlight|pick|choose|move|play)\s+)?(?:(?:my|the)\s+)?(light|dark)(?:\s+(?:squared|square))?\s+(?:pawn|pond|knight|night|nite|horse|bishop|biship|rook|rock|queen|king)\b/);
+    if (colourLead) fromSquareColor = colourLead[1];
     // En passant (v2.6.1): "en passant", "pawn en passant",
     // "pawn takes en passant" (mishears "on passant" / "in passing").
     const enPassant = /\b(?:en|on|in)\s+(?:passant|passent|passing)\b/.test(body);
@@ -4929,16 +4981,17 @@ function parseVoiceMove(raw) {
         // "promote pawn" / "promote to queen", "en passant" /
         // "pawn takes en passant" — resolved against legal moves.
         if ((capture && (victim || piece)) || promote || enPassant)
-            return { castle: null, squares, piece, promo, capture, victim, looseFile, looseRank, promote, enPassant };
+            return { castle: null, squares, piece, promo, capture, victim, looseFile, looseRank, promote, enPassant, fromSquareColor };
         return null;
     }
-    return { castle: null, squares, piece, promo, capture, victim, looseFile, looseRank, promote, enPassant };
+    return { castle: null, squares, piece, promo, capture, victim, looseFile, looseRank, promote, enPassant, fromSquareColor };
 }
 const VOICE_FILLER_WORDS = { move:1, moves:1, to:1, from:1, on:1, at:1,
     with:1, using:1, by:1, my:1, the:1, a:1, an:1, please:1, go:1, play:1,
     promote:1, promotes:1, promoting:1, promotion:1, equals:1, piece:1, square:1, can:1, you:1,
     en:1, in:1, passant:1, passent:1, passing:1,
-    select:1, selected:1, highlight:1, pick:1, choose:1, light:1, up:1,
+    select:1, selected:1, highlight:1, pick:1, choose:1, light:1, dark:1,
+    squared:1, up:1,
     your:1, his:1, her:1, their:1, opponent:1, opponents:1, other:1 };
 // Only chess-shaped speech is a command. Ordinary talk that merely
 // mentions a piece, a square or castling ("castle in the sky", "good
@@ -4950,9 +5003,11 @@ function isVoiceChessCommand(text) {
     if (!clean) return false;
     if (/^(undo|take back|go back|back|undo that|undo move|next|forward|go forward|next move|reset|reset game|reset board|restart|restart game|new game|flip|flip board|flip the board|help|what can i say|voice help|deselect|unselect|clear selection|cancel selection)$/.test(clean))
         return true;
-    // Bare piece name ("knight", "select my queen") lights that piece up.
-    if (/^(select |highlight |pick |choose |light up )?(my |the )?(pawn|pond|knight|night|nite|bishop|rook|rock|queen|king)$/.test(clean))
-        return true;
+    // Bare piece name ("knight", "select my queen", "light-squared
+    // bishop", "dark horse") lights that piece up.
+    if (parseVoicePieceSelect(clean)) return true;
+    // Colour-only answer ("light", "dark one") after "Which knight?".
+    if (voicePendingPieceSelect && parseVoiceColorAnswer(clean)) return true;
     const parsed = parseVoiceMove(clean);
     if (!parsed) return false;
     const tokens = clean.split(/\s+/).filter(Boolean);
@@ -5016,6 +5071,9 @@ function resolveVoiceMove(parsed, raw) {
         if (parsed.looseFile) candidates = candidates.filter(mv => FILES[mv.fc] === parsed.looseFile);
         if (parsed.looseRank) candidates = candidates.filter(mv => 8 - mv.fr === parsed.looseRank);
     }
+    if (parsed.fromSquareColor)
+        candidates = candidates.filter(mv =>
+            voiceSquareColor(coordsToSq(mv.fr, mv.fc)) === parsed.fromSquareColor);
     if (parsed.victim) {
         const vf = candidates.filter(mv => victimOf(mv) === parsed.victim);
         // No-square form is strict. With a square, keep the old fallback
@@ -5123,24 +5181,25 @@ function handleVoiceCommand(raw, opts) {
         }
         return done('ignored');
     }
-    if (voicePendingCapture &&
+    if ((voicePendingCapture || voicePendingPieceSelect) &&
         /^(cancel|no|nope|deselect|unselect|clear selection|cancel selection)$/.test(cleanText)) {
-        voicePendingCapture = null;
+        voicePendingCapture = null; voicePendingPieceSelect = null;
         return done('acted', 'Selection cleared.', 'Selection cleared — say a square to light a piece.');
     }
     if (voicePendingCapture &&
         /^(undo|take back|go back|back|undo that|undo move|next|forward|go forward|next move|reset|reset game|reset board|restart|restart game|new game|flip|flip board|flip the board|help|what can i say|voice help)$/.test(cleanText))
         voicePendingCapture = null;
     if (!isVoiceChessCommand(text)) return done('ignored');
-    const cleanCmd = text.replace(/\bplease\b/g, '').replace(/\s+/g, ' ').trim();
+    const cleanCmd = text.replace(/[-–—]/g, ' ').replace(/\bplease\b/g, '').replace(/\s+/g, ' ').trim();
     if (/^(deselect|unselect|clear selection|cancel selection)$/.test(cleanCmd)) {
-        voicePendingCapture = null;
+        voicePendingCapture = null; voicePendingPieceSelect = null;
         selectedSq = null; premoveSelectedSq = null; renderBoard();
         return done('acted', 'Selection cleared.', 'Selection cleared — say a square to light a piece.');
     }
     const parsed = parseVoiceMove(text);
-    const barePiece = cleanCmd.match(/^(?:select |highlight |pick |choose |light up )?(?:my |the )?(pawn|pond|knight|night|nite|bishop|rook|rock|queen|king)$/);
-    if (parsed || barePiece) {
+    const pieceSelect = parseVoicePieceSelect(cleanCmd);
+    const colourAnswer = voicePendingPieceSelect ? parseVoiceColorAnswer(cleanCmd) : null;
+    if (parsed || pieceSelect || colourAnswer) {
         if (modeState === 'game' && viewIndex !== moveHistoryUCI.length)
             return done('recognized', 'You are reviewing earlier moves — say next until you are back at the live game.');
         const hc = premoveHumanColor();
@@ -5162,7 +5221,7 @@ function handleVoiceCommand(raw, opts) {
         const curSel = premove ? premoveSelectedSq : selectedSq;
         const setSel = sq => { if (premove) premoveSelectedSq = sq; else selectedSq = sq; };
         const selectSquare = sq => {
-            voicePendingCapture = null;
+            voicePendingCapture = null; voicePendingPieceSelect = null;
             const { r, c } = sqToCoords(sq);
             const pc = vs.board[r][c];
             if (curSel === sq) {
@@ -5184,7 +5243,7 @@ function handleVoiceCommand(raw, opts) {
                                   : ' — no legal moves'));
         };
         const executeVoice = (mv, legal, isPremove, promo) => {
-            voicePendingCapture = null;
+            voicePendingCapture = null; voicePendingPieceSelect = null;
             const from = coordsToSq(mv.fr, mv.fc), to = coordsToSq(mv.tr, mv.tc);
             if (isPremove) premoveSelectedSq = from; else selectedSq = from;
             handleSquareClick(to, legal);
@@ -5217,33 +5276,63 @@ function handleVoiceCommand(raw, opts) {
                     'Which one? Say ' + pairs.join(' or ') + '.');
             }
             voicePendingCapture = null; // no match: normal square handling
-        } else if (voicePendingCapture && (parsed || barePiece)) {
+        } else if (voicePendingCapture && (parsed || pieceSelect || colourAnswer)) {
             voicePendingCapture = null; // new command supersedes
         }
-        if (barePiece && !parsed) {
-            const type = VOICE_PIECE_WORDS[barePiece[1]];
+        if ((pieceSelect || colourAnswer) && !parsed) {
+            // Bare piece name lights its square up (v2.6.2). Doubles
+            // (pawns, knights/horses, bishops, rooks, promoted queens)
+            // need the square specified, or the square colour:
+            // "light-squared bishop", "dark knight", "light rook".
+            // A unique movable piece lights straight away; a colour
+            // that still matches several (e.g. light-squared pawns)
+            // asks for the square.
+            const type = pieceSelect ? pieceSelect.type : voicePendingPieceSelect.type;
+            const wantedColor = pieceSelect ? pieceSelect.squareColor : colourAnswer;
+            const name = PIECE_NAMES[type];
             const squaresOf = [];
             for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
                 const pc = vs.board[r][c];
                 if (pc && pc[0] === ownColor && pc[1] === type)
                     squaresOf.push(coordsToSq(r, c));
             }
-            const movable = squaresOf.filter(sq =>
+            let pool = squaresOf;
+            if (wantedColor)
+                pool = pool.filter(sq => voiceSquareColor(sq) === wantedColor);
+            if (!pool.length) {
+                voicePendingPieceSelect = null;
+                return done('acted',
+                    'You have no ' + (wantedColor ? wantedColor + '-squared ' : '') +
+                        name + ' to select.',
+                    'No ' + (wantedColor ? wantedColor + '-squared ' : '') +
+                        name + ' of yours on the board.');
+            }
+            const movable = pool.filter(sq =>
                 legalNow.some(m => coordsToSq(m.fr, m.fc) === sq));
-            const pool = movable.length ? movable : squaresOf;
-            if (pool.length === 1) return selectSquare(pool[0]);
-            if (!pool.length)
-                return done('acted', 'You have no ' + PIECE_NAMES[type] + ' to select.',
-                    'No ' + PIECE_NAMES[type] + ' of yours on the board.');
-            return done('acted', 'Which ' + PIECE_NAMES[type] + '? Say its square.',
-                'Which ' + PIECE_NAMES[type] + '? Say ' + pool.join(' or ') + '.');
+            const chosen = movable.length ? movable : pool;
+            if (chosen.length === 1) return selectSquare(chosen[0]);
+            voicePendingPieceSelect = { type, options: chosen.slice() };
+            const colours = [...new Set(chosen.map(sq => voiceSquareColor(sq)))];
+            const colourHint = colours.length > 1
+                ? ', or say light-squared ' + name + ' or dark-squared ' + name : '';
+            return done('acted',
+                'Which ' + name + '? Say its square' + colourHint + '.',
+                'Which ' + name + '? Say ' + chosen.join(' or ') + colourHint + '.');
         }
         if (parsed && !parsed.castle && parsed.squares.length === 1) {
             const sq = parsed.squares[0];
             const { r, c } = sqToCoords(sq);
             const pc = vs.board[r][c];
-            const explicitSelect = /\b(select|highlight|pick|choose|light)\b/.test(cleanCmd);
+            const explicitSelect = /\b(select|highlight|pick|choose|light up)\b/.test(cleanCmd);
             const ownPiece = pc && pc[0] === ownColor;
+            if (ownPiece && parsed.fromSquareColor &&
+                voiceSquareColor(sq) !== parsed.fromSquareColor &&
+                (!parsed.piece || parsed.piece === pc[1]))
+                return done('acted',
+                    'That is not your ' + parsed.fromSquareColor + '-squared ' +
+                        PIECE_NAMES[pc[1]] + '. Say its square.',
+                    sq + ' is a ' + voiceSquareColor(sq) + ' square — say your ' +
+                        parsed.fromSquareColor + '-squared ' + PIECE_NAMES[pc[1]] + "'s square.");
             if (ownPiece && !parsed.capture && !parsed.promo &&
                 !parsed.promote && !parsed.enPassant &&
                 (!parsed.piece || parsed.piece === pc[1]))
@@ -5290,7 +5379,7 @@ function handleVoiceCommand(raw, opts) {
         return done('acted');
     }
     if (/^(help|what can i say|voice help)$/.test(clean))
-        return done('recognized', 'Say a square like "e2" to light your piece, then the destination. Or say "knight to f3", "knight takes e5", "pawn takes bishop", "castle kingside", "promote pawn", "en passant", or "undo".');
+        return done('recognized', 'Say a square like "e2", a piece name, or "light-squared bishop" to light your piece, then the destination. Or say "knight to f3", "knight takes e5", "pawn takes bishop", "castle kingside", "promote pawn", "en passant", or "undo".');
     return done('ignored');
 }
 
@@ -7764,7 +7853,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.6.1';
+const APP_VERSION = 'v2.6.2';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -10068,7 +10157,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.6.1 -->
+<!-- PopMash Support & Suggest popup v2.6.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -10096,7 +10185,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.6.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.6.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
