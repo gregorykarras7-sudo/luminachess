@@ -606,7 +606,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.6.5 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.6.6 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -829,7 +829,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.6.5</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.6.6</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -2064,6 +2064,10 @@ function narrationDelayMs(text, initial = false) {
 // Voice state lives here (not in the voice section below) so narrate()
 // and the pacing scheduler can duck/pause for listening.
 let recognition = null, voiceActive = false, voiceRunning = false, voiceRestartTimer = null;
+// Exit/enter lifecycle (v2.6.6): one guarded start/stop path so leaving
+// and returning never duplicates a session, restarts while hidden, or
+// leaves a stale 'running' flag that swallows the first tap.
+let voiceStarting = false, voiceSuspended = false, voiceStartTimer = null, voiceStartAttemptAt = 0;
 let voiceAudioCaptureRetries = 0, voiceDeviceTimer = null;
 let voiceWatchdogTimer = null, voiceAudioLive = false, voiceSessionStartedAt = 0, voiceLastSoundAt = 0, voiceDeadRestarts = 0;
 let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
@@ -2089,6 +2093,9 @@ function renderIndicatorLights() {
             state = 'heard'; color = '#22c55e'; label = 'Voice heard a command';
         } else if (voiceActive && voiceRunning) {
             state = 'listening'; color = '#f43f5e'; label = 'Voice listening — tap to turn off';
+        } else if (voiceActive && voiceStarting) {
+            state = 'waiting'; color = '#f59e0b';
+            label = 'Voice starting…';
         } else if (voiceActive) {
             state = 'waiting'; color = '#f59e0b';
             label = 'Voice on — tap anywhere to start the mic';
@@ -4748,6 +4755,130 @@ function setVoiceUI(on) {
     }
     renderIndicatorLights();
 }
+// --- Voice exit/enter lifecycle (v2.6.6) ---
+// Leaving (app switch, tab hide, pagehide/BFCache) stops recognition
+// cleanly and cancels every pending restart, so nothing tries to start
+// the mic while hidden (that was what got it blocked/stuck amber).
+// Returning restarts it exactly once if voice is remembered ON; if the
+// browser refuses without a gesture, the light stays amber and the
+// first tap starts it. All starts funnel through startVoiceRecognition
+// / scheduleVoiceStart, so duplicate sessions cannot pile up.
+function voicePageVisible() {
+    return !document.hidden && document.visibilityState !== 'hidden';
+}
+function clearVoiceStartTimers() {
+    clearTimeout(voiceRestartTimer); voiceRestartTimer = null;
+    clearTimeout(voiceStartTimer); voiceStartTimer = null;
+}
+function scheduleVoiceStart(delay) {
+    if (!voiceActive || !recognition || voiceBlocked || voiceSuspended ||
+        !voicePageVisible() || voiceRunning || voiceStarting) {
+        renderIndicatorLights();
+        return;
+    }
+    clearTimeout(voiceRestartTimer);
+    voiceRestartTimer = setTimeout(() => {
+        voiceRestartTimer = null;
+        startVoiceRecognition();
+    }, delay == null ? 250 : delay);
+}
+function startVoiceRecognition() {
+    clearTimeout(voiceRestartTimer); voiceRestartTimer = null;
+    if (!voiceActive || !recognition || voiceBlocked || voiceSuspended ||
+        !voicePageVisible() || voiceRunning || voiceStarting) {
+        renderIndicatorLights();
+        return false;
+    }
+    voiceStarting = true;
+    voiceStartAttemptAt = Date.now();
+    renderIndicatorLights();
+    // Some browsers silently refuse a no-gesture start after an exit:
+    // no onstart, no error. Don't sit amber forever pretending — after
+    // 3.5s admit it and let the first tap retry.
+    clearTimeout(voiceStartTimer);
+    voiceStartTimer = setTimeout(() => {
+        voiceStartTimer = null;
+        if (voiceActive && voiceStarting && !voiceRunning) {
+            voiceStarting = false;
+            updateVoiceMicStatus('Voice remembered ON — tap anywhere to start the mic.');
+            renderIndicatorLights();
+        }
+    }, 3500);
+    try {
+        recognition.start();
+    } catch (e) {
+        clearTimeout(voiceStartTimer); voiceStartTimer = null;
+        voiceStarting = false;
+        if (e && e.name === 'InvalidStateError') {
+            // A session is already starting/running in the browser:
+            // adopt it instead of starting a second one. If it turns
+            // out dead (no audio), the watchdog restarts it.
+            voiceRunning = true; voiceAudioLive = false;
+            voiceSessionStartedAt = Date.now();
+            updateVoiceMicStatus();
+        } else {
+            updateVoiceMicStatus('Voice remembered ON — tap anywhere to start the mic.');
+        }
+    }
+    renderIndicatorLights();
+    return true;
+}
+function abortVoiceRecognition() {
+    clearVoiceStartTimers();
+    voiceStarting = false; voiceRunning = false;
+    if (!recognition) return;
+    try {
+        if (recognition.abort) recognition.abort();
+        else recognition.stop();
+    } catch (_) {}
+}
+function suspendVoiceForExit() {
+    // Stop cleanly on exit even if voice is off, so a late onstart/
+    // onend from a dying session can never resurrect the mic hidden.
+    voiceSuspended = true;
+    clearTimeout(voiceDeviceTimer); voiceDeviceTimer = null;
+    stopVoiceWatchdog();
+    abortVoiceRecognition();
+    renderIndicatorLights();
+}
+function resumeVoiceOnEnter() {
+    const wasSuspended = voiceSuspended;
+    voiceSuspended = false;
+    if (!voiceActive || !recognition || !voicePageVisible()) {
+        renderIndicatorLights();
+        return;
+    }
+    if (voiceRunning || voiceStarting) { renderIndicatorLights(); return; }
+    voiceAudioCaptureRetries = 0; voiceDeadRestarts = 0;
+    voiceLastSoundAt = Date.now();
+    if (voiceBlocked) {
+        // Real permission block: no restart loop on every enter —
+        // amber light + first tap retries (see pointerdown handler).
+        updateVoiceMicStatus('Voice remembered ON — mic blocked. Tap anywhere to try again, or check microphone permission.');
+        renderIndicatorLights();
+        return;
+    }
+    startVoiceWatchdog();
+    updateVoiceMicStatus(wasSuspended ? 'Starting mic…' : undefined);
+    scheduleVoiceStart(250);
+    renderIndicatorLights();
+}
+function installVoiceLifecycle() {
+    if (installVoiceLifecycle.done) return;
+    installVoiceLifecycle.done = true;
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' || document.hidden) suspendVoiceForExit();
+        else resumeVoiceOnEnter();
+    });
+    window.addEventListener('pagehide', suspendVoiceForExit);
+    window.addEventListener('pageshow', resumeVoiceOnEnter);
+    // App-switch return sometimes fires focus without a visibility
+    // change; only resume from a real suspension, never churn a
+    // healthy session on ordinary focus changes.
+    window.addEventListener('focus', () => { if (voiceSuspended) resumeVoiceOnEnter(); });
+    document.addEventListener('freeze', suspendVoiceForExit);
+    document.addEventListener('resume', resumeVoiceOnEnter);
+}
 // One voice switch, remembered across refresh/reopen (v2.6.4).
 function setVoiceOn(on, opts) {
     if (on && !recognition) {
@@ -4761,23 +4892,24 @@ function setVoiceOn(on, opts) {
     if (voiceActive) {
         voiceBlocked = false;
         voiceAudioCaptureRetries = 0;
+        voiceSuspended = !voicePageVisible();
         setVoiceUI(true);
+        installVoiceLifecycle();
         watchVoiceDeviceChanges();
         voiceLastSoundAt = Date.now(); voiceDeadRestarts = 0;
-        startVoiceWatchdog();
-        try { recognition.start(); } catch (_) {}
-        updateVoiceMicStatus(opts && opts.restored
-            ? 'Voice remembered ON — listening… if the mic does not start, tap anywhere.'
-            : undefined);
-        if (opts && opts.restored) setTimeout(() => {
-            if (voiceActive && !voiceRunning)
-                updateVoiceMicStatus('Voice remembered ON — tap anywhere to start the mic.');
-            renderIndicatorLights();
-        }, 1200);
+        if (voiceSuspended) {
+            updateVoiceMicStatus('Voice remembered ON — mic starts when you return.');
+        } else {
+            startVoiceWatchdog();
+            updateVoiceMicStatus(opts && opts.restored
+                ? 'Voice remembered ON — listening… if the mic does not start, tap anywhere.'
+                : 'Starting mic…');
+            startVoiceRecognition();
+        }
     } else {
         stopVoiceWatchdog();
-        voiceRunning = false; voiceBlocked = false;
-        try { recognition.stop(); } catch (_) {}
+        voiceBlocked = false; voiceSuspended = false;
+        abortVoiceRecognition();
         setVoiceUI(false);
     }
     renderIndicatorLights();
@@ -4795,24 +4927,32 @@ function updateVoiceMicStatus(prefix) {
     el.textContent = prefix || 'Listening for chess commands…';
 }
 function restartRecognitionSoon() {
-    if (!voiceActive || !recognition || voiceBlocked) return;
-    try { recognition.stop(); } catch (_) {}
-    // onend restarts it; if it was not running, start directly.
-    setTimeout(() => {
-        if (voiceActive && !voiceRunning) { try { recognition.start(); } catch (_) {} }
-    }, 450);
+    if (!voiceActive || !recognition || voiceBlocked || voiceSuspended ||
+        !voicePageVisible()) return;
+    if (voiceRunning || voiceStarting) {
+        // Stop the current session; onend schedules the restart, and
+        // the fallback below covers a session that never ends. Both
+        // go through the single restart timer — no duplicates.
+        voiceRunning = false; voiceStarting = false;
+        clearTimeout(voiceStartTimer); voiceStartTimer = null;
+        try { recognition.stop(); } catch (_) {}
+        scheduleVoiceStart(700);
+    } else {
+        scheduleVoiceStart(250);
+    }
+    renderIndicatorLights();
 }
 function watchVoiceDeviceChanges() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.addEventListener) return;
     if (watchVoiceDeviceChanges.done) return;
     watchVoiceDeviceChanges.done = true;
     navigator.mediaDevices.addEventListener('devicechange', () => {
-        if (!voiceActive) return;
+        if (!voiceActive || voiceSuspended || !voicePageVisible()) return;
         // Audio device changed while listening: restart recognition
         // so it picks up the new default route. No mic stream.
         clearTimeout(voiceDeviceTimer);
         voiceDeviceTimer = setTimeout(() => {
-            if (!voiceActive) return;
+            if (!voiceActive || voiceSuspended || !voicePageVisible()) return;
             restartRecognitionSoon();
         }, 600);
     });
@@ -4826,6 +4966,7 @@ function startVoiceWatchdog() {
     stopVoiceWatchdog();
     voiceWatchdogTimer = setInterval(() => {
         if (!voiceActive) { stopVoiceWatchdog(); return; }
+        if (voiceSuspended || !voicePageVisible()) return; // exit handled by lifecycle
         const now = Date.now();
         const deadSession = voiceRunning && !voiceAudioLive && voiceSessionStartedAt && now - voiceSessionStartedAt > 8000;
         const silentSession = voiceRunning && voiceAudioLive && voiceLastSoundAt && now - voiceLastSoundAt > 35000;
@@ -4842,12 +4983,22 @@ function startVoiceWatchdog() {
 function setupVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return;
+    installVoiceLifecycle();
     recognition = new SR();
     recognition.continuous = true;
     recognition.maxAlternatives = 5;
     recognition.lang = 'en-CA';
     recognition.onstart = () => {
-        voiceRunning = true; voiceBlocked = false;
+        if (!voiceActive || voiceSuspended || !voicePageVisible()) {
+            // Session came up after an exit: kill it, don't listen hidden.
+            voiceRunning = false; voiceStarting = false;
+            clearTimeout(voiceStartTimer); voiceStartTimer = null;
+            try { if (recognition.abort) recognition.abort(); else recognition.stop(); } catch (_) {}
+            renderIndicatorLights();
+            return;
+        }
+        voiceRunning = true; voiceStarting = false; voiceBlocked = false;
+        clearTimeout(voiceStartTimer); voiceStartTimer = null;
         renderIndicatorLights();
         voiceAudioCaptureRetries = 0;
         voiceAudioLive = false;
@@ -4861,6 +5012,7 @@ function setupVoice() {
     recognition.onspeechstart = () => { voiceAudioLive = true; voiceLastSoundAt = Date.now(); };
     recognition.interimResults = true; // interim: narrator pause + chess-only transcript
     recognition.onresult = (e) => {
+        if (!voiceActive || voiceSuspended || !voicePageVisible()) return;
         voiceAudioLive = true; voiceLastSoundAt = Date.now(); voiceDeadRestarts = 0;
         for (let i = e.resultIndex; i < e.results.length; i++) {
             const result = e.results[i];
@@ -4916,17 +5068,24 @@ function setupVoice() {
         }
     };
     recognition.onend = () => {
-        voiceRunning = false;
+        voiceRunning = false; voiceStarting = false;
+        clearTimeout(voiceStartTimer); voiceStartTimer = null;
         renderIndicatorLights();
-        if (voiceActive && !voiceBlocked && !voiceRestartTimer) {
-            voiceRestartTimer = setTimeout(() => {
-                voiceRestartTimer = null;
-                if (voiceActive && !voiceRunning) { try { recognition.start(); } catch (_) {} }
-            }, 300);
-        }
+        // Restart only while actually here: an onend caused by exiting
+        // must not schedule a hidden restart (resume does it on enter).
+        if (voiceActive && !voiceBlocked && !voiceSuspended && voicePageVisible())
+            scheduleVoiceStart(300);
     };
     recognition.onerror = (e) => {
         const err = e && e.error;
+        // Errors from a session we stopped on exit are expected:
+        // never mark blocked, narrate, or retry while away.
+        if (!voiceActive || voiceSuspended || !voicePageVisible()) {
+            voiceRunning = false; voiceStarting = false;
+            clearTimeout(voiceStartTimer); voiceStartTimer = null;
+            renderIndicatorLights();
+            return;
+        }
         // Routine while listening on Android: keep voice ON, onend restarts.
         if (err === 'no-speech' || err === 'aborted') return;
         if (err === 'network') {
@@ -4945,7 +5104,8 @@ function setupVoice() {
         }
         // Mic blocked/permission: voice stays remembered ON (amber
         // light), no restart loop — first tap tries again honestly.
-        voiceBlocked = true; voiceRunning = false;
+        voiceBlocked = true; voiceRunning = false; voiceStarting = false;
+        clearVoiceStartTimers();
         stopVoiceWatchdog();
         setVoiceUI(true);
         updateVoiceMicStatus('Voice remembered ON — mic blocked. Tap anywhere to try again, or check microphone permission.');
@@ -8007,7 +8167,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.6.5';
+const APP_VERSION = 'v2.6.6';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9719,15 +9879,25 @@ function init() {
     // Remembered voice ON but browser blocked mic auto-start: the
     // first tap anywhere (except the voice toggles) restarts it.
     document.addEventListener('pointerdown', e => {
-        if (!voiceActive || voiceRunning || !recognition) return;
+        if (!voiceActive || !recognition) return;
+        // Healthy listening/starting needs no tap; a start stuck over
+        // 2.5s (browser refused it after an exit) is reset by the tap.
+        const stuckStarting = voiceStarting && Date.now() - voiceStartAttemptAt > 2500;
+        if ((voiceRunning || voiceStarting) && !stuckStarting) return;
         if (e.target && e.target.closest && e.target.closest('#toggleVoice,#voiceLight')) return;
         const now = Date.now();
-        if (now - voiceLastTapRestartAt < 2000) return;
+        if (now - voiceLastTapRestartAt < 1200) return;
         voiceLastTapRestartAt = now;
         voiceBlocked = false;
+        voiceSuspended = false;
         startVoiceWatchdog();
-        try { recognition.start(); } catch (_) {}
         updateVoiceMicStatus('Starting mic…');
+        if (stuckStarting) {
+            abortVoiceRecognition();
+            scheduleVoiceStart(350);
+        } else {
+            startVoiceRecognition();
+        }
         renderIndicatorLights();
     }, true);
 
@@ -10324,7 +10494,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.6.5 -->
+<!-- PopMash Support & Suggest popup v2.6.6 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -10352,7 +10522,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.6.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.6.6', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
