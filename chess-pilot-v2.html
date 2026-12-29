@@ -291,6 +291,14 @@
         .fav-star { font-size: 15px; line-height: 1; padding: 2px 4px; }
         .sq-last-move { box-shadow: inset 0 0 0 4px rgba(168, 85, 247, 0.85), inset 0 0 18px rgba(168, 85, 247, 0.35); } /* violet = previous move, never yellow */
         .sq-selected  { box-shadow: inset 0 0 0 4px #38bdf8, inset 0 0 22px rgba(56, 189, 248, 0.45); }
+        /* Bot pre-move preview (v2.9.1, Gregory Dec 28): with Arrows/lines
+           ON the bot opponent lights its chosen piece (lime, pulsing)
+           with its possible moves for ~2s before moving. */
+        .sq-bot-preview { box-shadow: inset 0 0 0 4px #a3e635, inset 0 0 22px rgba(163, 230, 53, 0.55); animation: botPreviewPulse 1s ease-in-out infinite; }
+        @keyframes botPreviewPulse {
+            0%, 100% { box-shadow: inset 0 0 0 4px #a3e635, inset 0 0 22px rgba(163, 230, 53, 0.55); }
+            50%      { box-shadow: inset 0 0 0 7px #bef264, inset 0 0 38px rgba(190, 242, 100, 0.95); }
+        }
         /* Review colours (Gregory Dec 26) — board squares only, Guide Lines / learning mode ON */
         .sq-review-blunder    { background-color: rgba(239, 68, 68, 0.62) !important; box-shadow: inset 0 0 0 5px #ef4444, inset 0 0 24px rgba(239, 68, 68, 0.65); }
         .sq-review-inaccuracy { background-color: rgba(249, 115, 22, 0.58) !important; box-shadow: inset 0 0 0 5px #f97316, inset 0 0 24px rgba(249, 115, 22, 0.6); }
@@ -611,7 +619,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.9.0 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.9.1 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -801,7 +809,7 @@
             <button id="toggleLearning" aria-pressed="false" title="Guide Lines: a small yellow arrow and glowing squares show the suggested lesson or book move. They start OFF; lessons turn them ON." class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition opacity-60">Guide Lines: OFF</button>
             <button id="toggleAllLegal" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition opacity-60" title="Dots on every square the side to move can reach">Legal-move lighting: OFF</button>
             <button id="togglePieceColors" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 transition opacity-60" title="Colour-code the move dots by piece type">Piece colors: OFF</button>
-            <button id="togglePieceLines" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition opacity-60" title="Lines from a tapped or hovered piece to its moves">Arrows / lines: OFF</button>
+            <button id="togglePieceLines" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 transition opacity-60" title="Lines from a tapped or hovered piece to its moves; the bot opponent shows its selected piece and possible moves for 2 seconds before moving">Arrows / lines: OFF</button>
             <button id="toggleLastMove" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition" title="Violet border on the squares the previous move came from and went to">Highlight last move: ON</button>
             <button id="toggleEngineBar" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-600 hover:bg-slate-500 transition opacity-60" title="Vertical bar beside the board showing who is winning. White fills from White's side; the number is pawns ahead (+ White, − Black)">Engine bar: OFF</button>
             <span class="text-[11px] text-slate-400">All helpers start OFF · Engine bar shows who's winning · Guide Lines show the lesson/book move.</span>
@@ -838,7 +846,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.9.0</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.9.1</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1538,6 +1546,8 @@ let viewIndex = 0;
 
 let selectedSq = null;
 let hoveredSq = null;
+let botPreviewSq = null; // bot opponent's chosen piece, lit before it moves (Arrows/lines ON)
+let botPreviewTimer = null;
 // Premove (Gregory Dec 25): queue up to N moves while opponent thinks.
 let premoveOn = false, premoveMax = 3, premoveQueue = [], premoveSelectedSq = null, premoveDialOpen = false;
 let confirmMoveOn = false, moveConfirmBypass = null, pendingMoveConfirm = null;
@@ -2359,10 +2369,12 @@ function stopAutoPlay() {
 function cancelStudyAutoReply() {
     cancelPacedToken(studyAutoTimer);
     studyAutoTimer = null;
+    if (typeof cancelBotPreview === 'function') cancelBotPreview();
 }
 function cancelAITimer() {
     cancelPacedToken(aiTimer);
     aiTimer = null;
+    if (typeof cancelBotPreview === 'function') cancelBotPreview();
 }
 function cancelPuzzleTimer() {
     cancelPacedToken(puzzleTimer);
@@ -2537,7 +2549,12 @@ function schedulePatternDefense() {
     handsOnTimer = scheduleAfterNarration(lastSpokenText, () => {
         handsOnTimer = null;
         if (modeState !== 'pattern' || !currentPattern) return;
-        patternStep();
+        const ply = currentPattern.ply;
+        const defMove = findLegalMove(state, currentPattern.puzzle.solution[ply]);
+        previewBotMove(defMove, () => {
+            if (modeState !== 'pattern' || !currentPattern || currentPattern.ply !== ply) return;
+            patternStep();
+        });
     });
     handsOnTimer.onReschedule = t => { handsOnTimer = t; };
     return true;
@@ -2742,7 +2759,11 @@ function learnBotLessonMove() {
     cancelHandsOnTimer();
     cancelStudyAutoReply();
     cancelAITimer();
-    executeMove(m, legal);
+    previewBotMove(m, () => {
+        if (modeState !== 'game' || !activeStudy || viewIndex !== moveHistoryUCI.length) return;
+        const cur = getLegalMoves(state).find(mv => uciMatches(moveUCI(mv), lessonUCI));
+        if (cur) executeMove(cur, getLegalMoves(state));
+    });
     return true;
 }
 
@@ -4022,6 +4043,7 @@ function isStudyComplete() {
 // paced so the narrator's explanation of your move can land first.
 function maybeAutoStudyReply() {
     if (online) return;
+    if (botPreviewTimer) return; // opponent preview already counting down
     cancelStudyAutoReply();
     if (handsOnChoice) return; // wait for retry / keep-exploring choice
     if (lessonContinuation) return; // continuation AI handles replies
@@ -4044,7 +4066,13 @@ function maybeAutoStudyReply() {
         if (state.turn === studySide) return;
         const legal = getLegalMoves(state);
         const reply = legal.find(mv => uciMatches(moveUCI(mv), nextUCI));
-        if (reply) executeMove(reply, legal);
+        if (reply) previewBotMove(reply, () => {
+            if (!activeStudy || modeState !== 'game' || viewIndex !== moveHistoryUCI.length) return;
+            if (state.turn === studySide) return;
+            const curLegal = getLegalMoves(state);
+            const cur = curLegal.find(mv => uciMatches(moveUCI(mv), nextUCI));
+            if (cur) executeMove(cur, curLegal);
+        });
     }, initial);
     studyAutoTimer.onReschedule = t => { studyAutoTimer = t; };
 }
@@ -4762,7 +4790,11 @@ function renderBoard() {
     const premoveLegal = (!selectedSq && premoveSelectedSq && premoveOpponentTurn())
         ? getLegalMoves(premoveVirtualState()).filter(m => coordsToSq(m.fr, m.fc) === premoveSelectedSq)
         : [];
-    const selectedLegal = selectedSq
+    const botPreviewLegal = (showPieceLines && botPreviewSq)
+        ? legalMoves.filter(m => coordsToSq(m.fr, m.fc) === botPreviewSq)
+        : [];
+    const selectedLegal = botPreviewLegal.length ? botPreviewLegal
+        : selectedSq
         ? legalMoves.filter(m => coordsToSq(m.fr, m.fc) === selectedSq)
         : premoveLegal;
     const selectedDestSet = new Set(selectedLegal.map(m => coordsToSq(m.tr, m.tc)));
@@ -4791,6 +4823,7 @@ function renderBoard() {
                 }
             }
             if (selectedSq === sqName || premoveSelectedSq === sqName) sqDiv.classList.add('sq-selected');
+            if (showPieceLines && botPreviewSq === sqName) sqDiv.classList.add('sq-bot-preview');
             if (premoveMap[sqName]) {
                 sqDiv.classList.add('sq-premove');
                 const badge = document.createElement('span');
@@ -4836,7 +4869,7 @@ function renderBoard() {
             }
 
             if (selectedDestSet.has(sqName)) {
-                const selSqDots = selectedSq || premoveSelectedSq;
+                const selSqDots = (showPieceLines && botPreviewSq) ? botPreviewSq : (selectedSq || premoveSelectedSq);
                 const selPiece = selSqDots
                     ? state.board[sqToCoords(selSqDots).r][sqToCoords(selSqDots).c]
                     : null;
@@ -4912,7 +4945,7 @@ function drawPieceLines(legalMoves) {
     if (!svg) return;
     svg.querySelectorAll('.piece-line').forEach(el => el.remove());
     if (!showPieceLines) return;
-    const focusSq = selectedSq || hoveredSq;
+    const focusSq = botPreviewSq || selectedSq || hoveredSq;
     if (!focusSq) return;
     const { r, c } = sqToCoords(focusSq);
     const piece = state.board[r][c];
@@ -4941,15 +4974,46 @@ function drawPieceLines(legalMoves) {
         }
         path.setAttribute('fill', 'none');
         path.setAttribute('stroke', color);
-        path.setAttribute('stroke-width', selectedSq ? '5' : '3.5');
-        path.setAttribute('stroke-opacity', selectedSq ? '0.68' : '0.45');
+        path.setAttribute('stroke-width', (selectedSq || botPreviewSq) ? '5' : '3.5');
+        path.setAttribute('stroke-opacity', (selectedSq || botPreviewSq) ? '0.68' : '0.45');
         path.setAttribute('stroke-linecap', 'round');
         svg.appendChild(path);
     });
 }
 
+// Bot pre-move preview (v2.9.1, Gregory Dec 28): with Arrows/lines ON,
+// the bot opponent first lights the piece it selected — lime pulsing
+// ring, legal-move dots and lines to every possible move — for a
+// couple of seconds, then moves. Arrows/lines OFF = move at once,
+// exactly as before. The guard drops the move if the position changed
+// under the preview (reset, history jump, mode switch).
+function cancelBotPreview() {
+    if (botPreviewTimer) clearTimeout(botPreviewTimer);
+    botPreviewTimer = null;
+    botPreviewSq = null;
+}
+function previewBotMove(move, proceed) {
+    if (!showPieceLines || !move) { proceed(); return; }
+    cancelBotPreview();
+    const histLen = moveHistoryUCI.length;
+    const view = viewIndex;
+    const mode = modeState;
+    const turn = state.turn;
+    const piece = state.board[move.fr][move.fc];
+    botPreviewSq = coordsToSq(move.fr, move.fc);
+    renderBoard();
+    botPreviewTimer = setTimeout(() => {
+        botPreviewTimer = null;
+        botPreviewSq = null;
+        if (moveHistoryUCI.length !== histLen || viewIndex !== view ||
+            modeState !== mode || state.turn !== turn ||
+            state.board[move.fr][move.fc] !== piece) { renderBoard(); return; }
+        proceed();
+    }, 2000);
+}
 function maybeTriggerAI() {
     if (online || learnBotOn) return; // Learn Bot ON = AI bot OFF
+    if (botPreviewTimer) return; // bot preview already counting down
     if (handsOnChoice) return; // wait for retry / keep-exploring choice
     if (modeState !== 'game' || autoPlayTimer || autoPlayStepInProgress) return;
     if (lessonContinuation && lessonContinuation.phase !== 'playing') return;
@@ -4972,7 +5036,15 @@ function maybeTriggerAI() {
         // Lesson guidance (highlight + narrator) keeps going from the
         // actual position either way; it never blanks out.
         const chosen = chooseBotMove(state, curLegal, difficulty);
-        executeMove(chosen, curLegal);
+        previewBotMove(chosen, () => {
+            if (modeState !== 'game' || state.turn !== aiColor || difficulty === 'human') return;
+            if (lessonContinuation && lessonContinuation.phase !== 'playing') return;
+            if (viewIndex !== moveHistoryUCI.length) return;
+            if (!cont && gameMode !== difficulty) { maybeTriggerAI(); return; }
+            const legalNow = getLegalMoves(state);
+            const cur = legalNow.find(mv => moveUCI(mv) === moveUCI(chosen));
+            if (cur) executeMove(cur, legalNow);
+        });
     };
     if (paced) {
         aiTimer = scheduleAfterNarration(lastSpokenText, fire);
@@ -7499,10 +7571,15 @@ function handlePuzzleMove(m) {
         }
         if (best) {
             const defSan = moveToSAN(state, best);
-            executeMove(best, getLegalMoves(state));
-            narrate(`${defSan} — the toughest defense. Mate in ${p.remaining}: find it!`);
-            renderAll();
-            renderPuzzleTab();
+            previewBotMove(best, () => {
+                if (modeState !== 'puzzle' || !currentPuzzle || currentPuzzle.solved) return;
+                const cur = getLegalMoves(state).find(mv => moveUCI(mv) === moveUCI(best));
+                if (!cur) return;
+                executeMove(cur, getLegalMoves(state));
+                narrate(`${defSan} — the toughest defense. Mate in ${p.remaining}: find it!`);
+                renderAll();
+                renderPuzzleTab();
+            });
         }
     });
     puzzleTimer.onReschedule = t => { puzzleTimer = t; };
@@ -8267,20 +8344,25 @@ function handleEndgameMove(m) {
         const suggestion = findSuggestedMove(state);
         if (!suggestion) return;
         const defSan = moveToSAN(state, suggestion.move);
-        executeMove(suggestion.move, getLegalMoves(state));
-        const reply = getLegalMoves(state);
-        if (reply.length === 0) {
-            finishEndgame(isInCheck(state.board, state.turn)
-                ? 'Checkmate — Black mated you?! Restart and keep your king safe.'
-                : 'Stalemate — a draw. Restart and leave an escape square until mate.', false);
-            return;
-        }
-        if (isDrawPosition()) {
-            finishEndgame(endgameDrawText(), false);
-            return;
-        }
-        narrate(`${defSan}. Your move — keep squeezing.`);
-        renderAll();
+        previewBotMove(suggestion.move, () => {
+            if (modeState !== 'endgame' || !currentEndgame || currentEndgame.done) return;
+            const cur = getLegalMoves(state).find(mv => moveUCI(mv) === moveUCI(suggestion.move));
+            if (!cur) return;
+            executeMove(cur, getLegalMoves(state));
+            const reply = getLegalMoves(state);
+            if (reply.length === 0) {
+                finishEndgame(isInCheck(state.board, state.turn)
+                    ? 'Checkmate — Black mated you?! Restart and keep your king safe.'
+                    : 'Stalemate — a draw. Restart and leave an escape square until mate.', false);
+                return;
+            }
+            if (isDrawPosition()) {
+                finishEndgame(endgameDrawText(), false);
+                return;
+            }
+            narrate(`${defSan}. Your move — keep squeezing.`);
+            renderAll();
+        });
     });
     endgameTimer.onReschedule = t => { endgameTimer = t; };
 }
@@ -8740,7 +8822,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.9.0';
+const APP_VERSION = 'v2.9.1';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11077,7 +11159,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.9.0 -->
+<!-- PopMash Support & Suggest popup v2.9.1 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11105,7 +11187,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.9.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.9.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
