@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>LuminaChess VR</title>
+<title>LuminaChess</title>
+<meta property="og:title" content="LuminaChess">
+<meta property="og:description" content="Play LuminaChess in immersive VR — grab pieces, bot tiers, lessons, puzzles, narrator and voice.">
+<meta property="og:image" content="https://luminachess.pages.dev/og-card.png">
 <meta name="description" content="Play LuminaChess in immersive VR — grab pieces, bot tiers, lessons, puzzles, narrator and voice.">
 <link rel="icon" href="../icon-192.png">
 <style>
@@ -20,7 +23,7 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head><body>
 <div id="ui">
-<h1>♞ Lumina<span>Chess</span> VR</h1>
+<h1>♞ Lumina<span>Chess</span></h1>
 <div id="status">Loading board…</div>
 <div class="row">
 <button id="enter" disabled>🥽 Enter VR</button>
@@ -42,7 +45,7 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <button id="tutBtn" class="alt">🎓 Tutorial</button>
 <a class="btn alt" href="../">← LuminaChess</a>
 </div>
-<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. The Quest menu button itself is system-reserved, so it opens the Quest system menu, not this one. Say “e2 to e4” with Voice. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v2.9.7</div>
+<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Say “e2 to e4” with Voice. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v2.9.8</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -424,10 +427,15 @@ const floorTex=canvasTexture(512,512,(x,w,h)=>{x.fillStyle='#5b3a22';x.fillRect(
 const roomFloor=new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w,ROOM.d),
  new THREE.MeshStandardMaterial({map:floorTex,roughness:.65,metalness:.05}));
 roomFloor.rotation.x=-Math.PI/2;roomFloor.position.set(0,0,ROOM.cz);scene.add(roomFloor);
-const rug=new THREE.Mesh(new THREE.CircleGeometry(1.95,48),
+const checkerTex=canvasTexture(512,512,(x,w,h)=>{for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+  x.fillStyle=(r+f)%2?'#0f766e':'#f5e6c8';x.fillRect(f*64,r*64,64,64);}});
+const inlay=new THREE.Mesh(new THREE.PlaneGeometry(3.9,3.9),
+ new THREE.MeshStandardMaterial({map:checkerTex,roughness:.35,metalness:.1}));
+inlay.rotation.x=-Math.PI/2;inlay.position.set(0,.006,-.95);scene.add(inlay);
+const rug=new THREE.Mesh(new THREE.CircleGeometry(1.5,48),
  new THREE.MeshStandardMaterial({color:0x0b3b3a,roughness:.95}));
 rug.rotation.x=-Math.PI/2;rug.position.set(0,.012,-.95);scene.add(rug);
-const rugRing=new THREE.Mesh(new THREE.RingGeometry(1.78,1.95,48),
+const rugRing=new THREE.Mesh(new THREE.RingGeometry(1.36,1.5,48),
  new THREE.MeshStandardMaterial({color:0xb98a2f,roughness:.8,side:THREE.DoubleSide}));
 rugRing.rotation.x=-Math.PI/2;rugRing.position.set(0,.016,-.95);scene.add(rugRing);
 const wallTex=canvasTexture(512,512,(x,w,h)=>{x.fillStyle='#232c4e';x.fillRect(0,0,w,h);
@@ -503,6 +511,70 @@ const posterTex=canvasTexture(256,340,(x,w,h)=>{x.fillStyle='#0d1533';x.fillRect
   new THREE.MeshBasicMaterial({color:0xffe9b0}));
  bulb.position.set(0,2.5,-.95);scene.add(bulb);})();
 glow.position.set(0,2.42,-.95);
+// Chess-hall pillars, hanging banners and wall sconces.
+[[-4.45,-4.45],[4.45,-4.45],[-4.45,3.45],[4.45,3.45]].forEach(([px,pz])=>{
+ const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.17,.2,ROOM.h,18),
+  new THREE.MeshStandardMaterial({color:0x3b2d1e,roughness:.55}));
+ pillar.position.set(px,ROOM.h/2,pz);scene.add(pillar);
+ const capital=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.48),trimMat);
+ capital.position.set(px,ROOM.h-.25,pz);scene.add(capital);
+ const foot=new THREE.Mesh(new THREE.BoxGeometry(.48,.18,.48),wainsMat);
+ foot.position.set(px,.09,pz);scene.add(foot);});
+[-2.9,2.9].forEach(px=>{const banner=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.5),
+  new THREE.MeshStandardMaterial({map:posterTex,roughness:.9,side:THREE.DoubleSide}));
+ banner.position.set(px,2.55,-3.7);scene.add(banner);
+ const rod=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.95,10),trimMat);
+ rod.rotation.z=Math.PI/2;rod.position.set(px,3.32,-3.7);scene.add(rod);});
+[[-4.9,-3.4,Math.PI/2],[4.9,-3.4,-Math.PI/2],[-4.9,.8,Math.PI/2],[4.9,.8,-Math.PI/2]]
+.forEach(([px,pz,ry])=>{const g=new THREE.Group();
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,.3),trimMat);
+ arm.position.z=.15;g.add(arm);
+ const flame=new THREE.Mesh(new THREE.SphereGeometry(.07,14,10),
+  new THREE.MeshBasicMaterial({color:0xffd27a}));
+ flame.position.set(0,.1,.3);g.add(flame);
+ g.position.set(px,2.35,pz);g.rotation.y=ry;scene.add(g);});
+// ---- 🍿 PopMash popcorn mascot: animated, waves and greets ----
+const mascot=new THREE.Group();let mascotArmR=null,mascotEyes=[],mascotHopAt=0;
+(function(){const stripeTex=canvasTexture(256,256,(x,w,h)=>{
+  for(let i=0;i<8;i++){x.fillStyle=i%2?'#dc2626':'#fff7e0';x.fillRect(i*32,0,32,h);}},2,1);
+ const bucket=new THREE.Mesh(new THREE.CylinderGeometry(.21,.15,.42,24,1,true),
+  new THREE.MeshStandardMaterial({map:stripeTex,roughness:.6,side:THREE.DoubleSide}));
+ bucket.position.y=.45;mascot.add(bucket);
+ const bucketBase=new THREE.Mesh(new THREE.CircleGeometry(.15,24),
+  new THREE.MeshStandardMaterial({color:0xdc2626,roughness:.6}));
+ bucketBase.rotation.x=Math.PI/2;bucketBase.position.y=.24;mascot.add(bucketBase);
+ const puffMat=new THREE.MeshStandardMaterial({color:0xfff3c4,roughness:.85});
+ const butterMat=new THREE.MeshStandardMaterial({color:0xfacc15,roughness:.7});
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2,rad=i%3===0?.05:.14;
+  const puff=new THREE.Mesh(new THREE.SphereGeometry(.075+((i*29)%10)*.004,14,10),
+   i%4===0?butterMat:puffMat);
+  puff.position.set(Math.cos(a)*rad,.68+((i*37)%10)*.012,Math.sin(a)*rad);
+  puff.scale.y=.82;mascot.add(puff);}
+ const eyeWhite=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35});
+ const eyeBlack=new THREE.MeshBasicMaterial({color:0x111827});
+ [-.075,.075].forEach(dx=>{const eye=new THREE.Group();
+  const white=new THREE.Mesh(new THREE.SphereGeometry(.042,16,12),eyeWhite);eye.add(white);
+  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.02,12,10),eyeBlack);
+  pupil.position.set(0,.006,.034);eye.add(pupil);
+  eye.position.set(dx,.52,.185);mascot.add(eye);mascotEyes.push(eye);});
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.055,.011,10,24,Math.PI),
+  new THREE.MeshBasicMaterial({color:0x7f1d1d}));
+ smile.position.set(0,.44,.2);smile.rotation.z=Math.PI;mascot.add(smile);
+ [-1,1].forEach(side=>{const cheek=new THREE.Mesh(new THREE.SphereGeometry(.032,12,10),
+   new THREE.MeshStandardMaterial({color:0xfda4af,roughness:.8}));
+  cheek.position.set(side*.135,.44,.16);cheek.scale.z=.45;mascot.add(cheek);});
+ const armMat=new THREE.MeshStandardMaterial({color:0xfff3c4,roughness:.8});
+ [-1,1].forEach(side=>{const arm=new THREE.Group();
+  const limb=new THREE.Mesh(new THREE.CylinderGeometry(.026,.026,.3,10),armMat);
+  limb.position.y=-.13;arm.add(limb);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),armMat);
+  hand.position.y=-.29;arm.add(hand);
+  arm.position.set(side*.2,.52,0);arm.rotation.z=side*.7;mascot.add(arm);
+  if(side>0)mascotArmR=arm;});
+ [-1,1].forEach(side=>{const shoe=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),
+   new THREE.MeshStandardMaterial({color:0x065f46,roughness:.55}));
+  shoe.position.set(side*.09,.05,.05);shoe.scale.set(1,.55,1.45);mascot.add(shoe);});
+ mascot.position.set(2.05,0,-2.15);mascot.rotation.y=-.45;scene.add(mascot);})();
 // Whole chess setup lives in setupGroup so the board can be moved / rotated /
 // scaled as one piece. Pivot = board centre; children keep design coords.
 const PIVOT=new THREE.Vector3(0,.92,-.95);
@@ -535,7 +607,22 @@ function textPanel(text,w,h,fg){const c=document.createElement('canvas');c.width
  drawFittedText(x,text,512,c.height/2,980,c.height*.92,c.height*.5,'900',fg,2);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true}));}
-const sign=textPanel('♞ LUMINACHESS VR',4.6,.72,'#a7f3d0');sign.position.set(0,3.05,-4.6);scene.add(sign);
+const sign=new THREE.Group();
+(function(){const backing=new THREE.Mesh(new THREE.BoxGeometry(3.5,.82,.09),
+  new THREE.MeshStandardMaterial({color:0x062e24,roughness:.4,metalness:.25}));
+ sign.add(backing);
+ [[0,.43,3.56,.06],[0,-.43,3.56,.06],[-1.76,0,.06,.9],[1.76,0,.06,.9]]
+ .forEach(([fx,fy,fw,fh])=>{const trim=new THREE.Mesh(new THREE.BoxGeometry(fw,fh,.11),
+   new THREE.MeshStandardMaterial({color:0xb98a2f,roughness:.35,metalness:.5}));
+  trim.position.set(fx,fy,0);sign.add(trim);});
+ const face=textPanel('♞ LuminaChess',3.2,.55,'#a7f3d0');
+ face.position.set(0,.09,.06);sign.add(face);
+ const sub=textPanel('Pop in. Play free.',1.7,.24,'#fde68a');
+ sub.position.set(0,-.27,.06);sign.add(sub);
+ [-1.45,1.45].forEach(dx=>{const orb=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),
+   new THREE.MeshBasicMaterial({color:0xfacc15}));
+  orb.position.set(dx,.52,0);sign.add(orb);});
+ sign.position.set(0,3.02,-4.72);scene.add(sign);})();
 const statusCanvas=document.createElement('canvas');statusCanvas.width=1024;statusCanvas.height=208;
 const statusTex=new THREE.CanvasTexture(statusCanvas);statusTex.colorSpace=THREE.SRGBColorSpace;
 const statusPanel=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.365),new THREE.MeshBasicMaterial({map:statusTex,transparent:true}));
@@ -587,6 +674,8 @@ makePanel('history',-.92,1.02,-.98,.58,.56,.17,()=> '📜 History '+(historyOpen
 makePanel('boardReset',-.92,.82,-.98,.58,.56,.17,()=> '✋ Reset board place',()=>'drag the glowing handle to move it');
 makePanel('menuToggle',-.92,.62,-.98,.58,.56,.17,()=> '☰ Menu',()=>'all settings · movement · X/Y/A/B');
 makePanel('tutStart',-.92,.42,-.98,.58,.56,.17,()=> '❓ Help / Tutorial',()=>'step-by-step how-to, any time');
+makePanel('recenter',-.92,.22,-.98,.58,.56,.17,()=> '🎯 Recenter',()=>'face the board again · hold Y/B 1s');
+makePanel('mascot',2.05,1.18,-2.15,-.45,.72,.24,()=> '🍿 Hi! Pop in. Play free.',()=>'tap the mascot to say hi',null,scene);
 const SETTING_DEFS=[['guide','🧭 Guide lines'],['arrows','➡ Arrows / lines'],['confirm','✔ Confirm move'],
  ['premove','⚡ Premove'],['highlight','✨ Highlight last move'],['sound','🔔 Sound'],['music','🎵 Music']];
 SETTING_DEFS.forEach(([key,label],i)=>{
@@ -652,7 +741,8 @@ makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or sa
    ['locoMode',()=> '🚶 Move: '+locoLabel()],
    ['snapToggle',()=> '↪ Snap turn: '+onOff(loco.snap)],
    ['flyToggle',()=> '🕊 Fly ▲▼: '+onOff(loco.fly)],
-   ['resetPos',()=> '⌂ Reset position']],
+   ['resetPos',()=> '⌂ Reset position'],
+   ['recenter',()=> '🎯 Recenter']],
   help:[['tutStart',()=> '🎓 Start tutorial'],
    ['speak',()=>listening?'🎙 Listening…':'🎙 Speak move']],
   history:[['history',()=> '📜 Move list '+(historyOpen?'▾':'▸')],
@@ -672,7 +762,7 @@ makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or sa
    512,78,960,150,44,'800','#fef9c3',3);
   drawFittedText(x,'Move: left stick walks / floats, right stick flicks to snap-turn, ▲▼ flies. Teleport: left stick forward, point at floor, release.',
    512,218,960,150,40,'600','#ecfdf5',3);
-  drawFittedText(x,'☰ Menu: X / Y / A / B, wrist ☰ or the ☰ panel. Tap a category to expand / collapse it. Quest menu button = system menu.',
+  drawFittedText(x,'☰ Menu: X / Y / A / B, wrist ☰ or the ☰ panel. Tap a category to expand / collapse. Meta button hold = Quest system, not this app — 🎯 Recenter (or hold Y/B 1s) faces the board.',
    512,358,960,150,40,'600','#a7f3d0',3);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   menuHelp=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.56),
@@ -702,7 +792,7 @@ const TUTORIAL=[
  ['👋 Welcome to LuminaChess VR','You are in a chess room with a board in front of you. This short tour shows grabbing pieces, voice moves, menus, lessons and moving around. Tap Next, or Skip if you already know.'],
  ['✋ Grab and drop pieces','Squeeze or hold the trigger near one of your white pieces, or point at it and hold the trigger. Drag it to a green square and release to drop it. Release anywhere else and it returns home. A quick tap-tap also works.'],
  ['🎙 Voice moves','Tap 🎙 Speak move, then say a move like “e2 to e4”, “knight f3” or “castle kingside”. Turn voice or the narrator on and off in the menu under Voice / Narrator.'],
- ['☰ Menus and settings','Press X, Y, A or B, point at the ☰ Menu panel, or point at the ☰ on your wrist. Tap Play, Lessons, Settings, Voice, Board, Help or History to expand that category, tap again to collapse it.'],
+ ['☰ Menus and settings','Press X, Y, A or B, point at the ☰ Menu panel, or point at the ☰ on your wrist. Tap Play, Lessons, Settings, Voice, Board, Help or History to expand that category, tap again to collapse it. Holding the Meta button is the Quest system menu and recenter, not this app — use the 🎯 Recenter button here to face the board again, or hold Y or B for one second.'],
  ['📖 Lessons, puzzles and the bot','In Lessons / Puzzles, start a guided opening lesson or a mate puzzle and follow the yellow arrow. In Play, pick a bot tier from 400 to 1900 — your Elo and name sit above the board.'],
  ['🚶 Move the board, move yourself','Grab the glowing handle on the front edge to move the board; two hands scale and rotate it. Left thumbstick walks and floats you around the room, right stick flicks to snap-turn and pushes up or down to fly.'],
  ['✔ You are ready','The status panel above the board always tells you the next step. Your move — grab a white piece, or tap 🎙 Speak move. Reopen this tour any time from ❓ Help / Tutorial.']];
@@ -868,6 +958,16 @@ function pieceMesh(p){const g=new THREE.Group(),mat=p[0]==='w'?whiteMat:blackMat
   add(new THREE.CylinderGeometry(.036,.028,.028,18),0,.124,0);
   add(new THREE.BoxGeometry(.013,.052,.013),0,.166,0);add(new THREE.BoxGeometry(.036,.013,.013),0,.172,0);}
  return g;}
+// 3D knight statue on a pedestal — the room's thumbnail piece.
+let knightStatue=null;
+(function(){const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.34,.42,.92,24),
+  new THREE.MeshStandardMaterial({color:0x2e2118,roughness:.55}));
+ pedestal.position.set(-2.25,.46,-2.5);scene.add(pedestal);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.07,24),
+  new THREE.MeshStandardMaterial({color:0xb98a2f,roughness:.35,metalness:.5}));
+ cap.position.set(-2.25,.95,-2.5);scene.add(cap);
+ knightStatue=pieceMesh('wn');knightStatue.scale.setScalar(3.4);
+ knightStatue.position.set(-2.25,.98,-2.5);scene.add(knightStatue);})();
 let pieceGroup=new THREE.Group();boardGroup.add(pieceGroup);
 const hintGroup=new THREE.Group();boardGroup.add(hintGroup);
 const overlayGroup=new THREE.Group();boardGroup.add(overlayGroup);
@@ -1065,6 +1165,8 @@ function activatePanel(id){const now=performance.now();
   setStatus('Fly '+onOff(loco.fly)+(loco.fly?' — right stick ▲ ▼ floats up / down':' — height locked'));}
  else if(id==='boardAdjust')toggleBoardAdjust();
  else if(id==='resetPos')resetPosition();
+ else if(id==='recenter')recenter();
+ else if(id==='mascot')greetMascot();
  else if(id.startsWith('set:'))toggleSetting(id.slice(4));}
 function placeMenu(){const camPos=camera.getWorldPosition(new THREE.Vector3());
  const fwd=camera.getWorldDirection(new THREE.Vector3());fwd.y=0;
@@ -1086,6 +1188,25 @@ function cycleLoco(){const modes=['smooth','teleport','off'];
 function toggleBoardAdjust(){loco.boardAdjust=!loco.boardAdjust;saveLoco();drawPanels();
  setStatus(loco.boardAdjust?'🎛 Board-adjust ON — thumbsticks rotate / raise the board; movement paused. Click right stick or use the menu to switch back'
   :'🚶 Board-adjust OFF — thumbsticks move you again');}
+function greetMascot(){mascotHopAt=performance.now();playSound('win');
+ setStatus('🍿 PopMash mascot: “Hi! Pop in. Play free.” Your move — grab a white piece');
+ speak('Hi! Pop in. Play free. Welcome to LuminaChess.');}
+function recenter(){const boardPos=setupGroup.getWorldPosition(new THREE.Vector3());
+ const front=new THREE.Vector3(Math.sin(placement.rot),0,Math.cos(placement.rot));
+ const target=boardPos.clone().addScaledVector(front,1.18);
+ const camPos=camera.getWorldPosition(new THREE.Vector3());
+ const fwd=camera.getWorldDirection(new THREE.Vector3());
+ const headYaw=Math.atan2(-fwd.x,-fwd.z);
+ const wantYaw=Math.atan2(-(boardPos.x-camPos.x),-(boardPos.z-camPos.z));
+ let delta=wantYaw-headYaw;
+ while(delta>Math.PI)delta-=Math.PI*2;while(delta<-Math.PI)delta+=Math.PI*2;
+ turnRig(delta);
+ const cam2=camera.getWorldPosition(new THREE.Vector3());
+ rig.position.x+=target.x-cam2.x;rig.position.z+=target.z-cam2.z;
+ rig.position.y=RIG_HOME.y;clampRig();
+ [0,1].forEach(i=>haptic(renderer.xr.getController(i),.85,90));
+ playSound('drop');
+ setStatus('🎯 Recentered — you are facing the board. Your move — grab a white piece');}
 const RIG_HOME={x:0,y:1.55,z:.55};
 function resetPosition(){rig.position.set(RIG_HOME.x,RIG_HOME.y,RIG_HOME.z);
  rig.rotation.set(0,0,0);yaw=0;pitch=-.32;
@@ -1251,24 +1372,35 @@ function stickOf(i){const ctl=renderer.xr.getController(i);
  if(!gp||!gp.axes||gp.axes.length<2)return null;
  const ai=gp.axes.length>=4?2:0;
  return{ctl,src,gp,ax:gp.axes[ai],ay:gp.axes[ai+1]};}
+const pressStart=[{},{}],holdFired=[{},{}];
 function pollButtons(){const now=performance.now();
  for(let i=0;i<2;i++){const st=stickOf(i);if(!st)continue;
   const hand=st.src.handedness||(i===0?'left':'right');
   (st.gp.buttons||[]).forEach((btn,bi)=>{const was=!!prevButtons[i][bi];
    prevButtons[i][bi]=btn.pressed;
-   if(!btn.pressed||was)return;
-   if((bi===4||bi===5||bi===6)&&now-menuBtnCooldown>450){
-    menuBtnCooldown=now;toggleMenu();haptic(st.ctl,.5,50);}
-   else if(bi===3){ // thumbstick click
-    if(hand==='right')toggleBoardAdjust();else resetPosition();
-    haptic(st.ctl,.5,50);}});}}
+   if(btn.pressed&&!was){pressStart[i][bi]=now;holdFired[i][bi]=false;
+    if((bi===4||bi===6)&&now-menuBtnCooldown>450){
+     menuBtnCooldown=now;toggleMenu();haptic(st.ctl,.5,50);}}
+   else if(btn.pressed&&was){
+    // Hold squeeze / thumbstick / Y-B for 1s = 🎯 Recenter.
+    if((bi===1||bi===3||bi===5)&&!holdFired[i][bi]
+     &&now-(pressStart[i][bi]||now)>=1000
+     &&!(bi===1&&anyGrab())){
+     holdFired[i][bi]=true;recenter();}}
+   else if(!btn.pressed&&was&&!holdFired[i][bi]){
+    const held=now-(pressStart[i][bi]||now);
+    if(bi===5&&held<1000&&now-menuBtnCooldown>450){
+     menuBtnCooldown=now;toggleMenu();haptic(st.ctl,.5,50);}
+    else if(bi===3&&held<1000){
+     if(hand==='right')toggleBoardAdjust();else resetPosition();
+     haptic(st.ctl,.5,50);}}});}}
 function pollThumbsticks(dt){pollButtons();
  const now=performance.now();
  const left=stickOf(0),right=stickOf(1);
  const byHand=h=>{for(let i=0;i<2;i++){const st=stickOf(i);
    if(st&&(st.src.handedness||(i===0?'left':'right'))===h)return st;}return null;};
  const L=byHand('left')||left,R=byHand('right')||right;
- if(loco.boardAdjust){ // sticks adjust the board (pre-v2.9.7 behaviour)
+ if(loco.boardAdjust){ // sticks adjust the board (pre-v2.9.8 behaviour)
   if(now-thumbCooldown<90)return;
   for(const st of[L,R]){if(!st)continue;
    if(Math.abs(st.ax)>.65){placement.rot+=st.ax>0?.06:-.06;applyPlacement();savePlacement();
@@ -1484,7 +1616,7 @@ if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{
 enterBtn.onclick=async()=>{ensureAudio();
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
  await renderer.xr.setSession(s);document.getElementById('ui').style.display='none';
- setTimeout(()=>{if(tutorialOpen){placeTutorial();showTutorialStep();}else if(!tutorialDone)startTutorial();},700);
+ setTimeout(()=>{if(tutorialOpen){placeTutorial();showTutorialStep();}else if(!tutorialDone)startTutorial();else greetMascot();},700);
  if(settings.music)setMusic(true);
  s.addEventListener('end',()=>{document.getElementById('ui').style.display='flex';});}
  catch(e){setStatus('VR could not start: '+e.message);}};
@@ -1498,5 +1630,14 @@ renderer.setAnimationLoop(()=>{const nowMs=performance.now();
  const dt=Math.min(.05,(nowMs-lastFrame)/1000);lastFrame=nowMs;
  if(!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;pollKeys(dt);}
  else updateControllerGrabsAndHover(dt);
- sign.position.y=3.05+Math.sin(performance.now()*.001)*.05;renderer.render(scene,camera);});
+ sign.position.y=3.02+Math.sin(performance.now()*.001)*.03;
+ const tNow=performance.now();
+ const hop=Math.max(0,1-(tNow-mascotHopAt)/650);
+ mascot.position.y=Math.abs(Math.sin(tNow*.0032))*.035+Math.sin(hop*Math.PI)*.22;
+ mascot.rotation.y=-.45+Math.sin(tNow*.0016)*.14;
+ if(mascotArmR)mascotArmR.rotation.z=.7+Math.sin(tNow*.008)*.55;
+ const blink=(tNow%3400)<130?.12:1;
+ mascotEyes.forEach(e=>e.scale.y=blink);
+ if(knightStatue)knightStatue.rotation.y+=dt*.45;
+ renderer.render(scene,camera);});
 </script></body></html>
