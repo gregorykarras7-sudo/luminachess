@@ -49,9 +49,18 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 </div>
 <div class="row">
 <label>↕ Board height <button id="heightDownBtn" class="alt" aria-label="Lower board">−</button><input type="range" id="heightRange" min="0.42" max="1.62" step="0.05" aria-label="Board height in metres"><button id="heightUpBtn" class="alt" aria-label="Raise board">+</button><span id="heightVal"></span></label>
+<button id="hintBtn" class="alt">💡 Hint</button>
+<button id="undoBtn" class="alt">↩ Undo</button>
+<button id="resignBtn" class="alt">🏳️ Resign</button>
+<button id="drawBtn" class="alt">½ Draw</button>
+<button id="ratedBtn" class="alt">♟️ Rated</button>
+<button id="dailyBtn" class="alt">📅 Daily puzzle</button>
+<button id="themeBtn" class="alt">🎨 Theme</button>
+</div>
+<div class="row">
 <label>⇔ Board distance <button id="distNearBtn" class="alt" aria-label="Board nearer">−</button><input type="range" id="distRange" min="0.5" max="2.6" step="0.05" aria-label="Board distance in metres"><button id="distFarBtn" class="alt" aria-label="Board farther">+</button><span id="distVal"></span></label>
 </div>
-<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Say “e2 to e4” with Voice. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v2.9.9</div>
+<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Say “e2 to e4” with Voice. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.0</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -61,13 +70,15 @@ let board,turn,castle,ep,half,selected=null,legalCache=[],over=false,player='w',
 let grabs=[null,null],mouseGrab=null,pieceMeshes={},hoverSquare=null;
 let mode='play',lessonIdx=0,puzzleIdx=0,scriptStep=0,scriptComplete=false,puzzleHint=false,scriptBusy=false;
 let history=[],snapshots=[],lastMove=null,reviewIndex=null,liveState=null;
-let pendingConfirm=null,premove=null,eloCounted=false,hintCache={key:'',move:null};
+let pendingConfirm=null,pendingPromo=null,premove=null,eloCounted=false,hintCache={key:'',move:null};
+let guideHint=null,resignArmedAt=0,endgameIdx=0,inEndgame=false;
+let clockMs={w:0,b:0},clockShownSec=-1,clockActive=false;
 function loadSetting(key){try{return localStorage.getItem(key)!=='off';}catch(e){return true;}}
 function loadJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v==null?fallback:v;}catch(e){return fallback;}}
 function saveJSON(key,v){try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}}
 let narratorOn=loadSetting('luminachess-vr-narrator'),voiceOn=loadSetting('luminachess-vr-voice');
 function saveSetting(key,on){try{localStorage.setItem(key,on?'on':'off');}catch(e){}}
-const settings=Object.assign({guide:false,arrows:true,confirm:false,premove:true,highlight:true,sound:true,music:false},
+const settings=Object.assign({guide:false,arrows:true,confirm:false,premove:true,highlight:true,sound:true,music:false,eval:false,coords:true,theme:'classic',pieceSize:1,rated:true,clock:0,selfPlay:false},
  loadJSON('luminachess-vr-settings',{}));
 let botTier=loadJSON('luminachess-vr-bot-tier',1000);
 let playerName=loadJSON('luminachess-vr-name','You');
@@ -83,25 +94,30 @@ const START_ROWS=['br bn bb bq bk bb bn br','bp bp bp bp bp bp bp bp','. . . . .
  '. . . . . . . .','. . . . . . . .','wp wp wp wp wp wp wp wp','wr wn wb wq wk wb wn wr'];
 function snapshot(){return{board:board.map(r=>r.slice()),turn,castle:Object.assign({},castle),
  ep:ep?ep.slice():null,half};}
-function setupPosition(rows,castleObj){board=rows.map(r=>r.split(' ').map(x=>x==='.'?null:x));
- turn='w';castle=castleObj||{wK:0,wQ:0,bK:0,bQ:0};ep=null;half=0;selected=null;legalCache=[];
+function setupPosition(rows,castleObj,turnColor,epSq){board=rows.map(r=>r.map(x=>x==='.'?null:x));
+ turn=turnColor||'w';castle=castleObj||{wK:0,wQ:0,bK:0,bQ:0};ep=epSq||null;half=0;selected=null;legalCache=[];
  over=false;thinking=false;scriptComplete=false;scriptBusy=false;puzzleHint=false;
- grabs=[null,null];mouseGrab=null;pendingConfirm=null;premove=null;lastMove=null;
+ grabs=[null,null];mouseGrab=null;pendingConfirm=null;pendingPromo=null;premove=null;lastMove=null;
+ guideHint=null;resignArmedAt=0;
  history=[];snapshots=[snapshot()];reviewIndex=null;liveState=null;hintCache={key:'',move:null};
  syncPieces();drawPanels();drawNameBar();}
-function reset(announce){mode='play';eloCounted=false;
- setupPosition(START_ROWS,{wK:1,wQ:1,bK:1,bQ:1});
- setStatus('Your move — White vs Bot '+botTier);
+const rowsOf=rows=>rows.map(r=>typeof r==='string'?r.split(' '):r);
+function reset(announce){mode='play';eloCounted=false;player='w';inEndgame=false;
+ clockMs={w:settings.clock*60000,b:settings.clock*60000};clockActive=settings.clock>0;
+ setupPosition(rowsOf(START_ROWS),{wK:1,wQ:1,bK:1,bQ:1});saveResume();
+ setStatus(settings.selfPlay?'Your move — White to move (play yourself, both sides)':'Your move — White vs Bot '+botTier+(settings.rated?' · Rated':' · Non-rated'));
  if(announce){if(window.speechSynthesis)speechSynthesis.cancel();
-  speak('New game. Your move, White, against bot '+botTier+'.');}}
+  speak(settings.selfPlay?'New game. White to move. Play yourself, both sides.'
+   :'New game. Your move, White, against bot '+botTier+'.');}}
 const inside=(r,f)=>r>=0&&r<8&&f>=0&&f<8, opp=c=>c==='w'?'b':'w';
 function pseudo(b,r,f,epSq,cast){
  const p=b[r][f];if(!p)return[];const c=p[0],t=p[1],out=[];
  const add=(tr,tf,extra)=>{if(inside(tr,tf)&&(!b[tr][tf]||b[tr][tf][0]!==c))out.push(Object.assign({fr:r,ff:f,tr,tf},extra||{}));};
  if(t==='p'){const d=c==='w'?-1:1,start=c==='w'?6:1,last=c==='w'?0:7;
-  if(inside(r+d,f)&&!b[r+d][f]){add(r+d,f,r+d===last?{promo:'q'}:{});if(r===start&&!b[r+2*d][f])add(r+2*d,f,{dbl:1});}
+  const promos=tr=>tr===last?[{promo:'q'},{promo:'r'},{promo:'b'},{promo:'n'}]:[{}];
+  if(inside(r+d,f)&&!b[r+d][f]){promos(r+d).forEach(x=>add(r+d,f,x));if(r===start&&!b[r+2*d][f])add(r+2*d,f,{dbl:1});}
   for(const df of[-1,1]){const tr=r+d,tf=f+df;if(!inside(tr,tf))continue;
-   if(b[tr][tf]&&b[tr][tf][0]!==c)add(tr,tf,tr===last?{promo:'q'}:{});
+   if(b[tr][tf]&&b[tr][tf][0]!==c)promos(tr).forEach(x=>add(tr,tf,x));
    else if(epSq&&epSq[0]===tr&&epSq[1]===tf)out.push({fr:r,ff:f,tr,tf,ep:1});}}
  else if(t==='n'){for(const[dr,df]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+dr,f+df);}
  else if(t==='k'){for(let dr=-1;dr<=1;dr++)for(let df=-1;df<=1;df++)if(dr||df)add(r+dr,f+df);
@@ -176,7 +192,9 @@ function parseVoiceCommand(raw,moves,bd){
  if(!t)return{none:true};
  if(/\bnew game\b/.test(t))return{action:'new'};
  const pieceWord=(t.match(/\b(knight|bishop|rook|queen|king|pawn)\b/)||[])[1];
- const type=pieceWord?{knight:'n',bishop:'b',rook:'r',queen:'q',king:'k',pawn:'p'}[pieceWord]:null;
+ const promoWord0=(t.match(/promot\w*(?: to)? (knight|bishop|rook|queen)\b/)||[])[1];
+ const type=pieceWord&&pieceWord!==promoWord0
+  ?{knight:'n',bishop:'b',rook:'r',queen:'q',king:'k',pawn:'p'}[pieceWord]:null;
  if(/\bcastl/.test(t)){
   const side=/queenside|\blong\b/.test(t)?'Q':/kingside|\bshort\b/.test(t)?'K':null;
   const cand=moves.filter(m=>m.castle&&(!side||m.castle===side));
@@ -185,16 +203,19 @@ function parseVoiceCommand(raw,moves,bd){
   return{error:'Castling is not legal right now'};}
  const squares=[...t.matchAll(/\b([a-h])([1-8])\b/g)].map(m=>[8-(+m[2]),m[1].charCodeAt(0)-97]);
  const promoWord=(t.match(/promot\w*(?: to)? (knight|bishop|rook|queen)\b/)||[])[1];
- if(promoWord&&promoWord!=='queen')return{error:'Promotion here is to a queen'};
+ const promoLetter=promoWord?{queen:'q',rook:'r',bishop:'b',knight:'n'}[promoWord]:null;
  const chessy=!!(type||squares.length||/\b(takes|captures|check|checkmate|promot)/.test(t));
  if(!chessy)return{none:true};
  if(squares.length>=2){
   const cand=moves.filter(m=>m.fr===squares[0][0]&&m.ff===squares[0][1]&&m.tr===squares[1][0]&&m.tf===squares[1][1]
    &&(!type||bd[m.fr][m.ff][1]===type));
+  if(promoLetter){const pc=cand.filter(m=>m.promo===promoLetter);
+   if(pc.length){pc[0].promoChosen=true;return{move:pc[0]};}}
   if(cand.length)return{move:cand[0]};
   return{error:'That is not a legal move — try “e2 to e4”'};}
  if(squares.length===1){
   let cand=moves.filter(m=>m.tr===squares[0][0]&&m.tf===squares[0][1]);
+  if(promoLetter)cand=cand.filter(m=>m.promo===promoLetter);
   if(type)cand=cand.filter(m=>bd[m.fr][m.ff][1]===type);
   if(/\b(takes|captures|capture|taking)\b/.test(t))cand=cand.filter(m=>bd[m.tr][m.tf]||m.ep);
   const fileHint=(t.match(/\b([a-h])\s+(knight|bishop|rook|queen|king|pawn|takes|captures)\b/)||[])[1];
@@ -205,10 +226,13 @@ function parseVoiceCommand(raw,moves,bd){
   if(rankHint&&cand.length>1){
    const narrowed=cand.filter(m=>m.fr===8-(+rankHint));
    if(narrowed.length)cand=narrowed;}
-  if(cand.length===1)return{move:cand[0]};
+  if(cand.length===1){if(promoLetter)cand[0].promoChosen=true;return{move:cand[0]};}
   if(cand.length>1)return{error:'Which '+(pieceWord==='knight'?'knight piece':pieceWord||'piece')+
    '? Say the starting square, like “'+sqName(cand[0].fr,cand[0].ff)+' to '+sqName(cand[0].tr,cand[0].tf)+'”'};
   return{error:'That is not a legal move — try “knight f3” or “e2 to e4”'};}
+ if(/\bpromot/.test(t)){const cand=moves.filter(m=>m.promo===(promoLetter||'q'));
+  if(cand.length===1){cand[0].promoChosen=true;return{move:cand[0]};}
+  if(cand.length>1)return{error:'Which pawn promotes? Say its starting and landing squares'};}
  return{error:'Say a move like “e2 to e4” or “knight f3”'};}
 const BOT_TIERS=[400,700,1000,1300,1600,1900];
 const TIER_NAMES={400:'Beginner',700:'Casual',1000:'Improver',1300:'Club',1600:'Strong',1900:'Expert'};
@@ -217,32 +241,11 @@ const TIER_STYLE={400:{depth:0,noise:260,random:.4},700:{depth:0,noise:130,rando
  1600:{depth:2,noise:10,random:0},1900:{depth:2,noise:0,random:0}};
 function eloUpdate(elo,tier,score){const expected=1/(1+Math.pow(10,(tier-elo)/400));
  return Math.max(100,Math.min(3000,Math.round(elo+32*(score-expected))));}
-const LESSONS=[
- {title:'Italian Game',intro:'Italian Game. Claim the center, develop the knight piece, then aim the bishop at f7. Follow the yellow guide arrow.',
-  moves:['e2e4','e7e5','g1f3','b8c6','f1c4','f8c5','c2c3','g8f6','d2d3','d7d6','c1g5']},
- {title:'London System',intro:'London System. Pawn to d4, bishop out to f4 before e3 locks it in, then solid development. Follow the yellow guide arrow.',
-  moves:['d2d4','d7d5','c1f4','g8f6','e2e3','e7e6','g1f3','c7c5','c2c3','b8c6','b1d2']},
- {title:"Scholar's Mate",intro:"Scholar's Mate. Queen and bishop team up on f7, the weakest square near the black king. Follow the yellow guide arrow.",
-  moves:['e2e4','e7e5','f1c4','b8c6','d1h5','g8f6','h5f7']},
- {title:"Queen's Gambit",intro:"Queen's Gambit. Offer the c-pawn to pull black away from the center, then develop with pressure. Follow the yellow guide arrow.",
-  moves:['d2d4','d7d5','c2c4','e7e6','b1c3','g8f6','c1g5','f8e7','e2e3','e8g8','g1f3']}];
-const PUZZLES=[
- {title:'Mate in 1 — back rank',intro:'Mate in one. The black king is trapped behind its own pawns on the back rank.',
-  rows:['. . . . . . bk .','. . . . . bp bp bp','. . . . . . . .','. . . . . . . .',
-   '. . . . . . . .','. . . . . . . .','. . . . . . . .','. . . wr . . wk .'],
-  moves:['d1d8']},
- {title:'Mate in 1 — queen and bishop',intro:'Mate in one. Queen and bishop both stare at f7. Find the finish.',
-  rows:['br . bb bq bk bb . br','bp bp bp bp . bp bp bp','. . bn . . bn . .','. . . . bp . . wq',
-   '. . wb . wp . . .','. . . . . . . .','wp wp wp wp . wp wp wp','wr wn wb . wk . wn wr'],
-  moves:['h5f7']},
- {title:'Mate in 2 — deflection',intro:'Mate in two. The black rook guards the back rank. Sacrifice the queen to deflect it, then finish with the rook.',
-  rows:['br . . . . . bk .','. . . . . bp bp bp','. . . . . . . .','. . . . . . . .',
-   '. . . . . . . .','. . . wq . . . .','. . . . . . . .','. . . wr . . wk .'],
-  moves:['d3d8','a8d8','d1d8']},
- {title:'Win the rook — knight fork',intro:'Win material. The knight piece can fork the queen and the rook. The bishop guards its landing square.',
-  rows:['. . . bq bk . . br','. . . . . . . .','. . . . . . . .','. . . . . . wn .',
-   '. . wb . . . . .','. . . . . . . .','. . . . . . . .','. . . . . . wk .'],
-  moves:['g5f7','d8e7','f7h8']}];
+// Library ported from flat LuminaChess: 55 openings + 16 mate lessons,
+// 58 mate puzzles (FEN), 4 endgame practices. All lines verified legal.
+const LESSONS=[["Italian Game", "Classic development targeting f7, building a big center with c3 and d4.", "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3"], ["Ruy Lopez", "The Spanish torture: pressure on e5 through the knight on c6.", "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7"], ["Sicilian Najdorf", "Black's sharpest weapon: fight for d4, then expand with ...a6 and ...e5 or ...b5.", "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6"], ["Sicilian Dragon", "Fianchetto the bishop on the long diagonal — opposite-side castling races follow.", "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6"], ["French Defense", "Solid pawn chain; Black undermines the center with ...c5 and ...f6.", "e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 e4e5 f6d7"], ["Caro-Kann", "Rock-solid: challenge the center while keeping the light-squared bishop free.", "e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5"], ["Scotch Game", "Blast the center open on move three for free piece play.", "e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 g8f6"], ["Vienna Game", "Develop first, then f4 — a King's Gambit with extra support.", "e2e4 e7e5 b1c3 g8f6 f2f4 d7d5"], ["King's Gambit", "Romantic chess: sacrifice a pawn to rip open the f-file and the center.", "e2e4 e7e5 f2f4 e5f4 g1f3 g7g5"], ["Petrov's Defense", "Counterattack instead of defending — symmetrical and solid.", "e2e4 e7e5 g1f3 g8f6 f3e5 d7d6 e5f3 f6e4"], ["Philidor Defense", "Defend e5 with a pawn and build a sturdy, cramped fortress.", "e2e4 e7e5 g1f3 d7d6 d2d4 e5d4 f3d4 g8f6"], ["Scandinavian Defense", "Challenge e4 on move one; the queen dances but Black develops fast.", "e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 d2d4 g8f6"], ["Alekhine's Defense", "Provoke White's pawns forward, then attack the overextended center.", "e2e4 g8f6 e4e5 f6d5 d2d4 d7d6 g1f3"], ["Pirc Defense", "Let White build a center, then counterpunch with ...c5 and ...e5.", "e2e4 d7d6 d2d4 g8f6 b1c3 g7g6 f2f4 f8g7"], ["Modern Defense", "Hypermodern: concede the center, then blow it up later.", "e2e4 g7g6 d2d4 f8g7 b1c3 d7d6 f2f4"], ["Queen's Gambit Declined", "The classical main line: solid center, develop behind it.", "d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7"], ["Queen's Gambit Accepted", "Take the pawn, give it back, and develop with a free center fight.", "d2d4 d7d5 c2c4 d5c4 g1f3 g8f6 e2e3 e7e6"], ["Slav Defense", "Defend d5 with the c-pawn so the light bishop stays free.", "d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4"], ["London System", "A reliable pyramid setup that works against almost anything.", "d2d4 d7d5 c1f4 g8f6 e2e3 c7c5 c2c3"], ["King's Indian Defense", "Give White the center, castle, then storm it with ...e5 or ...c5.", "d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6"], ["Nimzo-Indian Defense", "Pin the knight, fight for e4, and saddle White with doubled pawns.", "d2d4 g8f6 c2c4 e7e6 b1c3 f8b4 e2e3 e8g8"], ["Queen's Indian Defense", "Fianchetto to control e4 from a distance; the bishop bites on c4.", "d2d4 g8f6 c2c4 e7e6 g1f3 b7b6 g2g3 c8a6"], ["Grünfeld Defense", "Let White build a huge center, then attack it with every piece.", "d2d4 g8f6 c2c4 g7g6 b1c3 d7d5 c4d5 f6d5 e2e4 d5c3"], ["Dutch Defense", "Grab kingside space and fight for e4 — Stonewall structure.", "d2d4 f7f5 g2g3 g8f6 f1g2 e7e6 c2c4 d7d5"], ["English Opening", "A reversed Sicilian: fight for d5 from the flank with an extra tempo.", "c2c4 e7e5 b1c3 g8f6 g2g3 d7d5 c4d5 f6d5"], ["Réti Opening", "Hypermodern flank play: pressure d5 with pieces, not pawns.", "g1f3 d7d5 c2c4 e7e6 g2g3 g8f6 f1g2 f8e7"], ["Catalan Opening", "Queen's Gambit plus a fianchetto — long-term diagonal pressure.", "d2d4 g8f6 c2c4 e7e6 g2g3 d7d5 f1g2 f8e7"], ["Trompowsky Attack", "Pin the knight on move two and sidestep mountains of theory.", "d2d4 g8f6 c1g5 f6e4 g5f4 c7c5"], ["Modern Benoni", "Sharp imbalance: Black gets queenside play against White's space.", "d2d4 g8f6 c2c4 c7c5 d4d5 e7e6 b1c3 e6d5 c4d5 d7d6"], ["Budapest Gambit", "Sacrifice a pawn for rapid development and tricks on f2.", "d2d4 g8f6 c2c4 e7e5 d4e5 f6g4 c1f4 b8c6"], ["King's Indian Attack", "A flexible system: fianchetto, castle, then strike with e4.", "g1f3 d7d5 g2g3 g8f6 f1g2 e7e6 e1g1 f8e7 d2d3 e8g8"], ["Bird's Opening", "1.f4 controls e5 from the flank — a reversed Dutch for White.", "f2f4 d7d5 g1f3 g8f6 e2e3 e7e6 b2b3 f8e7 c1b2 e8g8"], ["Larsen's Opening", "1.b3 fianchettoes immediately and pressures e5 from afar.", "b2b3 e7e5 c1b2 b8c6 e2e3 g8f6 f1b5 f8d6"], ["Englund Gambit", "Black sacrifices a pawn for traps against 1.d4 — know the Qb4+ trick.", "d2d4 e7e5 d4e5 b8c6 g1f3 d8e7 c1f4 e7b4 f4d2 b4b2 b1c3 f8b4"], ["Stafford Gambit", "A tricky Petrov gambit: Black gives a pawn for rapid development and traps.", "e2e4 e7e5 g1f3 g8f6 f3e5 b8c6 e5c6 d7c6 d2d3 f8c5"], ["Danish Gambit", "White sacrifices two pawns for raking bishops and a lead in development.", "e2e4 e7e5 d2d4 e5d4 c2c3 d4c3 f1c4 c3b2 c1b2 d7d5"], ["Evans Gambit", "The romantic Evans: a pawn for tempo, center, and attack on f7.", "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4 c5b4 c2c3 b4a5"], ["Two Knights Defense", "Black counterattacks e4 instead of defending passively.", "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c2c3 e8g8"], ["Fried Liver Attack", "The famous knight sacrifice on f7 drags the king into the open.", "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 f6d5 g5f7 e8f7 d1f3 f7e6"], ["Owen's Defense", "1...b6 fianchettoes and pressures e4 from the flank.", "e2e4 b7b6 d2d4 c8b7 b1c3 e7e6 g1f3 f8b4 f1d3 g8f6"], ["Caro-Kann Advance", "White grabs space with e5; Black develops the bishop outside the chain first.", "e2e4 c7c6 d2d4 d7d5 e4e5 c8f5 g1f3 e7e6 f1e2 g8e7"], ["French Winawer", "Black pins the knight and trades bishop for knight to shatter White's pawns.", "e2e4 e7e6 d2d4 d7d5 b1c3 f8b4 e4e5 c7c5 a2a3 b4c3 b2c3 g8e7"], ["Sicilian Alapin", "2.c3 prepares a big pawn center and sidesteps main-line Sicilian theory.", "e2e4 c7c5 c2c3 g8f6 e4e5 f6d5 d2d4 c5d4 g1f3 b8c6"], ["Smith-Morra Gambit", "A pawn for rapid development and open lines against the Sicilian.", "e2e4 c7c5 d2d4 c5d4 c2c3 d4c3 b1c3 b8c6 g1f3 d7d6"], ["Ruy Lopez Berlin", "The Berlin Wall: Black grabs e4 and heads for a solid endgame.", "e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6e4 d2d4 e4d6"], ["Giuoco Pianissimo", "The quiet Italian: slow maneuvering, c3 and d3, then strike later.", "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 a7a6"], ["Scotch Gambit", "Develop with tempo instead of recapturing — Italian-style pressure.", "e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f1c4 f8c5 c2c3 g8f6"], ["Vienna Gambit", "A King's Gambit cousin: f4 with the knight already on c3.", "e2e4 e7e5 b1c3 g8f6 f2f4 d7d5 f4e5 f6e4 g1f3 b8c6"], ["King's Gambit Accepted", "The romantic King's Gambit: a pawn for open lines and a kingside attack.", "e2e4 e7e5 f2f4 e5f4 g1f3 g7g5 h2h4 g5g4 f3e5 g8f6"], ["Semi-Slav Defense", "Slav solidity plus French-style ...e6 — a fortress with counterplay.", "d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 e7e6 e2e3 b8d7"], ["Benko Gambit", "Black sacrifices a pawn for open a/b files and lasting queenside pressure.", "d2d4 g8f6 c2c4 c7c5 d4d5 b7b5 c4b5 a7a6 b5a6 c8a6"], ["Dutch Stonewall", "Black builds a stone wall: pawns on f5, e6, d5, c6 control e4 forever.", "d2d4 f7f5 c2c4 g8f6 g2g3 e7e6 f1g2 d7d5 g1f3 c7c6"], ["Catalan Open", "Fianchetto pressure on the long diagonal; Black grabs c4 and must hold it.", "d2d4 g8f6 c2c4 e7e6 g2g3 d7d5 f1g2 d5c4 g1f3 b8d7"], ["Torre Attack", "Bg5 pins the knight; watch the ...Qxb2 pawn grab and the Rb1 trap.", "d2d4 g8f6 g1f3 e7e6 c1g5 c7c5 e2e3 d8b6 b1d2 b6b2"], ["Colle System", "A reliable system: Bd3, c3, Nbd2, then the e4 break.", "d2d4 d7d5 g1f3 g8f6 e2e3 e7e6 f1d3 c7c5 c2c3 b8c6"], ["Mate: Fool's Mate (2 Moves)", "The fastest possible checkmate — a weakened king diagonal is fatal.", "f2f3 e7e5 g2g4 d8h4"], ["Mate: Fool's Mate for White", "The same trap with colors reversed: ...f6 and ...g5 walk into Qh5#.", "e2e4 f7f6 d2d4 g7g5 d1h5"], ["Mate: Scholar's Mate (4 Moves)", "The classic beginner's mate against f7 — learn it to defend against it.", "e2e4 e7e5 f1c4 b8c6 d1h5 g8f6 h5f7"], ["Mate: Légal's Mate", "Sacrifice the queen to a pin — then mate with three minor pieces.", "e2e4 e7e5 f1c4 d7d6 g1f3 c8g4 b1c3 g7g6 f3e5 g4d1 c4f7 e8e7 c3d5"], ["Mate: Légal's Mate, Italian Version", "Same smothered minor-piece mate, reached through the Italian Game.", "e2e4 e7e5 g1f3 b8c6 f1c4 d7d6 b1c3 c8g4 h2h3 g4h5 f3e5 h5d1 c4f7 e8e7 c3d5"], ["Mate: Blackburne Shilling Trap", "Greed for the rook on h8 loses to a knight mate on f3.", "e2e4 e7e5 g1f3 b8c6 f1c4 c6d4 f3e5 d8g5 e5f7 g5g2 h1f1 g2e4 c4e2 d4f3"], ["Mate: Englund Gambit Trap", "The Englund trap: queen raids b2 and mates on c1 while White grabs pawns.", "d2d4 e7e5 d4e5 b8c6 g1f3 d8e7 c1f4 e7b4 f4d2 b4b2 d2c3 f8b4 d1d2 b4c3 d2c3 b2c1"], ["Mate: Stafford Gambit Trap", "Grabbing the queen walks into a bishop mate — the Stafford punishment.", "e2e4 e7e5 g1f3 g8f6 f3e5 b8c6 e5c6 d7c6 d2d3 f8c5 c1g5 f6e4 g5d8 c5f2 e1e2 c8g4"], ["Mate: Kieninger Trap (Budapest)", "A knight mate on d3 punishes grabbing the bishop.", "d2d4 g8f6 c2c4 e7e5 d4e5 f6g4 c1f4 b8c6 g1f3 f8b4 b1d2 d8e7 a2a3 g4e5 a3b4 e5d3"], ["Mate: Siberian Trap (Smith-Morra)", "One careless pawn push, h3, allows ...Nd4 and Qh2 mate.", "e2e4 c7c5 d2d4 c5d4 c2c3 d4c3 b1c3 b8c6 g1f3 e7e6 f1c4 d8c7 e1g1 g8f6 d1e2 f6g4 h2h3 c6d4 f3d4 c7h2"], ["Mate: Caro-Kann Knight Mate", "Nd6 is mate: the e7 pawn is pinned by the queen against the king.", "e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 b8d7 d1e2 g8f6 e4d6"], ["Mate: Owen's Defense Trap", "Grabbing the rook on h1 loses to a bishop mate on g6.", "e2e4 b7b6 d2d4 c8b7 f1d3 f7f5 e4f5 b7g2 d1h5 g7g6 f5g6 g8f6 g6h7 f6h5 d3g6"], ["Mate: Opera Mate (Morphy)", "Morphy's famous finish: queen sacrifice, rook mate on the back rank.", "e2e4 e7e5 g1f3 d7d6 d2d4 c8g4 d4e5 g4f3 d1f3 d6e5 f1c4 g8f6 f3b3 d8e7 b1c3 c7c6 c1g5 b7b5 c3b5 c6b5 c4b5 b8d7 e1c1 a8d8 d1d7 d8d7 h1d1 e7e6 b5d7 f6d7 b3b8 d7b8 d1d8"], ["Mate: Boden's Mate", "Two bishops criss-cross: queen sacrifice opens the diagonal for Ba3#.", "e2e4 e7e5 g1f3 d7d6 c2c3 f7f5 f1c4 g8f6 d2d4 f5e4 d4e5 e4f3 e5f6 d8f6 g2f3 b8c6 f3f4 c8d7 c1e3 e8c8 b1d2 d8e8 d1f3 d7f5 e1c1 d6d5 c4d5 f6c3 b2c3 f8a3"], ["Mate: Immortal Game Mate (Anderssen)", "Anderssen sacrifices both rooks and the queen — mate with three minor pieces.", "e2e4 e7e5 f2f4 e5f4 f1c4 d8h4 e1f1 b7b5 c4b5 g8f6 g1f3 h4h6 d2d3 f6h5 f3h4 h6g5 h4f5 c7c6 g2g4 h5f6 h1g1 c6b5 h2h4 g5g6 h4h5 g6g5 d1f3 f6g8 c1f4 g5f6 b1c3 f8c5 c3d5 f6b2 f4d6 c5g1 e4e5 b2a1 f1e2 b8a6 f5g7 e8d8 f3f6 g8f6 d6e7"], ["Mate: Evergreen Game Mate (Anderssen)", "The Evergreen: queen sacrifice on d7, bishop mate next move.", "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4 c5b4 c2c3 b4a5 d2d4 e5d4 e1g1 d4d3 d1b3 d8f6 e4e5 f6g6 f1e1 g8e7 c1a3 b7b5 b3b5 a8b8 b5a4 a5b6 b1d2 c8b7 d2e4 g6f5 c4d3 f5h5 e4f6 g7f6 e5f6 h8g8 a1d1 h5f3 e1e7 c6e7 a4d7 e8d7 d3f5 d7e8 f5d7 e8f8 a3e7"]].map(([title,intro,moves])=>({title,intro,moves:moves.split(' ')}));
+const PUZZLES=[["Anastasia's Mate", "8/4N1pk/8/8/8/8/R7/6K1 w - - 0 1", 1, "Anastasia's", "a2h2"], ["Arabian Mate", "7k/R7/5N2/8/8/8/8/K7 w - - 0 1", 1, "Arabian", "a7h7"], ["Back-Rank Mate", "6k1/5ppp/8/8/8/8/8/R6K w - - 0 1", 1, "Back-Rank", "a1a8"], ["Black Back-Rank", "r6k/8/8/8/8/8/5PPP/6K1 b - - 0 1", 1, "Back-Rank", "a8a1"], ["Black Smothered", "7k/8/8/8/6n1/8/6PP/6RK b - - 0 1", 1, "Smothered", "g4f2"], ["Blackburne Shilling Trap", "r1b1kbnr/pppp1Npp/8/8/3nq3/8/PPPPBP1P/RNBQKR2 b Qkq - 0 1", 1, "Blackburne Shilling Trap", "d4f3"], ["Blind Swine Mate", "7k/R5pp/8/8/8/8/8/1R5K w - - 0 1", 1, "Blind Swine", "a7a8"], ["Boden's Mate", "2k1rb1r/ppp3pp/2n5/3B1b2/5P2/2P1BQ2/P2N1P1P/2KR3R b - - 0 1", 1, "Boden's Mate", "f8a3"], ["Caro-Kann Knight Mate", "r1bqkb1r/pp1npppp/2p2n2/8/3PN3/8/PPP1QPPP/R1B1KBNR w KQkq - 0 1", 1, "Caro-Kann Knight Mate", "e4d6"], ["Corridor Mate", "7k/6pp/8/8/8/8/8/R6K w - - 0 1", 1, "Corridor", "a1a8"], ["Damiano's Mate", "7k/6pp/6P1/8/8/8/8/K6Q w - - 0 1", 1, "Damiano's", "h1h7"], ["Dovetail Mate", "3bkb2/8/8/4N3/8/8/8/3QK3 w - - 0 1", 1, "Dovetail", "d1d7"], ["Englund Gambit Trap", "r1b1k1nr/pppp1ppp/2n5/4P3/8/2Q2N2/PqP1PPPP/RN2KB1R b KQkq - 0 1", 1, "Englund Gambit Trap", "b2c1"], ["Epaulette Mate", "3rkr2/Q7/8/2B5/8/8/8/4K3 w - - 0 1", 1, "Epaulette", "a7e7"], ["Evergreen Game Mate (Anderssen)", "1r3kr1/pbpBnp1p/1b3P2/8/8/B1P2q2/P4PPP/3R2K1 w - - 0 1", 1, "Evergreen Game Mate (Anderssen)", "a3e7"], ["Fool's Mate (2 Moves)", "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 1", 1, "Fool's Mate (2 Moves)", "d8h4"], ["Fool's Mate for White", "rnbqkbnr/ppppp2p/5p2/6p1/3PP3/8/PPP2PPP/RNBQKBNR w KQkq g6 0 1", 1, "Fool's Mate for White", "d1h5"], ["Greco Mate", "7k/6pp/6B1/7Q/8/8/8/K7 w - - 0 1", 1, "Greco's", "h5h7"], ["Hook Mate", "7k/1R4pp/5N2/8/8/8/8/K7 w - - 0 1", 1, "Hook", "b7b8"], ["Immortal Game Mate (Anderssen)", "r1bk3r/p2p1pNp/n2B1n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1 w - - 0 1", 1, "Immortal Game Mate (Anderssen)", "d6e7"], ["Kieninger Trap (Budapest)", "r1b1k2r/ppppqppp/2n5/4n3/1PP2B2/5N2/1P1NPPPP/R2QKB1R b KQkq - 0 1", 1, "Kieninger Trap (Budapest)", "e5d3"], ["Kill Box Mate", "6k1/5ppp/7Q/8/8/8/8/K5R1 w - - 0 1", 1, "Kill Box", "h6g7"], ["Légal's Mate", "rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R w KQ - 0 1", 1, "Légal's Mate", "c3d5"], ["Légal's Mate, Italian Version", "r2q1bnr/ppp1kBpp/2np4/4N3/4P3/2N4P/PPPP1PP1/R1BbK2R w KQ - 0 1", 1, "Légal's Mate, Italian Version", "c3d5"], ["Opera Mate (Morphy)", "1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 1", 1, "Opera Mate (Morphy)", "d1d8"], ["Owen's Defense Trap", "rn1qkb1r/p1ppp2P/1p6/7n/3P4/3B4/PPP2PbP/RNB1K1NR w KQkq - 0 1", 1, "Owen's Defense Trap", "d3g6"], ["Pillsbury Mate", "6k1/5ppp/6N1/8/2B5/8/8/R6K w - - 0 1", 1, "Pillsbury's", "a1a8"], ["Promotion Mate", "7k/5P2/4K1B1/8/8/8/8/8 w - - 0 1", 1, "Promotion", "f7f8q"], ["Queen and King Mate", "k7/8/2K5/8/8/8/8/1Q6 w - - 0 1", 1, "Queen Mate", "b1b7"], ["Queen Rook Mate", "7k/6pp/8/8/8/8/6Q1/K6R w - - 0 1", 1, "Kill Box", "g2a8"], ["Rook and King Mate", "7k/5K2/8/8/8/8/8/R7 w - - 0 1", 1, "Rook Mate", "a1h1"], ["Scholar's Mate (4 Moves)", "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1", 1, "Scholar's Mate (4 Moves)", "h5f7"], ["Siberian Trap (Smith-Morra)", "r1b1kb1r/ppqp1ppp/4p3/8/2BNP1n1/2N4P/PP2QPP1/R1B2RK1 b kq - 0 1", 1, "Siberian Trap (Smith-Morra)", "c7h2"], ["Smothered Mate", "6rk/6pp/8/6N1/8/8/8/7K w - - 0 1", 1, "Smothered", "g5f7"], ["Smothered Sacrifice", "6rk/6pp/8/6N1/2Q5/8/B7/7K w - - 0 1", 1, "Smothered", "c4g8"], ["Stafford Gambit Trap", "r1bBk2r/ppp2ppp/2p5/8/4n3/3P4/PPP1KbPP/RN1Q1B1R b kq - 0 1", 1, "Stafford Gambit Trap", "c8g4"], ["Swallow Tail Mate", "3bkb2/8/8/8/2B5/8/8/5QK1 w - - 0 1", 1, "Swallow's Tail", "f1f7"], ["Triangle Mate", "6k1/5ppp/5Q2/8/8/8/8/K5R1 w - - 0 1", 1, "Triangle", "f6g7"], ["Vukovic Mate", "7k/6pp/5N2/8/8/8/8/K6R w - - 0 1", 1, "Vukovic", "h1h7"], ["Boden's Mate", "2k1rb1r/ppp3pp/2n2q2/3B1b2/5P2/2P1BQ2/PP1N1P1P/2KR3R b - - 0 1", 2, "Boden's Mate", "f6c3 b2c3 f8a3"], ["Evergreen Game Mate (Anderssen)", "1r2k1r1/pbp1np1p/1b3P2/5B2/8/B1P2q2/P4PPP/3R2K1 w - - 0 1", 2, "Evergreen Game Mate (Anderssen)", "f5d7 e8d8 f6e7"], ["Immortal Game Mate (Anderssen)", "r1bk2nr/p2p1pNp/n2B4/1p1NP2P/6P1/3P1Q2/P1P1K3/q5b1 w - - 0 1", 2, "Immortal Game Mate (Anderssen)", "f3f6 g8e7 d6e7"], ["Légal's Mate", "rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R w KQkq - 0 1", 2, "Légal's Mate", "c4f7 e8e7 c3d5"], ["Légal's Mate, Italian Version", "r2qkbnr/ppp2ppp/2np4/4N3/2B1P3/2N4P/PPPP1PP1/R1BbK2R w KQkq - 0 1", 2, "Légal's Mate, Italian Version", "c4f7 e8e7 c3d5"], ["Morphy Mate", "7k/6pp/5N2/4B3/8/8/8/K5Q1 w - - 0 1", 2, "Morphy's", "f6h7 h8g8 g1g7"], ["Opera Mate (Morphy)", "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1", 2, "Opera Mate (Morphy)", "b3b8 d7b8 d1d8"], ["Owen's Defense Trap", "rn1qkb1r/p1ppp2p/1p3nP1/7Q/3P4/3B4/PPP2PbP/RNB1K1NR w KQkq - 0 1", 2, "Owen's Defense Trap", "g6h7 f6h5 d3g6"], ["Stafford Gambit Trap", "r1bBk2r/ppp2ppp/2p5/2b5/4n3/3P4/PPP2PPP/RN1QKB1R b KQkq - 0 1", 2, "Stafford Gambit Trap", "c5f2 e1e2 c8g4"], ["Two Rooks Ladder", "7k/8/8/8/8/8/R7/1R5K w - - 0 1", 2, "Ladder Mate", "a2a7 h8g8 b1b8"], ["Queen Corner Mate", "8/8/8/8/8/1k6/8/QK6 w - - 0 1", 3, "Queen Mate", "a1d4 b3a3 b1c2 a3a2 d4a4"], ["Queen Mate Net", "8/8/6Q1/6K1/8/8/7k/8 w - - 0 1", 3, "Queen Mate", "g5f4 h2h1 f4f3 h1h2 g6g2"], ["Queen Mate Net", "8/8/8/K7/8/8/6Q1/3k4 w - - 0 1", 3, "Queen Mate", "a5b4 d1c1 b4c3 c1b1 g2b2"], ["Queen Mate Net", "8/6k1/8/6K1/8/8/2Q5/8 w - - 0 1", 3, "Queen Mate", "c2c7 g7f8 g5f6 f8e8 c7c8"], ["Queen Mate Net", "2K5/8/8/k7/8/8/8/1Q6 w - - 0 1", 3, "Queen Mate", "b1b3 a5a6 b3b4 a6a7 b4b7"], ["Queen Mate Net", "8/8/8/6QK/8/8/7k/8 w - - 0 1", 3, "Queen Mate", "h5h4 h2h1 h4g3 h1g1 g5c1"], ["Queen Mate Net", "8/8/8/8/3Q4/8/2K1k3/8 w - - 0 1", 3, "Queen Mate", "d4f4 e2e1 c2d3 e1d1 f4f1"], ["Rook Mate Net", "8/8/8/4R3/4K3/8/8/7k w - - 0 1", 3, "Rook Mate", "e4f3 h1h2 e5e1 h2h3 e1h1"], ["Rook Mate Net", "5k2/8/8/5K2/8/8/8/3R4 w - - 0 1", 3, "Rook Mate", "f5f6 f8e8 d1d2 e8f8 d2d8"]].map(([title,fen,mateIn,pattern,moves])=>({title,fen,mateIn,pattern,moves:moves.split(' ')}));
+const ENDGAMES=[["King + Queen vs King", "8/8/4k3/8/8/3QK3/8/8 w - - 0 1", "Mate with queen and king. Push the black king to the edge with queen checks, bring your king up, and watch out for stalemate."], ["King + Rook vs King", "8/8/4k3/8/8/4K3/8/3R4 w - - 0 1", "Mate with rook and king. Cut the black king off with the rook, walk your king up, and mate on the edge."], ["King + Pawn vs King — Opposition", "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1", "Promote the pawn. Your king is in front of the pawn on the sixth rank. Shoulder the black king aside, then escort the pawn home."], ["Two Bishops vs King", "8/8/4k3/8/8/3BBK2/8/8 w - - 0 1", "Mate with two bishops. Together they cover both colors and drive the king into a corner — this one takes patience."]].map(([title,fen,intro])=>({title,fen,intro}));
 // __PURE_END__
 function chooseBotMove(tier){const moves=legal(board,'b',ep,castle);if(!moves.length)return null;
  const style=TIER_STYLE[tier]||TIER_STYLE[1000];
@@ -254,14 +257,14 @@ function chooseBotMove(tier){const moves=legal(board,'b',ep,castle);if(!moves.le
  return pick;}
 function hintMove(){const key=board.map(r=>r.map(p=>p||'..').join('')).join('/')+turn;
  if(hintCache.key===key)return hintCache.move;
- const moves=legal(board,player,ep,castle);let best=-1e18,pick=null;
- for(const m of moves){const s=search(applyTo(board,m),'b',1,-1e9,1e9,m.dbl?[(m.fr+m.tr)/2,m.ff]:null);
-  if(s>best){best=s;pick=m;}}
+ const moves=legal(board,player,ep,castle);let best=player==='w'?-1e18:1e18,pick=null;
+ for(const m of moves){const s=search(applyTo(board,m),opp(player),1,-1e9,1e9,m.dbl?[(m.fr+m.tr)/2,m.ff]:null);
+  if(player==='w'?s>best:s<best){best=s;pick=m;}}
  hintCache={key,move:pick};return pick;}
 function sanBase(m){const p=board[m.fr][m.ff];
  if(m.castle)return m.castle==='K'?'O-O':'O-O-O';
  const capture=!!(board[m.tr][m.tf]||m.ep),dest=sqName(m.tr,m.tf);
- if(p[1]==='p')return (capture?'abcdefgh'[m.ff]+'x':'')+dest+(m.promo?'=Q':'');
+ if(p[1]==='p')return (capture?'abcdefgh'[m.ff]+'x':'')+dest+(m.promo?'='+m.promo.toUpperCase():'');
  let dis='';
  const others=legal(board,turn,ep,castle).filter(x=>!(x.fr===m.fr&&x.ff===m.ff)
   &&x.tr===m.tr&&x.tf===m.tf&&board[x.fr][x.ff]===p);
@@ -309,17 +312,30 @@ function setMusic(on){const ctx=ensureAudio();if(!ctx)return;
  else if(!on&&musicNodes){musicNodes.oscs.forEach(o=>{try{o.stop();}catch(e){}});
   try{musicNodes.lfo.stop();musicNodes.gain.disconnect();}catch(e){}musicNodes=null;}}
 function currentScript(){return mode==='lesson'?LESSONS[lessonIdx]:mode==='puzzle'?PUZZLES[puzzleIdx]:null;}
+function parseFEN(fen){const parts=fen.split(' ');
+ const rows=parts[0].split('/').map(row=>{const out=[];
+  for(const ch of row){if(/\d/.test(ch))for(let i=0;i<+ch;i++)out.push(null);
+   else out.push((ch===ch.toUpperCase()?'w':'b')+ch.toLowerCase());}return out;});
+ const cast=parts[2]||'-';
+ return{rows,turn:parts[1]||'w',
+  castle:{wK:cast.includes('K')?1:0,wQ:cast.includes('Q')?1:0,
+   bK:cast.includes('k')?1:0,bQ:cast.includes('q')?1:0},
+  ep:parts[3]&&parts[3]!=='-'?[8-(+parts[3][1]),parts[3].charCodeAt(0)-97]:null};}
 function expectedMove(){const s=currentScript();
  if(!s||scriptStep>=s.moves.length)return null;
  const u=s.moves[scriptStep];
  const fr=8-(+u[1]),ff=u.charCodeAt(0)-97,tr=8-(+u[3]),tf=u.charCodeAt(2)-97;
- return legal(board,player,ep,castle).find(m=>m.fr===fr&&m.ff===ff&&m.tr===tr&&m.tf===tf)||null;}
+ return legal(board,player,ep,castle).find(m=>m.fr===fr&&m.ff===ff&&m.tr===tr&&m.tf===tf
+  &&(!u[4]||m.promo===u[4]))||null;}
 function finishElo(score){if(mode!=='play'||eloCounted)return;eloCounted=true;
+ if(settings.selfPlay||inEndgame)return;
+ if(!settings.rated){setStatus(statusEl.textContent+' Non-rated — Elo unchanged.');return;}
  const before=playerElo;playerElo=eloUpdate(playerElo,botTier,score);
  saveJSON('luminachess-vr-elo',playerElo);drawNameBar();
  setStatus(statusEl.textContent+' Elo '+before+' → '+playerElo+'.');}
 function doMove(m){const p=board[m.fr][m.ff],cap=board[m.tr][m.tf];
- let san=sanBase(m);const who=p[0]===player?'You':'Bot';
+ let san=sanBase(m);guideHint=null;
+ const who=settings.selfPlay&&mode==='play'?(p[0]==='w'?'White':'Black'):p[0]===player?'You':'Bot';
  const evalBefore=evalB(board);
  board=applyTo(board,m);
  if(p[1]==='k'){castle[p[0]+'K']=0;castle[p[0]+'Q']=0;}
@@ -337,21 +353,25 @@ function doMove(m){const p=board[m.fr][m.ff],cap=board[m.tr][m.tf];
  history.push({san,flag,fr:m.fr,ff:m.ff,tr:m.tr,tf:m.tf,by:p[0]});
  snapshots.push(snapshot());
  syncPieces();drawPanels();
- const spoken=(who==='You'?'You played ':'Bot played ')+speakSAN(san);
+ const spoken=(who==='You'?'You played ':who==='Bot'?'Bot played ':who+' played ')+speakSAN(san);
  playSound(san.endsWith('#')?'win':chk?'check':(cap||m.ep)?'capture':'move');
- if(!moves.length){over=true;
-  setStatus(who+': '+san+(chk?(turn==='w'?' — checkmate, bot wins. New game?':' — checkmate, you win! 🎉'):' — stalemate, draw.'));
-  speak(spoken+(chk?'':', stalemate, draw'));
+ if(!moves.length){over=true;clearResume();
+  setStatus(who+': '+san+(chk?(settings.selfPlay&&mode==='play'
+    ?' — checkmate, '+(turn==='w'?'Black':'White')+' wins! 🎉'
+    :turn==='w'?' — checkmate, bot wins. New game?':' — checkmate, you win! 🎉'):' — stalemate, draw.'));
+  speak(spoken+(chk?', checkmate':', stalemate, draw'));
   finishElo(chk?(turn==='w'?0:1):.5);return;}
- if(half>=100){over=true;setStatus(who+': '+san+' — draw, 50-move rule.');
+ if(half>=100){over=true;clearResume();setStatus(who+': '+san+' — draw, 50-move rule.');
   speak(spoken+', draw by the fifty-move rule');finishElo(.5);return;}
  if(mode!=='play'){
   const exp=turn===player?expectedMove():null;
   setStatus(who+': '+san+(exp?' — your turn: play '+sanBase(exp):''));
   speak(spoken);return;}
- setStatus(turn===player?('Bot: '+san+' — your move'+(chk?' — check!':'')):('You: '+san+' — bot thinking…'));
- speak(spoken);
- if(turn!==player&&!over){thinking=true;
+ if(settings.selfPlay){player=turn;
+  setStatus(who+': '+san+' — '+(turn==='w'?'White':'Black')+' to move'+(chk?' — check!':''));}
+ else setStatus(turn===player?('Bot: '+san+' — your move'+(chk?' — check!':'')):('You: '+san+' — bot thinking…'));
+ speak(spoken);saveResume();
+ if(!settings.selfPlay&&turn!==player&&!over){thinking=true;
   setTimeout(()=>{const bm=chooseBotMove(botTier);thinking=false;
    if(bm&&!over&&mode==='play'){doMove(bm);runPremove();}},600);}}
 function runPremove(){if(!premove||over||turn!==player)return;
@@ -360,12 +380,16 @@ function runPremove(){if(!premove||over||turn!==player)return;
  if(m)setTimeout(()=>{if(canPlay())attemptMove(m,'premove');},260);
  else{syncPieces();setStatus('Premove cancelled — no longer legal. Your move');}}
 function attemptMove(m,source){
- if(pendingConfirm)return false;
+ if(pendingConfirm||pendingPromo)return false;
+ if(m.promo&&!m.promoChosen&&source!=='promo'&&source!=='premove'&&!thinking){
+  pendingPromo=m;drawPanels();
+  setStatus('Promote to which piece? Point at Queen, Rook, Bishop or Knight');
+  speak('Promote to which piece?');return true;}
  if(reviewIndex!==null){setStatus('Reviewing history — tap Exit review to play');return false;}
  if(mode!=='play'){
   if(scriptBusy||scriptComplete||turn!==player)return false;
   const exp=expectedMove();
-  if(!exp||m.fr!==exp.fr||m.ff!==exp.ff||m.tr!==exp.tr||m.tf!==exp.tf){
+  if(!exp||m.fr!==exp.fr||m.ff!==exp.ff||m.tr!==exp.tr||m.tf!==exp.tf||(exp.promo&&m.promo!==exp.promo)){
    puzzleHint=true;playSound('illegal');drawOverlays();
    const msg='Not quite — '+(exp?'play '+sanBase(exp)+' ('+sqName(exp.fr,exp.ff)+' to '+sqName(exp.tr,exp.tf)+')':'try again');
    setStatus(msg);speak(msg);return false;}
@@ -379,7 +403,7 @@ function attemptMove(m,source){
    if(mode==='play')return;
    const replyU=script.moves[scriptStep];
    const fr=8-(+replyU[1]),ff=replyU.charCodeAt(0)-97,tr=8-(+replyU[3]),tf=replyU.charCodeAt(2)-97;
-   const reply=legal(board,'b',ep,castle).find(x=>x.fr===fr&&x.ff===ff&&x.tr===tr&&x.tf===tf);
+   const reply=legal(board,opp(player),ep,castle).find(x=>x.fr===fr&&x.ff===ff&&x.tr===tr&&x.tf===tf&&(!replyU[4]||x.promo===replyU[4]));
    scriptStep++;
    if(reply)doMove(reply);
    if(scriptStep>=script.moves.length){scriptComplete=true;over=true;drawPanels();}
@@ -392,23 +416,106 @@ function attemptMove(m,source){
    return true;}
   setStatus('Bot is thinking — premove is off in Settings');return false;}
  if(!canPlay())return false;
- if(settings.confirm&&source!=='confirm'&&source!=='premove'){
+ if(settings.confirm&&source!=='confirm'&&source!=='premove'&&source!=='promo'){
   pendingConfirm=m;drawPanels();
   const san=sanBase(m);
   setStatus('Play '+san+'? Point at Yes or No, or tap Speak and say yes / no');
   speak('Play '+speakSAN(san)+'?');return true;}
  doMove(m);return true;}
-function startLesson(i){mode='lesson';lessonIdx=((i%LESSONS.length)+LESSONS.length)%LESSONS.length;
+function startLesson(i){mode='lesson';player='w';inEndgame=false;
+ lessonIdx=((i%LESSONS.length)+LESSONS.length)%LESSONS.length;
  scriptStep=0;settings.guide=true;saveJSON('luminachess-vr-settings',settings);
- setupPosition(START_ROWS,{wK:1,wQ:1,bK:1,bQ:1});
+ setupPosition(rowsOf(START_ROWS),{wK:1,wQ:1,bK:1,bQ:1});
  const s=LESSONS[lessonIdx],exp=expectedMove();
- setStatus('📖 '+s.title+' — '+s.intro+(exp?' First move: '+sanBase(exp):''));
+ setStatus('📖 Lesson '+(lessonIdx+1)+'/'+LESSONS.length+': '+s.title+' — '+s.intro
+  +(exp?' First move: '+sanBase(exp):''));
  speak(s.title+'. '+s.intro);drawPanels();}
-function startPuzzle(i){mode='puzzle';puzzleIdx=((i%PUZZLES.length)+PUZZLES.length)%PUZZLES.length;
+function startPuzzle(i,daily){mode='puzzle';inEndgame=false;
+ puzzleIdx=((i%PUZZLES.length)+PUZZLES.length)%PUZZLES.length;
  scriptStep=0;settings.guide=false;saveJSON('luminachess-vr-settings',settings);
- const s=PUZZLES[puzzleIdx];setupPosition(s.rows,null);
- setStatus('🧩 '+s.title+' — '+s.intro+' A wrong try reveals a guide arrow.');
+ const s=PUZZLES[puzzleIdx],pos=parseFEN(s.fen);player=pos.turn;
+ setupPosition(pos.rows,pos.castle,pos.turn,pos.ep);
+ const intro='Mate in '+s.mateIn+'. '+s.pattern+' pattern. '
+  +(player==='b'?'Black':'White')+' to move — find the finish.';
+ setStatus('🧩 '+(daily?'Daily puzzle: ':'Puzzle '+(puzzleIdx+1)+'/'+PUZZLES.length+': ')
+  +s.title+' — '+intro+' A wrong try reveals a guide arrow.');
+ speak(s.title+'. '+intro);drawPanels();}
+function dailyPuzzle(){const now=new Date();
+ const day=Math.floor((now-new Date(now.getFullYear(),0,0))/86400000);
+ startPuzzle(day,true);}
+function startEndgame(i){mode='play';player='w';inEndgame=true;eloCounted=true;
+ endgameIdx=((i%ENDGAMES.length)+ENDGAMES.length)%ENDGAMES.length;
+ const s=ENDGAMES[endgameIdx],pos=parseFEN(s.fen);
+ clockMs={w:0,b:0};clockActive=false;
+ setupPosition(pos.rows,pos.castle,pos.turn,pos.ep);
+ setStatus('♟ Endgame '+(endgameIdx+1)+'/'+ENDGAMES.length+': '+s.title+' — '+s.intro
+  +' You are White vs Bot '+botTier+' (non-rated).');
  speak(s.title+'. '+s.intro);drawPanels();}
+// ---- Resume: the live play game is saved on this device after every move
+// and restored on load. New game / lesson / puzzle / game over clear it.
+function saveResume(){if(mode!=='play'||over||inEndgame||!history.length){clearResume();return;}
+ saveJSON('luminachess-vr-resume',{board,turn,castle,ep,half,history,snapshots,
+  lastMove,botTier,player,eloCounted,clockMs,selfPlay:settings.selfPlay});}
+function clearResume(){try{localStorage.removeItem('luminachess-vr-resume');}catch(e){}}
+function restoreResume(saved){if(!saved||!Array.isArray(saved.board)||saved.board.length!==8
+  ||!saved.history||!saved.history.length)return false;
+ mode='play';inEndgame=false;board=saved.board;turn=saved.turn;castle=saved.castle;
+ ep=saved.ep;half=saved.half||0;history=saved.history;
+ snapshots=saved.snapshots&&saved.snapshots.length?saved.snapshots:[snapshot()];
+ lastMove=saved.lastMove||null;botTier=saved.botTier||botTier;
+ player=saved.player||'w';eloCounted=!!saved.eloCounted;
+ clockMs=saved.clockMs||{w:0,b:0};
+ clockActive=settings.clock>0&&(clockMs.w>0||clockMs.b>0);over=false;thinking=false;reviewIndex=null;
+ if(typeof saved.selfPlay==='boolean')settings.selfPlay=saved.selfPlay;
+ syncPieces();drawPanels();saveResume();
+ setStatus('↻ Resumed your saved game ('+history.length+' moves) — '
+  +(settings.selfPlay?(turn==='w'?'White':'Black')+' to move'
+    :turn===player?'your move':'bot thinking…')+'. New game starts fresh.');
+ if(!settings.selfPlay&&turn!==player){thinking=true;
+  setTimeout(()=>{const bm=chooseBotMove(botTier);thinking=false;
+   if(bm&&!over&&mode==='play'){doMove(bm);runPremove();}},700);}
+ return true;}
+// ---- Resign / draw / undo / hint (ported from flat) ----
+function resignGame(){if(mode!=='play'||over){setStatus('Resign works in a live Play game');return;}
+ if(performance.now()-resignArmedAt>4000){resignArmedAt=performance.now();
+  setStatus('🏳️ Tap Resign again to confirm — you lose this game');return;}
+ resignArmedAt=0;over=true;thinking=false;clearResume();drawPanels();
+ if(settings.selfPlay){setStatus('🏳️ '+(turn==='w'?'White':'Black')+' resigns — '
+   +(turn==='w'?'Black':'White')+' wins. New game?');speak('Resigned.');return;}
+ setStatus('🏳️ You resigned — Bot '+botTier+' wins. New game for a rematch.');
+ speak('You resigned. Bot wins.');finishElo(0);}
+function offerDraw(){if(mode!=='play'||over){setStatus('Draw offers work in a live Play game');return;}
+ if(settings.selfPlay){over=true;clearResume();drawPanels();
+  setStatus('½ Draw agreed. New game?');speak('Draw agreed.');return;}
+ const ev=evalB(board);
+ if(history.length>=10&&ev>=-80){over=true;clearResume();drawPanels();
+  setStatus('½ Bot accepts your draw offer. New game?');speak('Bot accepts the draw.');
+  finishElo(.5);}
+ else setStatus(history.length<10?'½ Bot declines — too early for a draw. Play on!'
+  :'½ Bot declines — it likes its position. Play on!');}
+function undoMove(){if(mode!=='play'){setStatus('Undo works in Play — lessons/puzzles restart from the menu');return;}
+ if(thinking){setStatus('Bot is thinking — undo in a moment');return;}
+ const steps=settings.selfPlay?1:2;
+ if(history.length<steps){setStatus('Nothing to undo yet');return;}
+ const target=history.length-steps,snap=snapshots[target];
+ board=snap.board.map(r=>r.slice());turn=snap.turn;castle=Object.assign({},snap.castle);
+ ep=snap.ep?snap.ep.slice():null;half=snap.half;
+ history=history.slice(0,target);snapshots=snapshots.slice(0,target+1);
+ lastMove=history.length?history[history.length-1]:null;
+ over=false;selected=null;legalCache=[];premove=null;guideHint=null;
+ if(clockActive)clockMs[turn]=Math.max(clockMs[turn],10000);
+ if(settings.selfPlay)player=turn;
+ syncPieces();drawPanels();saveResume();
+ setStatus('↩ Undone — '+(settings.selfPlay?(turn==='w'?'White':'Black')+' to move':'your move again'));}
+function showHint(){if(mode!=='play'){const exp=expectedMove();
+   if(exp){puzzleHint=true;drawOverlays();
+    setStatus('💡 Hint: play '+sanBase(exp)+' ('+sqName(exp.fr,exp.ff)
+     +' to '+sqName(exp.tr,exp.tf)+')');}
+   else setStatus('💡 No hint — start a lesson or puzzle first');return;}
+ if(!canPlay()){setStatus('💡 Hint is ready on your turn');return;}
+ guideHint=hintMove();drawOverlays();
+ if(guideHint)setStatus('💡 Hint: '+sanBase(guideHint)+' ('+sqName(guideHint.fr,guideHint.ff)
+  +' to '+sqName(guideHint.tr,guideHint.tf)+') — yellow arrow on the board');}
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;
 document.body.appendChild(renderer.domElement);
@@ -590,7 +697,7 @@ setupGroup.add(setupInner);
 function applyPlacement(){setupGroup.position.set(PIVOT.x+placement.x,PIVOT.y+placement.y,PIVOT.z+placement.z);
  setupGroup.rotation.y=placement.rot;setupGroup.scale.setScalar(placement.scale);}
 function savePlacement(){saveJSON('luminachess-vr-placement',placement);}
-// ---- Board height + distance (v2.9.9): fine 5 cm steps, value in metres,
+// ---- Board height + distance (v3.0.0): fine 5 cm steps, value in metres,
 // stored inside the same remembered placement, so handle drags, board-adjust
 // sticks, 🎯 Recenter and Reset board place all stay in sync. Height is the
 // board surface height; distance is board centre to your head, flat plane.
@@ -670,14 +777,30 @@ const nameCanvas=document.createElement('canvas');nameCanvas.width=1024;nameCanv
 const nameTex=new THREE.CanvasTexture(nameCanvas);nameTex.colorSpace=THREE.SRGBColorSpace;
 const namePanel=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.2),new THREE.MeshBasicMaterial({map:nameTex,transparent:true}));
 namePanel.position.set(0,1.74,-1.5);setupInner.add(namePanel);
+const fmtClock=ms=>{const t=Math.max(0,Math.ceil(ms/1000));
+ return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 function drawNameBar(){const x=nameCanvas.getContext('2d');
  x.clearRect(0,0,1024,128);x.fillStyle='rgba(10,16,40,.88)';x.beginPath();
  if(x.roundRect)x.roundRect(6,6,1012,116,34);else x.rect(6,6,1012,116);x.fill();
  x.strokeStyle='#facc15';x.lineWidth=4;x.stroke();
  const right=mode==='lesson'?('📖 '+LESSONS[lessonIdx].title)
   :mode==='puzzle'?('🧩 '+PUZZLES[puzzleIdx].title)
-  :('🤖 Bot '+botTier+' · '+TIER_NAMES[botTier]);
- drawFittedText(x,'♟ '+(playerName||'You')+' · Elo '+playerElo+'    vs    '+right,
+  :inEndgame?('♟ '+ENDGAMES[endgameIdx].title)
+  :settings.selfPlay?'♟ Play yourself (both sides)'
+  :('🤖 Bot '+botTier+' · '+TIER_NAMES[botTier]+(settings.rated?' · Rated':' · Non-rated'));
+ let extra='';
+ if(board){const start={p:8,n:2,b:2,r:2,q:1},count={w:{},b:{}};
+  for(const row of board)for(const pc of row)if(pc&&pc[1]!=='k')
+   count[pc[0]][pc[1]]=(count[pc[0]][pc[1]]||0)+1;
+  const glyph={q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+  let cap='';for(const t of['q','r','b','n','p'])
+   cap+=glyph[t].repeat(Math.max(0,start[t]-(count.b[t]||0)));
+  const mat=Math.round((evalB(board))/10)/10;
+  if(cap)extra+='  Captured '+cap;
+  if(settings.eval)extra+='  Eval '+(mat>0?'+':'')+mat.toFixed(1);}
+ if(settings.clock>0&&mode==='play'&&!inEndgame)
+  extra+='  ⏱ You '+fmtClock(clockMs.w)+' · Bot '+fmtClock(clockMs.b);
+ drawFittedText(x,'♟ '+(playerName||'You')+' · Elo '+playerElo+'    vs    '+right+extra,
   512,64,960,104,46,'800','#fef9c3',2);
  nameTex.needsUpdate=true;}
 // ---- In-world panels ----
@@ -710,7 +833,7 @@ makePanel('tutStart',-.92,.42,-.98,.58,.56,.17,()=> '❓ Help / Tutorial',()=>'s
 makePanel('recenter',-.92,.22,-.98,.58,.56,.17,()=> '🎯 Recenter',()=>'face the board again · hold Y/B 1s');
 makePanel('mascot',2.05,1.18,-2.15,-.45,.72,.24,()=> '🍿 Hi! Pop in. Play free.',()=>'tap the mascot to say hi',null,scene);
 const SETTING_DEFS=[['guide','🧭 Guide lines'],['arrows','➡ Arrows / lines'],['confirm','✔ Confirm move'],
- ['premove','⚡ Premove'],['highlight','✨ Highlight last move'],['sound','🔔 Sound'],['music','🎵 Music']];
+ ['premove','⚡ Premove'],['highlight','✨ Highlight last move'],['sound','🔔 Sound'],['music','🎵 Music'],['eval','📊 Engine eval']];
 SETTING_DEFS.forEach(([key,label],i)=>{
  makePanel('set:'+key,.92,1.88-i*.185,-.98,-.58,.56,.16,
   ()=>label+': '+onOff(settings[key]),()=>'point + trigger to toggle',
@@ -728,6 +851,9 @@ historyPanel.position.set(.92,1.02,-.98);historyPanel.rotation.y=-.58;
 historyPanel.userData.panel='historyList';setupInner.add(historyPanel);
 makePanel('confirmYes',-.3,1.14,-1.18,.16,.5,.19,()=> '✔ Yes, play it',()=>'or say “yes”',()=>!!pendingConfirm);
 makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or say “no”',()=>!!pendingConfirm);
+[['promo:q','♛ Queen'],['promo:r','♜ Rook'],['promo:b','♝ Bishop'],['promo:n','♞ Knight']]
+ .forEach(([id,label],i)=>makePanel(id,-.48+i*.32,1.14,-1.18,(1.5-i)*.1,.3,.19,
+  ()=>label,()=>'promote to this piece',()=>!!pendingPromo));
 // ---- ☰ In-world menu: collapsible categories, spawned in front of
 // the player (world-locked). Tap a category to expand it, tap again to
 // collapse. Speak + Close stay in the footer, Yes/No appear there too
@@ -749,12 +875,19 @@ makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or sa
    ['bot',()=> '🤖 Bot '+botTier+' · '+TIER_NAMES[botTier]],
    ['mode',()=> '🎮 Mode: '+(mode==='play'?'▶ Play':mode==='lesson'?'📖 Lesson':'🧩 Puzzle')],
    ['speak',()=>listening?'🎙 Listening…':'🎙 Speak move'],
+   ['hint',()=> '💡 Hint'],['undo',()=> '↩ Undo'],
+   ['resign',()=> '🏳️ Resign'],['drawOffer',()=> '½ Offer draw'],
+   ['ratedToggle',()=> '♟️ '+(settings.rated?'Rated':'Non-rated')],
+   ['selfPlayToggle',()=> '♟ Play yourself: '+onOff(settings.selfPlay)],
+   ['clockCycle',()=> '⏱ Clock: '+(settings.clock?settings.clock+' min':'OFF')],
    ['set:confirm',()=> '✔ Confirm: '+onOff(settings.confirm)],
    ['set:premove',()=> '⚡ Premove: '+onOff(settings.premove)]],
   lessons:[['lessonStart',()=> '📖 Start: '+LESSONS[lessonIdx].title],
-   ['lessonNext',()=> '📖 Next lesson ▸'],
+   ['lessonNext',()=> '📖 Next lesson ▸ '+(lessonIdx+1)+'/'+LESSONS.length],
    ['puzzleStart',()=> '🧩 Start: '+PUZZLES[puzzleIdx].title],
-   ['puzzleNext',()=> '🧩 Next puzzle ▸'],
+   ['puzzleNext',()=> '🧩 Next puzzle ▸ '+(puzzleIdx+1)+'/'+PUZZLES.length],
+   ['dailyPuzzle',()=> '📅 Daily puzzle'],
+   ['endgameNext',()=> '♟ Endgame: '+ENDGAMES[endgameIdx].title],
    ['set:guide',()=> '🧭 Guide lines: '+onOff(settings.guide)],
    ['mode',()=> '🎮 Mode: '+(mode==='play'?'▶ Play':mode==='lesson'?'📖 Lesson':'🧩 Puzzle')]],
   settings:[['set:guide',()=> '🧭 Guide: '+onOff(settings.guide)],
@@ -764,6 +897,10 @@ makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or sa
    ['set:highlight',()=> '✨ Highlight: '+onOff(settings.highlight)],
    ['set:sound',()=> '🔔 Sound: '+onOff(settings.sound)],
    ['set:music',()=> '🎵 Music: '+onOff(settings.music)],
+   ['set:eval',()=> '📊 Engine eval: '+onOff(settings.eval)],
+   ['themeCycle',()=> '🎨 Theme: '+(BOARD_THEMES[settings.theme]||[])[0]],
+   ['coordsToggle',()=> '🔢 Coordinates: '+onOff(settings.coords)],
+   ['pieceSizeCycle',()=> '♟ Piece size '+Math.round(settings.pieceSize*100)+'%'],
    ['settings',()=> '⚙ Side settings '+(settingsOpen?'▾':'▸')]],
   voice:[['narrator',()=> '🔊 Narrator: '+onOff(narratorOn)],
    ['voice',()=> '🎙 Voice: '+onOff(voiceOn)],
@@ -791,13 +928,14 @@ makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or sa
  for(const cat of Object.keys(ITEMS)){
   ITEMS[cat].forEach(([id,label],i)=>{
    const col=i%3,row=Math.floor(i/3);
-   const y=cat==='help'?-.18:cat==='board'?.38-row*.115:.36-row*.14;
-   makePanel(id,-.2+col*.42,y,0,0,.4,cat==='board'?.105:.125,label,()=>'',
+   const tight=cat==='board'||cat==='play';
+   const y=cat==='help'?-.18:tight?.38-row*.115:.36-row*.14;
+   makePanel(id,-.2+col*.42,y,0,0,.4,tight?.105:.125,label,()=>'',
     ()=>menuOpen&&menuCat===cat,menuGroup);});}
  // Help text fills the right pane when Help is expanded.
  (function(){const c=document.createElement('canvas');c.width=1024;c.height=460;
   const x=c.getContext('2d');
-  drawFittedText(x,'Grab a piece: squeeze / hold trigger near it, or point + hold trigger. Drag to a green square, release to drop.',
+  drawFittedText(x,'Grab a piece: squeeze / hold trigger near it, or point + hold trigger. Drag to a green square, release to drop. Play menu: Hint, Undo, Resign, Draw, Rated, Clock, Play yourself.',
    512,78,960,150,44,'800','#fef9c3',3);
   drawFittedText(x,'Move: left stick walks / floats, right stick flicks to snap-turn, ▲▼ flies. Teleport: left stick forward, point at floor, release.',
    512,218,960,150,40,'600','#ecfdf5',3);
@@ -832,7 +970,7 @@ const TUTORIAL=[
  ['✋ Grab and drop pieces','Squeeze or hold the trigger near one of your white pieces, or point at it and hold the trigger. Drag it to a green square and release to drop it. Release anywhere else and it returns home. A quick tap-tap also works.'],
  ['🎙 Voice moves','Tap 🎙 Speak move, then say a move like “e2 to e4”, “knight f3” or “castle kingside”. Turn voice or the narrator on and off in the menu under Voice / Narrator.'],
  ['☰ Menus and settings','Press X, Y, A or B, point at the ☰ Menu panel, or point at the ☰ on your wrist. Tap Play, Lessons, Settings, Voice, Board, Help or History to expand that category, tap again to collapse it. Holding the Meta button is the Quest system menu and recenter, not this app — use the 🎯 Recenter button here to face the board again, or hold Y or B for one second.'],
- ['📖 Lessons, puzzles and the bot','In Lessons / Puzzles, start a guided opening lesson or a mate puzzle and follow the yellow arrow. In Play, pick a bot tier from 400 to 1900 — your Elo and name sit above the board.'],
+ ['📖 Lessons, puzzles and the bot','In Lessons / Puzzles there are 71 guided lessons (55 openings and 16 mate patterns), 58 mate puzzles, a daily puzzle and endgame practice — follow the yellow arrow. In Play, pick a bot tier from 400 to 1900, rated or non-rated, a clock if you like, or play yourself on both sides. Hint, Undo, Resign and Draw live in the Play menu, and your game resumes where you left it.'],
  ['🚶 Move the board, move yourself','Grab the glowing handle on the front edge to move the board; two hands scale and rotate it. Or open ☰ Menu, tap ✋ Board placement: ↕ Height − and + raise or lower the board, and ⇔ Nearer and Farther slide it toward or away from you, in small 5 centimetre steps with the value shown in metres — remembered on this device. Left thumbstick walks and floats you around the room, right stick flicks to snap-turn and pushes up or down to fly.'],
  ['✔ You are ready','The status panel above the board always tells you the next step. Your move — grab a white piece, or tap 🎙 Speak move. Reopen this tour any time from ❓ Help / Tutorial.']];
 const tutCanvas=document.createElement('canvas');tutCanvas.width=1024;tutCanvas.height=560;
@@ -936,6 +1074,7 @@ function drawPanels(){menuGroup.visible=menuOpen;
  document.getElementById('nextBtn').textContent=mode==='play'?'↻ New game':mode==='lesson'?'📖 Next lesson':'🧩 Next puzzle';
  document.getElementById('locoBtn').textContent='🚶 Move: '+locoLabel();
  document.getElementById('menuBtn').textContent=menuOpen?'☰ Close menu':'☰ Menu';
+ document.getElementById('ratedBtn').textContent=settings.rated?'♟️ Rated':'♟️ Non-rated';
  const hr=document.getElementById('heightRange'),dr=document.getElementById('distRange');
  if(hr){hr.value=boardHeightM();
   document.getElementById('heightVal').textContent=boardHeightM().toFixed(2)+' m';}
@@ -972,12 +1111,28 @@ const handleLabel=textPanel('✋ move board',.34,.085,'#fde68a');
 handleLabel.position.set(0,.885,-.4);handleLabel.rotation.x=-.35;setupInner.add(handleLabel);
 const lightMat=new THREE.MeshStandardMaterial({color:0xf5e6c8,roughness:.55});
 const darkMat=new THREE.MeshStandardMaterial({color:0x0f766e,roughness:.55});
+const BOARD_THEMES={classic:['Classic',0xf5e6c8,0x0f766e,0x78350f],
+ wood:['Wood',0xe8c39e,0x9a5b33,0x5b3a22],ocean:['Ocean',0xdbeafe,0x2563eb,0x1e3a5f],
+ midnight:['Midnight',0x94a3b8,0x1e293b,0x0f172a],
+ contrast:['High-contrast',0xffffff,0x111111,0xfacc15]};
+function applyTheme(){const t=BOARD_THEMES[settings.theme]||BOARD_THEMES.classic;
+ lightMat.color.setHex(t[1]);darkMat.color.setHex(t[2]);frame.material.color.setHex(t[3]);}
+function cycleTheme(){const keys=Object.keys(BOARD_THEMES);
+ settings.theme=keys[(keys.indexOf(settings.theme)+1)%keys.length];
+ saveJSON('luminachess-vr-settings',settings);applyTheme();drawPanels();
+ setStatus('🎨 Board theme: '+BOARD_THEMES[settings.theme][0]+' — remembered');}
+function cyclePieceSize(){const sizes=[.85,1,1.15];
+ settings.pieceSize=sizes[(sizes.indexOf(settings.pieceSize)+1)%sizes.length];
+ saveJSON('luminachess-vr-settings',settings);syncPieces();drawPanels();
+ setStatus('♟ Piece size '+Math.round(settings.pieceSize*100)+'% — remembered');}
 const squareMeshes=[];
 for(let r=0;r<8;r++)for(let f=0;f<8;f++){const m=new THREE.Mesh(new THREE.BoxGeometry(SQ,.02,SQ),(r+f)%2?darkMat:lightMat);
  m.position.set((f-3.5)*SQ,0,(r-3.5)*SQ);m.userData.square=[r,f];boardGroup.add(m);squareMeshes.push(m);}
+const coordMeshes=[];
 for(let f=0;f<8;f++){const t=textPanel('abcdefgh'[f],.05,.05,'#fde68a');t.rotation.x=-Math.PI/2;
- t.position.set((f-3.5)*SQ,.012,4.28*SQ);boardGroup.add(t);
- const n=textPanel(String(8-f),.05,.05,'#fde68a');n.rotation.x=-Math.PI/2;n.position.set(-4.28*SQ,.012,(f-3.5)*SQ);boardGroup.add(n);}
+ t.position.set((f-3.5)*SQ,.012,4.28*SQ);boardGroup.add(t);coordMeshes.push(t);
+ const n=textPanel(String(8-f),.05,.05,'#fde68a');n.rotation.x=-Math.PI/2;n.position.set(-4.28*SQ,.012,(f-3.5)*SQ);boardGroup.add(n);coordMeshes.push(n);}
+function applyCoords(){coordMeshes.forEach(m=>m.visible=settings.coords);}
 const whiteMat=new THREE.MeshStandardMaterial({color:0xfff7e0,roughness:.32,metalness:.08});
 const blackMat=new THREE.MeshStandardMaterial({color:0x1f2430,roughness:.32,metalness:.35});
 const goldMat=new THREE.MeshBasicMaterial({color:0xfacc15});
@@ -1048,6 +1203,7 @@ function drawOverlays(){while(overlayGroup.children.length)overlayGroup.remove(o
  let guide=null;
  if(mode==='lesson'&&settings.guide&&!scriptComplete)guide=expectedMove();
  else if(mode==='puzzle'&&puzzleHint&&!scriptComplete)guide=expectedMove();
+ else if(mode==='play'&&guideHint)guide=guideHint;
  else if(mode==='play'&&settings.guide&&canPlay())guide=hintMove();
  if(guide){overlayGroup.add(squareGlow(guide.fr,guide.ff,0xfacc15,.5));
   overlayGroup.add(squareGlow(guide.tr,guide.tf,0x22c55e,.5));
@@ -1055,7 +1211,8 @@ function drawOverlays(){while(overlayGroup.children.length)overlayGroup.remove(o
 function syncPieces(){boardGroup.remove(pieceGroup);pieceGroup=new THREE.Group();boardGroup.add(pieceGroup);
  pieceMeshes={};
  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=board[r][f];if(!p)continue;
-  const m=pieceMesh(p);m.position.set((f-3.5)*SQ,.01,(r-3.5)*SQ);
+  const m=pieceMesh(p);m.scale.setScalar(settings.pieceSize);
+  m.position.set((f-3.5)*SQ,.01,(r-3.5)*SQ);
   if(p[0]==='b')m.rotation.y=Math.PI;
   m.traverse(o=>{o.userData.square=[r,f];});pieceGroup.add(m);pieceMeshes[r+','+f]=m;}
  drawHints();drawOverlays();}
@@ -1067,8 +1224,8 @@ function drawHints(){while(hintGroup.children.length)hintGroup.remove(hintGroup.
   const dot=new THREE.Mesh(cap?new THREE.RingGeometry(.04,.05,28):new THREE.CircleGeometry(.017,20),
    new THREE.MeshBasicMaterial({color:cap?0xef4444:0x22c55e,side:THREE.DoubleSide}));
   dot.rotation.x=-Math.PI/2;dot.position.set((m.tf-3.5)*SQ,.014,(m.tr-3.5)*SQ);hintGroup.add(dot);}}
-const canPlay=()=>!over&&!thinking&&turn===player&&reviewIndex===null&&!pendingConfirm;
-const canGrabPiece=()=>reviewIndex===null&&!pendingConfirm&&!scriptBusy&&!scriptComplete
+const canPlay=()=>!over&&!thinking&&turn===player&&reviewIndex===null&&!pendingConfirm&&!pendingPromo;
+const canGrabPiece=()=>reviewIndex===null&&!pendingConfirm&&!pendingPromo&&!scriptBusy&&!scriptComplete
  &&(canPlay()||(mode==='play'&&thinking&&settings.premove&&!over));
 const anyGrab=()=>!!(mouseGrab||grabs[0]||grabs[1]||boardDrag);
 function tapSquare(r,f){if(!canGrabPiece())return;
@@ -1090,7 +1247,7 @@ function startGrab(grab){
  grab.mesh=mesh;grab.started=performance.now();grab.target=[grab.r,grab.f];
  selected=[grab.r,grab.f];
  legalCache=legal(board,player,ep,castle).filter(m=>m.fr===grab.r&&m.ff===grab.f);
- mesh.scale.setScalar(1.12);mesh.position.y=Math.max(mesh.position.y,.12);
+ mesh.scale.setScalar(settings.pieceSize*1.12);mesh.position.y=Math.max(mesh.position.y,.12);
  drawHints();hoverRing.visible=false;dropRing.visible=true;
  setStatus((thinking?'Premove — holding ':'Holding ')+PIECE_SPOKEN[p[1]]+' from '+sqName(grab.r,grab.f)+' — drag to a green square, release');
  haptic(grab.ctl,.6,60);playSound('grab');
@@ -1118,11 +1275,11 @@ function releaseGrab(grab){if(!grab)return;
  const move=t?legalCache.find(m=>m.tr===t[0]&&m.tf===t[1]):null;
  if(move){haptic(grab.ctl,.85,80);playSound('drop');
   const applied=attemptMove(move,'grab');
-  if(!applied||pendingConfirm){mesh.scale.setScalar(1);
+  if(!applied||pendingConfirm||pendingPromo){mesh.scale.setScalar(settings.pieceSize);
    mesh.position.set((grab.f-3.5)*SQ,.01,(grab.r-3.5)*SQ);
-   if(!pendingConfirm){selected=null;legalCache=[];drawHints();}}
+   if(!pendingConfirm&&!pendingPromo){selected=null;legalCache=[];drawHints();}}
   return;}
- mesh.scale.setScalar(1);
+ mesh.scale.setScalar(settings.pieceSize);
  mesh.position.set((grab.f-3.5)*SQ,.01,(grab.r-3.5)*SQ);
  if(quick&&(!t||(t[0]===grab.r&&t[1]===grab.f))){
   setStatus(sqName(grab.r,grab.f)+' selected — pick a square');drawHints();return;}
@@ -1218,6 +1375,37 @@ function activatePanel(id){const now=performance.now();
  else if(id==='boardAdjust')toggleBoardAdjust();
  else if(id==='resetPos')resetPosition();
  else if(id==='recenter')recenter();
+ else if(id==='hint')showHint();
+ else if(id==='undo')undoMove();
+ else if(id==='resign')resignGame();
+ else if(id==='drawOffer')offerDraw();
+ else if(id==='ratedToggle'){settings.rated=!settings.rated;
+  saveJSON('luminachess-vr-settings',settings);drawPanels();
+  setStatus(settings.rated?'♟️ Rated — Elo counts at game end (K=32 vs the bot)'
+   :'♟️ Non-rated — Elo will not change');}
+ else if(id==='selfPlayToggle'){settings.selfPlay=!settings.selfPlay;
+  saveJSON('luminachess-vr-settings',settings);reset(true);
+  setStatus(settings.selfPlay?'♟ Play yourself ON — both sides are yours, White first. No bot, no Elo'
+   :'♟ Play yourself OFF — White vs Bot '+botTier);}
+ else if(id==='clockCycle'){const opts=[0,3,5,10];
+  settings.clock=opts[(opts.indexOf(settings.clock)+1)%opts.length];
+  saveJSON('luminachess-vr-settings',settings);
+  if(mode==='play'&&!history.length)clockMs={w:settings.clock*60000,b:settings.clock*60000};
+  drawPanels();
+  setStatus(settings.clock?'⏱ Clock '+settings.clock+' minutes each — starts on the first move'
+   +' (applies from the next new game if one is running)':'⏱ Clock OFF');}
+ else if(id==='dailyPuzzle')dailyPuzzle();
+ else if(id==='endgameNext')startEndgame(mode==='play'&&inEndgame?endgameIdx+1:endgameIdx);
+ else if(id==='themeCycle')cycleTheme();
+ else if(id==='coordsToggle'){settings.coords=!settings.coords;
+  saveJSON('luminachess-vr-settings',settings);applyCoords();drawPanels();
+  setStatus('🔢 Coordinates '+onOff(settings.coords)+' — remembered');}
+ else if(id==='pieceSizeCycle')cyclePieceSize();
+ else if(id.startsWith('promo:')){if(pendingPromo){const m=pendingPromo;pendingPromo=null;
+   m.promo=id.slice(6);m.promoChosen=true;drawPanels();
+   if(settings.confirm&&mode==='play'){pendingConfirm=m;drawPanels();
+    setStatus('Play '+sanBase(m)+'? Point at Yes or No');}
+   else attemptMove(m,'promo');}}
  else if(id==='mascot')greetMascot();
  else if(id.startsWith('set:'))toggleSetting(id.slice(4));}
 function placeMenu(){const camPos=camera.getWorldPosition(new THREE.Vector3());
@@ -1671,6 +1859,13 @@ document.getElementById('menuBtn').onclick=()=>toggleMenu();
 document.getElementById('locoBtn').onclick=()=>cycleLoco();
 document.getElementById('resetPosBtn').onclick=()=>resetPosition();
 document.getElementById('tutBtn').onclick=()=>startTutorial();
+document.getElementById('hintBtn').onclick=()=>showHint();
+document.getElementById('undoBtn').onclick=()=>undoMove();
+document.getElementById('resignBtn').onclick=()=>resignGame();
+document.getElementById('drawBtn').onclick=()=>offerDraw();
+document.getElementById('ratedBtn').onclick=()=>activatePanel('ratedToggle');
+document.getElementById('dailyBtn').onclick=()=>dailyPuzzle();
+document.getElementById('themeBtn').onclick=()=>cycleTheme();
 const nameInput=document.getElementById('playerName');
 nameInput.value=playerName==='You'?'':playerName;
 nameInput.addEventListener('change',()=>{playerName=nameInput.value.trim()||'You';
@@ -1687,13 +1882,25 @@ enterBtn.onclick=async()=>{ensureAudio();
  s.addEventListener('end',()=>{document.getElementById('ui').style.display='flex';});}
  catch(e){setStatus('VR could not start: '+e.message);}};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-applyPlacement();
+applyPlacement();applyTheme();applyCoords();
 drawPanels();
+const savedGame=loadJSON('luminachess-vr-resume',null);
 reset();
+if(savedGame&&savedGame.history&&savedGame.history.length)restoreResume(savedGame);
 if(!tutorialDone)startTutorial();
 let lastFrame=performance.now();
 renderer.setAnimationLoop(()=>{const nowMs=performance.now();
  const dt=Math.min(.05,(nowMs-lastFrame)/1000);lastFrame=nowMs;
+ if(clockActive&&mode==='play'&&!inEndgame&&!over&&history.length){
+  clockMs[turn]-=dt*1000;
+  const sec=Math.ceil(Math.max(0,clockMs[turn])/1000);
+  if(sec!==clockShownSec){clockShownSec=sec;drawNameBar();}
+  if(clockMs[turn]<=0){over=true;clearResume();drawPanels();
+   const winner=opp(turn);
+   setStatus('⏰ '+(settings.selfPlay?(turn==='w'?'White':'Black')+' flagged — '
+     +(winner==='w'?'White':'Black')+' wins on time!'
+     :winner==='w'?'Bot flagged — you win on time! 🎉':'You flagged — bot wins on time.'));
+   speak('Time. Game over.');finishElo(winner==='w'?1:0);}}
  if(!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;pollKeys(dt);}
  else updateControllerGrabsAndHover(dt);
  sign.position.y=3.02+Math.sin(performance.now()*.001)*.03;
