@@ -579,6 +579,17 @@
         .set-cat > summary::after { content: '▾'; font-size: 13px; color: #94a3b8; transition: transform .15s ease; }
         .set-cat[open] > summary::after { transform: rotate(180deg); }
         .set-body { padding: 4px 14px 16px; display: grid; gap: 14px; }
+        /* Piece preview (v3.1.4): sticky 6-piece example atop Pieces settings */
+        #piecesCat{overflow:visible}
+        #piecesCat>summary{border-radius:14px}
+        #piecesCat[open]>summary{border-radius:14px 14px 0 0}
+        .piece-preview{position:sticky;top:6px;z-index:30;background:#0b1226;border:1px solid rgba(167,139,250,.55);border-radius:14px;padding:8px 8px 6px;box-shadow:0 8px 22px rgba(0,0,0,.55)}
+        .piece-preview-title{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#c4b5fd;margin:0 2px 5px}
+        .piece-preview-row{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+        .piece-preview-cell{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+        .piece-preview-cell.light{background:#e8dcc3}.piece-preview-cell.dark{background:#7a5a3a}
+        .piece-preview-labels{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center;font-size:9px;color:#94a3b8;margin-top:3px}
+
         .set-label { font-size: 12px; font-weight: 700; color: #e2e8f0; margin-bottom: 5px; }
         .set-desc { font-size: 11px; color: #94a3b8; line-height: 1.35; }
         .pick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 6px; }
@@ -619,7 +630,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.1.3 · Dec 29</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.1.4 · Dec 29</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -800,7 +811,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.1.3</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.1.4</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -831,9 +842,15 @@
                 </div>
             </details>
 
-            <details class="set-cat">
+            <details class="set-cat" id="piecesCat">
                 <summary class="text-violet-300">♞ Pieces</summary>
                 <div class="set-body">
+                    <div class="piece-preview" aria-label="Piece preview">
+                        <div class="piece-preview-title">Preview</div>
+                        <div class="piece-preview-row" id="piecePreviewWhite"></div>
+                        <div class="piece-preview-row" id="piecePreviewBlack" style="margin-top:4px"></div>
+                        <div class="piece-preview-labels"><span>King</span><span>Queen</span><span>Rook</span><span>Bishop</span><span>Knight</span><span>Pawn</span></div>
+                    </div>
                     <div>
                         <div class="set-label">Shapes</div>
                         <div class="pick-grid">
@@ -7971,6 +7988,14 @@ const PIECE_STYLES = ['classic','neon','gold','minimal','pop','sunset','frost'];
 let pieceStyle = 'classic';
 try { pieceStyle = localStorage.getItem('luminachess_piece_style') || 'classic'; } catch (_) {}
 if (!PIECE_STYLES.includes(pieceStyle)) pieceStyle = 'classic';
+
+function renderPiecePreview(){
+    const order=['K','Q','R','B','N','P'];
+    [['w','piecePreviewWhite'],['b','piecePreviewBlack']].forEach(([c,id])=>{
+        const el=document.getElementById(id); if(!el) return;
+        el.innerHTML=order.map((t,i)=>'<div class="piece-preview-cell '+(((i+(c==='b'?1:0))%2)?'dark':'light')+'">'+PIECE_SVGS[c+t]+'</div>').join('');
+    });
+}
 function applyPieceStyle(style) {
     if (!PIECE_STYLES.includes(style)) style = 'classic';
     pieceStyle = style;
@@ -7980,6 +8005,7 @@ function applyPieceStyle(style) {
         b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     try { localStorage.setItem('luminachess_piece_style', style); } catch (_) {}
+    renderPiecePreview();
 }
 function applyPieceShape(shape) {
     if (!PIECE_SHAPES.includes(shape)) shape = 'default';
@@ -7988,6 +8014,7 @@ function applyPieceShape(shape) {
     PIECE_SVGS = { wK: makePieceSVG('w','K'), wQ: makePieceSVG('w','Q'), wR: makePieceSVG('w','R'), wB: makePieceSVG('w','B'), wN: makePieceSVG('w','N'), wP: makePieceSVG('w','P'), bK: makePieceSVG('b','K'), bQ: makePieceSVG('b','Q'), bR: makePieceSVG('b','R'), bB: makePieceSVG('b','B'), bN: makePieceSVG('b','N'), bP: makePieceSVG('b','P') };
     document.querySelectorAll('button[data-piece-shape]').forEach(b => { const on=b.dataset.pieceShape===shape; b.classList.toggle('active',on); b.setAttribute('aria-pressed',on?'true':'false'); });
     try { localStorage.setItem('luminachess_piece_shape', shape); } catch (_) {}
+    renderPiecePreview();
     if (typeof renderBoard === 'function') renderBoard();
 }
 let pieceFillOn = false;
@@ -8002,6 +8029,7 @@ function applyPieceFill(on) {
         btn.classList.toggle('active', pieceFillOn);
     }
     try { localStorage.setItem('luminachess_piece_fill', pieceFillOn ? 'true' : 'false'); } catch (_) {}
+    renderPiecePreview();
 }
 function applyBoardTheme(theme) {
     boardTheme = theme;
@@ -8851,7 +8879,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.1.3';
+const APP_VERSION = 'v3.1.4';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11197,7 +11225,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v3.1.3 -->
+<!-- PopMash Support & Suggest popup v3.1.4 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11225,7 +11253,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.1.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.1.4', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
