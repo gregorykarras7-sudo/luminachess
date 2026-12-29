@@ -61,7 +61,7 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <label>⇔ Board distance <button id="distNearBtn" class="alt" aria-label="Board nearer">−</button><input type="range" id="distRange" min="0.5" max="2.6" step="0.05" aria-label="Board distance in metres"><button id="distFarBtn" class="alt" aria-label="Board farther">+</button><span id="distVal"></span></label>
 </div>
 <div class="row"><button id="donateCopy" class="alt" type="button">❤️ Donate — copy popmashgames@gmail.com</button><span class="small">📣 Sponsor space available — your brand here: popmashgames@gmail.com</span></div>
-<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board theme, hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move and say “e2 to e4” — a listening bubble shows what it hears. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix, and grabbing pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.4</div>
+<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it (glove hand), or point at it and hold the trigger — drag to a green square and release. <b>Point-click from a distance:</b> click a piece with the trigger to select it, then point at a green square and click again to place it; click the piece again to cancel. <b>Move closer / farther to place pieces:</b> while holding or point-selecting a piece, push either thumbstick forward to glide closer to the board, pull it back to glide farther — slow and clamped. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board theme, hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move and say “e2 to e4” — a listening bubble shows what it hears. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix, and grabbing pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.5</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -69,6 +69,7 @@ const statusEl=document.getElementById('status');
 const VAL={p:100,n:320,b:330,r:500,q:900,k:20000};
 let board,turn,castle,ep,half,selected=null,legalCache=[],over=false,player='w',thinking=false;
 let grabs=[null,null],mouseGrab=null,pieceMeshes={},hoverSquare=null;
+let pointClick=null; // {r,f} piece selected by ray point-click (v3.0.5)
 let mode='play',lessonIdx=0,puzzleIdx=0,scriptStep=0,scriptComplete=false,puzzleHint=false,scriptBusy=false;
 let history=[],snapshots=[],lastMove=null,reviewIndex=null,liveState=null;
 let pendingConfirm=null,pendingPromo=null,premove=null,eloCounted=false,hintCache={key:'',move:null};
@@ -1192,9 +1193,9 @@ makePanel('confirmNo',.34,.20,-.56,-.15,.56,.20,()=> '✕ No, cancel',()=>'or sa
  // Help text fills the right pane when Help is expanded.
  (function(){const c=document.createElement('canvas');c.width=1024;c.height=460;
   const x=c.getContext('2d');
-  drawFittedText(x,'Grab a piece: squeeze / hold trigger near it, or point + hold trigger. Drag to a green square, release to drop. Play menu: Hint, Undo, Resign, Draw, Rated, Clock, Play yourself.',
+  drawFittedText(x,'Grab a piece: squeeze / hold trigger near it, or point + hold trigger and drag. Or point-click: click a piece, then click a green square to place it. While holding or selecting, thumbstick forward / back glides you closer / farther. Play menu: Hint, Undo, Resign, Draw, Rated, Clock, Play yourself.',
    512,78,960,150,44,'800','#fef9c3',3);
-  drawFittedText(x,'Move: left stick walks / floats, right stick flicks to snap-turn, ▲▼ flies. Teleport: left stick forward, point at floor, release.',
+  drawFittedText(x,'Move: left stick walks / floats, right stick flicks to snap-turn, ▲▼ flies. Teleport: left stick forward, point at floor, release. Placing a piece: either stick forward / back glides closer / farther (clamped).',
    512,218,960,150,40,'600','#ecfdf5',3);
   drawFittedText(x,'☰ Menu → ✋ Board placement: ↕ Height −/+ and ⇔ Nearer/Farther move the board in 5 cm steps, values in metres, remembered. Meta button hold = Quest system — 🎯 Recenter (or hold Y/B 1s) faces the board. Big red 🚪 Exit VR in the menu footer ends VR; 🍿 Exit to PopMash VR hub leaves for the arcade.',
    512,358,960,150,40,'600','#a7f3d0',3);
@@ -1231,11 +1232,11 @@ let tutorialOpen=false,tutorialStep=0,tutorialBacking=null;
 let tutorialDone=loadJSON('luminachess-vr-tutorial',false);
 const TUTORIAL=[
  ['👋 Welcome to LuminaChess VR','You are in a chess room with a board in front of you. This short tour shows grabbing pieces, voice moves, menus, lessons and moving around. Tap Next, or Skip if you already know.'],
- ['✋ Grab and drop pieces','Your virtual glove hands track the controllers — fingers curl as you squeeze. Squeeze or hold the trigger near one of your white pieces and it sits in your hand, or point at it and hold the trigger. Drag it to a green square and release to drop it. Release anywhere else and it returns home. A quick tap-tap also works. In the menu under ♟ Pieces / Hands you can change piece style, shape, fill and size, board theme, glove colour, or turn the hands off.'],
+ ['✋ Grab and drop pieces','Your virtual glove hands track the controllers — fingers curl as you squeeze. Squeeze or hold the trigger near one of your white pieces and it sits in your hand, or point at it and hold the trigger. Drag it to a green square and release to drop it. Release anywhere else and it returns home. Or point-click from a distance: click a piece with the trigger to select it, then point at a green square and click again to place it — click the piece again to cancel. While you hold or point-select a piece, push either thumbstick forward to glide closer to the board or pull it back to glide farther, so far pieces are easy to place. In the menu under ♟ Pieces / Hands you can change piece style, shape, fill and size, board theme, glove colour, or turn the hands off.'],
  ['🎙 Voice moves','Tap 🎙 Speak move, then say a move like “e2 to e4”, “knight f3” or “castle kingside”. A listening bubble above the board shows what it hears, chess commands only. Voice needs Quest Browser Dec 2026 or newer and microphone permission allowed for this site before entering VR — if it cannot listen, the bubble tells you what to fix. Turn voice or the narrator on and off in the menu under Voice / Narrator.'],
  ['☰ Menus and settings','Press X, Y, A or B, point at the ☰ Menu panel, or point at the ☰ on your wrist. Tap Play, Lessons, Settings, Voice, Board, Help or History to expand that category, tap again to collapse it. Holding the Meta button is the Quest system menu and recenter, not this app — use the 🎯 Recenter button here to face the board again, or hold Y or B for one second. The big red 🚪 Exit VR button in the menu footer ends VR cleanly, and 🍿 Exit to PopMash VR hub takes you to the arcade. Side panels sit in an arc around the board; ◀ Hide tools tucks them away.'],
  ['📖 Lessons, puzzles and the bot','In Lessons / Puzzles there are 71 guided lessons (55 openings and 16 mate patterns), 58 mate puzzles, a daily puzzle and endgame practice — follow the yellow arrow. In Play, pick a bot tier from 400 to 1900, rated or non-rated, a clock if you like, or play yourself on both sides. Hint, Undo, Resign and Draw live in the Play menu, and your game resumes where you left it.'],
- ['🚶 Move the board, move yourself','Grab the glowing handle on the front edge to move the board; two hands scale and rotate it. Or open ☰ Menu, tap ✋ Board placement: ↕ Height − and + raise or lower the board, and ⇔ Nearer and Farther slide it toward or away from you, in small 5 centimetre steps with the value shown in metres — remembered on this device. Left thumbstick walks and floats you around the room, right stick flicks to snap-turn and pushes up or down to fly.'],
+ ['🚶 Move the board, move yourself','Grab the glowing handle on the front edge to move the board; two hands scale and rotate it. Or open ☰ Menu, tap ✋ Board placement: ↕ Height − and + raise or lower the board, and ⇔ Nearer and Farther slide it toward or away from you, in small 5 centimetre steps with the value shown in metres — remembered on this device. Left thumbstick walks and floats you around the room, right stick flicks to snap-turn and pushes up or down to fly. While holding or point-selecting a piece, either thumbstick forward or back instead glides you closer to or farther from the board, slowly and clamped at a comfortable distance.'],
  ['✔ You are ready','The status panel above the board always tells you the next step. Your move — grab a white piece, or tap 🎙 Speak move. Reopen this tour any time from ❓ Help / Tutorial.']];
 const tutCanvas=document.createElement('canvas');tutCanvas.width=1024;tutCanvas.height=560;
 const tutTex=new THREE.CanvasTexture(tutCanvas);tutTex.colorSpace=THREE.SRGBColorSpace;
@@ -1363,7 +1364,7 @@ function drawPanels(){menuGroup.visible=menuOpen;
  const x=c.getContext('2d');x.fillStyle='rgba(6,20,32,.92)';x.beginPath();
  if(x.roundRect)x.roundRect(6,6,1268,428,40);else x.rect(6,6,1268,428);x.fill();
  x.strokeStyle='#facc15';x.lineWidth=6;x.stroke();
- drawFittedText(x,'Grab a piece with your glove hand: squeeze / hold trigger near it and it sits in your fingers, or point at it and hold the trigger. Drag to a green square, release to drop. Release elsewhere and it returns home. Quick tap-tap also works.',
+ drawFittedText(x,'Grab a piece with your glove hand: squeeze / hold trigger near it, or point + hold trigger and drag to a green square. Or point-click: click a piece, then click a green square to place it. While holding or selecting, thumbstick forward / back glides you closer / farther.',
   640,118,1180,200,50,'800','#fef9c3',4);
  drawFittedText(x,'Left stick moves you, right stick snap-turns / flies. ☰ Menu → ✋ Board placement: ↕ Height −/+ and ⇔ Nearer/Farther adjust the board in 5 cm steps. Or grab the glowing handle to move it.',
   640,330,1180,170,44,'600','#a7f3d0',3);
@@ -1569,6 +1570,7 @@ function syncPieces(){disposeGroup(pieceGroup,false);boardGroup.remove(pieceGrou
   m.position.set((f-3.5)*SQ,.01,(r-3.5)*SQ);
   if(p[0]==='b')m.rotation.y=Math.PI;
   m.traverse(o=>{o.userData.square=[r,f];});pieceGroup.add(m);pieceMeshes[r+','+f]=m;}
+ if(pointClickActive())liftPointClick();
  drawHints();drawOverlays();}
 function drawHints(){disposeGroup(hintGroup,true);
  if(!selected)return;const[r,f]=selected;
@@ -1582,13 +1584,42 @@ const canPlay=()=>!over&&!thinking&&turn===player&&reviewIndex===null&&!pendingC
 const canGrabPiece=()=>reviewIndex===null&&!pendingConfirm&&!pendingPromo&&!scriptBusy&&!scriptComplete
  &&(canPlay()||(mode==='play'&&thinking&&settings.premove&&!over));
 const anyGrab=()=>!!(mouseGrab||grabs[0]||grabs[1]||boardDrag);
+// ---- Ray point-click (v3.0.5): click a piece from a distance to
+// select it (it lifts, green squares show), click a green square to
+// place it, click the piece again to cancel. Glove squeeze / hold-
+// trigger drag and voice moves are unchanged and take over any time.
+function pointClickActive(){return !!(pointClick&&selected
+ &&selected[0]===pointClick.r&&selected[1]===pointClick.f
+ &&board[pointClick.r]&&board[pointClick.r][pointClick.f]
+ &&board[pointClick.r][pointClick.f][0]===player);}
+function liftPointClick(){if(!pointClickActive())return;
+ const m=pieceMeshes[pointClick.r+','+pointClick.f];
+ if(m){setPieceScale(m,settings.pieceSize*1.08);m.position.y=.055;}}
+function clearPointClick(restore){if(pointClick&&restore){
+  const m=pieceMeshes[pointClick.r+','+pointClick.f];
+  if(m){setPieceScale(m,settings.pieceSize);
+   m.position.set((pointClick.f-3.5)*SQ,.01,(pointClick.r-3.5)*SQ);}}
+ pointClick=null;}
+function selectPointClick(r,f){clearPointClick(true);
+ pointClick={r,f};selected=[r,f];
+ legalCache=legal(board,player,ep,castle).filter(m=>m.fr===r&&m.ff===f);
+ liftPointClick();drawHints();playSound('grab');
+ setStatus('👉 '+sqName(r,f)+' selected — point at a green square and click to place it'
+  +' · thumbstick forward / back glides closer / farther'
+  +' · click '+sqName(r,f)+' again to cancel');}
 function tapSquare(r,f){if(!canGrabPiece())return;
+ if(selected&&selected[0]===r&&selected[1]===f){
+  clearPointClick(true);selected=null;legalCache=[];drawHints();
+  setStatus('Selection cancelled — your move');return;}
  if(selected){const m=legalCache.find(x=>x.tr===r&&x.tf===f);
   if(m){attemptMove(m,'tap');return;}}
  const p=board[r][f];
- if(p&&p[0]===player){selected=[r,f];legalCache=legal(board,player,ep,castle).filter(m=>m.fr===r&&m.ff===f);
-  setStatus(sqName(r,f)+' selected — pick a square');drawHints();}
- else{selected=null;legalCache=[];drawHints();}}
+ if(p&&p[0]===player){selectPointClick(r,f);return;}
+ if(selected){playSound('illegal');
+  setStatus('👉 '+sqName(selected[0],selected[1])
+   +' still selected — click a green square to place it, or click it again to cancel');
+  return;}
+ clearPointClick(false);selected=null;legalCache=[];drawHints();}
 // ---- Grab / drag / drop pieces ----
 function haptic(ctl,intensity,ms){try{const src=ctl&&ctl.userData.inputSource;
  const act=src&&src.gamepad&&src.gamepad.hapticActuators&&src.gamepad.hapticActuators[0];
@@ -1598,16 +1629,31 @@ function startGrab(grab){
  const p=board[grab.r][grab.f];
  if(!p||p[0]!==player)return false;
  const mesh=pieceMeshes[grab.r+','+grab.f];if(!mesh)return false;
- grab.mesh=mesh;grab.started=performance.now();grab.target=[grab.r,grab.f];
+ clearPointClick(!(pointClick&&pointClick.r===grab.r&&pointClick.f===grab.f));
+ grab.mesh=mesh;grab.started=performance.now();grab.target=[grab.r,grab.f];grab.dragged=false;
  selected=[grab.r,grab.f];
  legalCache=legal(board,player,ep,castle).filter(m=>m.fr===grab.r&&m.ff===grab.f);
  setPieceScale(mesh,settings.pieceSize*1.12);mesh.position.y=Math.max(mesh.position.y,.12);
  drawHints();hoverRing.visible=false;dropRing.visible=true;
- setStatus((thinking?'Premove — holding ':'Holding ')+PIECE_SPOKEN[p[1]]+' from '+sqName(grab.r,grab.f)+(grab.mode==='near'?' in your hand':'')+' — drag to a green square, release');
+ setStatus((thinking?'Premove — holding ':'Holding ')+PIECE_SPOKEN[p[1]]+' from '+sqName(grab.r,grab.f)+(grab.mode==='near'?' in your hand':'')+' — drag to a green square and release, or thumbstick forward / back to glide closer / farther');
  haptic(grab.ctl,.6,60);playSound('grab');
  if(grab.owner==='mouse')mouseGrab=grab;else grabs[grab.owner]=grab;
  return true;}
 function updateGrab(grab,targetLocal){if(!grab||!grab.mesh)return;
+ // Point-click window: a quick trigger click on a piece must select
+ // it, never move it — pin the piece at home until the hold passes
+ // 400 ms or the ray drags more than one square away (then it is a
+ // normal hold-drag, exactly as before).
+ if(grab.mode==='ray'&&(grab.source==='select'||grab.source==='mouse')&&!grab.dragged){
+  const rf=Math.round(targetLocal.x/SQ+3.5),rr=Math.round(targetLocal.z/SQ+3.5);
+  if(performance.now()-grab.started<400
+   &&Math.abs(rr-grab.r)<=1&&Math.abs(rf-grab.f)<=1){
+   grab.mesh.position.x=(grab.f-3.5)*SQ;grab.mesh.position.z=(grab.r-3.5)*SQ;
+   grab.mesh.position.y=Math.max(grab.mesh.position.y,.1);
+   grab.target=[grab.r,grab.f];dropRing.visible=true;
+   dropRing.position.x=(grab.f-3.5)*SQ;dropRing.position.z=(grab.r-3.5)*SQ;
+   dropRing.material.color.set(0xfacc15);return;}
+  grab.dragged=true;}
  const lim=4.35*SQ;
  const tx=Math.max(-lim,Math.min(lim,targetLocal.x));
  const tz=Math.max(-lim,Math.min(lim,targetLocal.z));
@@ -1635,13 +1681,17 @@ function releaseGrab(grab){if(!grab)return;
   const applied=attemptMove(move,'grab');
   if(!applied||pendingConfirm||pendingPromo){setPieceScale(mesh,settings.pieceSize);
    mesh.position.set((grab.f-3.5)*SQ,.01,(grab.r-3.5)*SQ);
-   if(!pendingConfirm&&!pendingPromo){selected=null;legalCache=[];drawHints();}}
+   if(pendingConfirm||pendingPromo||(!applied&&selected)){
+    pointClick={r:grab.r,f:grab.f};liftPointClick();}
+   else{selected=null;legalCache=[];drawHints();}}
   return;}
  setPieceScale(mesh,settings.pieceSize);
  mesh.position.set((grab.f-3.5)*SQ,.01,(grab.r-3.5)*SQ);
- if(quick&&(!t||(t[0]===grab.r&&t[1]===grab.f))){
-  setStatus(sqName(grab.r,grab.f)+' selected — pick a square');drawHints();return;}
- selected=null;legalCache=[];drawHints();
+ const atHome=!t||(t[0]===grab.r&&t[1]===grab.f);
+ if((grab.mode==='ray'&&(grab.source==='select'||grab.source==='mouse')
+     &&(!grab.dragged||atHome))||(quick&&atHome)){
+  selectPointClick(grab.r,grab.f);haptic(grab.ctl,.5,50);return;}
+ clearPointClick(false);selected=null;legalCache=[];drawHints();
  setStatus('Returned to '+sqName(grab.r,grab.f)+' — your move');
  haptic(grab.ctl,.35,120);}
 const raycaster=new THREE.Raycaster(),tempM=new THREE.Matrix4();
@@ -1841,7 +1891,7 @@ function cycleLoco(){const modes=['smooth','teleport','off'];
  loco.mode=modes[(modes.indexOf(loco.mode)+1)%modes.length];saveLoco();drawPanels();
  setStatus(loco.mode==='smooth'?'🚶 Smooth move — left stick walks / floats, right stick turns + flies'
   :loco.mode==='teleport'?'🌀 Teleport — push left stick forward, point at the floor, release the stick to jump there'
-  :'🚶 Movement off — thumbsticks will not move you (comfort). Board-adjust and reset still work');}
+  :'🚶 Movement off — sticks will not walk you (comfort); they only glide closer / farther while you hold or point-select a piece. Board-adjust and reset still work');}
 function toggleBoardAdjust(){loco.boardAdjust=!loco.boardAdjust;saveLoco();drawPanels();
  setStatus(loco.boardAdjust?'🎛 Board-adjust ON — thumbsticks rotate / raise the board; movement paused. Click right stick or use the menu to switch back'
   :'🚶 Board-adjust OFF — thumbsticks move you again');}
@@ -1881,7 +1931,7 @@ function resetPosition(){rig.position.set(RIG_HOME.x,
 function answerConfirm(yes){if(!pendingConfirm)return;
  const m=pendingConfirm;pendingConfirm=null;drawPanels();
  if(yes)attemptMove(m,'confirm');
- else{selected=null;legalCache=[];drawHints();setStatus('Move cancelled — your move');}}
+ else{clearPointClick(true);selected=null;legalCache=[];drawHints();setStatus('Move cancelled — your move');}}
 function resetPlacement(){placement={x:0,y:0,z:0,rot:0,scale:1};
  applyPlacement();savePlacement();drawPanels();
  setStatus('Board placement reset — ↕ height '+boardHeightM().toFixed(2)
@@ -1979,6 +2029,14 @@ function controllerPress(ctl,i,source){ensureAudio();
   if(!anyGrab()||boardDrag){startBoardDrag(i,ctl,source);return;}}
  const panel=panelAt(ray,ctlPos);
  if(panel){activatePanel(panel);haptic(ctl,.5,50);return;}
+ // Point-click placement: with a piece selected, a trigger click on
+ // the board places / switches / cancels — even if your glove hand
+ // happens to be near another piece. Squeeze still glove-grabs.
+ if(source==='select'&&pointClickActive()&&canGrabPiece()&&!anyGrab()){
+  const hit=firstHit(ray,[pieceGroup,...squareMeshes]);
+  if(hit&&hit.object.userData.square){
+   tapSquare(hit.object.userData.square[0],hit.object.userData.square[1]);
+   haptic(ctl,.5,50);return;}}
  if(!canGrabPiece()||anyGrab())return;
  const near=nearPiece(ctlPos);
  if(near&&startGrab({owner:i,ctl,source,mode:'near',r:near[0],f:near[1]}))return;
@@ -2112,6 +2170,7 @@ const teleportLine=new THREE.Line(teleportLineGeo,
  new THREE.LineBasicMaterial({color:0x22c55e,transparent:true,opacity:.7}));
 teleportLine.visible=false;scene.add(teleportLine);
 let teleportAim=null,snapReady=true,thumbCooldown=0,menuBtnCooldown=0;
+let dollyVel=0,dollyClampHit=false; // thumbstick dolly while placing (v3.0.5)
 const prevButtons=[{},{}];
 function clampRig(){rig.position.x=Math.max(-4.35,Math.min(4.35,rig.position.x));
  rig.position.z=Math.max(-4.35,Math.min(3.45,rig.position.z));
@@ -2157,6 +2216,41 @@ function pollThumbsticks(dt){pollButtons();
  const byHand=h=>{for(let i=0;i<2;i++){const st=stickOf(i);
    if(st&&(st.src.handedness||(i===0?'left':'right'))===h)return st;}return null;};
  const L=byHand('left')||left,R=byHand('right')||right;
+ // Thumbstick dolly (v3.0.5): while holding a piece (glove or ray)
+ // or after point-click selecting one, either thumbstick forward /
+ // back glides you closer to / farther from the board so far pieces
+ // are easy to place. Slow (max 0.55 m/s), eased, deadzoned and
+ // distance-clamped; snap-turn / fly / teleport pause while placing.
+ // Works even with movement Off — it only moves you while placing.
+ const placing=!!(grabs[0]||grabs[1]||pointClickActive());
+ if(placing&&!menuOpen&&!tutorialOpen&&!boardDrag){
+  const ddt=Math.min(dt||.016,.05);
+  const ay=[L,R].filter(Boolean)
+   .reduce((best,st)=>Math.abs(st.ay)>Math.abs(best)?st.ay:best,0);
+  const dzv=Math.abs(ay)<.22?0:(ay-Math.sign(ay)*.22)/.78;
+  const want=-dzv; // push forward (ay<0) = closer to the board
+  dollyVel+=(want*.55-dollyVel)*Math.min(1,ddt*6);
+  if(Math.abs(dollyVel)>.003){
+   const cam=camera.getWorldPosition(new THREE.Vector3());
+   let dx=setupGroup.position.x-cam.x,dz2=setupGroup.position.z-cam.z;
+   const dist=Math.hypot(dx,dz2)||.001;dx/=dist;dz2/=dist;
+   const minD=Math.max(.6,.62*placement.scale),maxD=2.75;
+   let step=dollyVel*ddt;
+   if(step>0)step=Math.min(step,Math.max(0,dist-minD));
+   else step=Math.max(step,-Math.max(0,maxD-dist));
+   if(Math.abs(step)>.0001){
+    rig.position.x+=dx*step;rig.position.z+=dz2*step;clampRig();
+    dollyClampHit=false;}
+   else if(Math.abs(want)>.25&&!dollyClampHit){dollyClampHit=true;
+    setStatus(want>0
+     ?'🧲 Closest comfortable distance — point-click a green square to place it'
+     :'🧲 Farthest distance — thumbstick forward glides you closer');
+    haptic((L&&Math.abs(L.ay)>=Math.abs(R?R.ay:0)?L:(R||L))?.ctl,.35,60);}}
+  else dollyVel=0;
+  if(Math.abs(ay)<.22)dollyClampHit=false;
+  teleportMarker.visible=false;teleportLine.visible=false;
+  return;}
+ dollyVel=0;
  if(loco.boardAdjust){ // sticks adjust the board (pre-v2.9.8 behaviour)
   if(now-thumbCooldown<90)return;
   for(const st of[L,R]){if(!st)continue;
@@ -2225,13 +2319,17 @@ function updateControllerGrabsAndHover(dt){
   if(g){if(g.mode==='near'){updateGrab(g,gripLocal(ctl));}
    else{const pt=dragPlanePoint(rayFromController(ctl));if(pt)updateGrab(g,pt);}}
   else if(canGrabPiece()&&!anyGrab()&&hoverFrame%3===0){
-   const near=nearPiece(ctlPos);
+   const near=pointClickActive()?null:nearPiece(ctlPos);
    if(near)hover=near;
-   else{const hit=firstHit(rayFromController(ctl),[pieceGroup]);
+   else{const hit=firstHit(rayFromController(ctl),
+     pointClickActive()?[pieceGroup,...squareMeshes]:[pieceGroup]);
     if(hit&&hit.object.userData.square){const[r,f]=hit.object.userData.square;
-     if(board[r][f]&&board[r][f][0]===player)hover=[r,f];}}}}
+     if((board[r][f]&&board[r][f][0]===player)
+      ||legalCache.some(m=>m.tr===r&&m.tf===f))hover=[r,f];}}}}
  hoverSquare=hover;
  if(hover&&!anyGrab()){hoverRing.visible=true;
+  hoverRing.material.color.set(pointClickActive()
+   &&legalCache.some(m=>m.tr===hover[0]&&m.tf===hover[1])?0x22c55e:0xfacc15);
   hoverRing.position.x=(hover[1]-3.5)*SQ;hoverRing.position.z=(hover[0]-3.5)*SQ;}
  else if(!mouseGrab)hoverRing.visible=false;
  handleBar.material.emissiveIntensity=boardDrag?2.2:1+Math.sin(performance.now()*.004)*.5;}
@@ -2264,9 +2362,12 @@ addEventListener('pointermove',e=>{
   applyPlacement();return;}
  if(mouseGrab){const pt=dragPlanePoint(mouseRay(e));if(pt)updateGrab(mouseGrab,pt);return;}
  if(!drag){if(!renderer.xr.isPresenting&&canGrabPiece()&&!e.target.closest('#ui')){
-   const hit=firstHit(mouseRay(e),[pieceGroup]);
+   const hit=firstHit(mouseRay(e),selected?[pieceGroup,...squareMeshes]:[pieceGroup]);
    if(hit&&hit.object.userData.square){const[r,f]=hit.object.userData.square;
-    if(board[r][f]&&board[r][f][0]===player){hoverRing.visible=true;
+    if((board[r][f]&&board[r][f][0]===player)
+     ||legalCache.some(m=>m.tr===r&&m.tf===f)){hoverRing.visible=true;
+     hoverRing.material.color.set(selected
+      &&legalCache.some(m=>m.tr===r&&m.tf===f)?0x22c55e:0xfacc15);
      hoverRing.position.x=(f-3.5)*SQ;hoverRing.position.z=(r-3.5)*SQ;return;}}}
   hoverRing.visible=false;return;}
  const dx=e.clientX-drag[0],dy=e.clientY-drag[1];
