@@ -408,7 +408,87 @@
         body[data-piece-style="frost"] .cap-w { color: #e0f2fe; text-shadow: 0 0 6px rgba(125,211,252,0.9), 0 1px 2px #0369a1; }
         body[data-piece-style="frost"] .cap-b { color: #7dd3fc; text-shadow: 0 1px 2px #0c1a33; }
 
-
+        /* Solid colour pairs (v3.1.5): flat fills, preview updates via body style */
+        body[data-piece-style="solid-bw"] .chess-piece.piece-w .piece-shape { fill: #ffffff; stroke: #000000; stroke-width: 3; }
+        body[data-piece-style="solid-bw"] .chess-piece.piece-b .piece-shape { fill: #000000; stroke: #ffffff; stroke-width: 3; }
+        body[data-piece-style="solid-bw"] .chess-piece.piece-w .piece-detail { stroke: #000000; }
+        body[data-piece-style="solid-bw"] .chess-piece.piece-b .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-bw"] .chess-piece.piece-w .piece-detail-dot { fill: #000000; }
+        body[data-piece-style="solid-bw"] .chess-piece.piece-b .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-bw"] .cap-w { color: #ffffff; text-shadow: 0 1px 2px #000000, 0 0 3px #000000; }
+        body[data-piece-style="solid-bw"] .cap-b { color: #000000; text-shadow: 0 1px 2px #ffffff, 0 0 3px #ffffff; }
+        body[data-piece-style="solid-red-black"] .chess-piece.piece-w .piece-shape { fill: #dc2626; stroke: #450a0a; stroke-width: 3; }
+        body[data-piece-style="solid-red-black"] .chess-piece.piece-b .piece-shape { fill: #111111; stroke: #ef4444; stroke-width: 3; }
+        body[data-piece-style="solid-red-black"] .chess-piece.piece-w .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-red-black"] .chess-piece.piece-b .piece-detail { stroke: #fca5a5; }
+        body[data-piece-style="solid-red-black"] .chess-piece.piece-w .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-red-black"] .chess-piece.piece-b .piece-detail-dot { fill: #fca5a5; }
+        body[data-piece-style="solid-red-black"] .cap-w { color: #dc2626; text-shadow: 0 1px 2px #450a0a, 0 0 3px #450a0a; }
+        body[data-piece-style="solid-red-black"] .cap-b { color: #111111; text-shadow: 0 1px 2px #ef4444, 0 0 3px #ef4444; }
+        body[data-piece-style="solid-blue-yellow"] .chess-piece.piece-w .piece-shape { fill: #2563eb; stroke: #172554; stroke-width: 3; }
+        body[data-piece-style="solid-blue-yellow"] .chess-piece.piece-b .piece-shape { fill: #facc15; stroke: #713f12; stroke-width: 3; }
+        body[data-piece-style="solid-blue-yellow"] .chess-piece.piece-w .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-blue-yellow"] .chess-piece.piece-b .piece-detail { stroke: #111111; }
+        body[data-piece-style="solid-blue-yellow"] .chess-piece.piece-w .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-blue-yellow"] .chess-piece.piece-b .piece-detail-dot { fill: #111111; }
+        body[data-piece-style="solid-blue-yellow"] .cap-w { color: #2563eb; text-shadow: 0 1px 2px #172554, 0 0 3px #172554; }
+        body[data-piece-style="solid-blue-yellow"] .cap-b { color: #facc15; text-shadow: 0 1px 2px #713f12, 0 0 3px #713f12; }
+        body[data-piece-style="solid-red-blue"] .chess-piece.piece-w .piece-shape { fill: #dc2626; stroke: #450a0a; stroke-width: 3; }
+        body[data-piece-style="solid-red-blue"] .chess-piece.piece-b .piece-shape { fill: #1d4ed8; stroke: #172554; stroke-width: 3; }
+        body[data-piece-style="solid-red-blue"] .chess-piece.piece-w .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-red-blue"] .chess-piece.piece-b .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-red-blue"] .chess-piece.piece-w .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-red-blue"] .chess-piece.piece-b .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-red-blue"] .cap-w { color: #dc2626; text-shadow: 0 1px 2px #450a0a, 0 0 3px #450a0a; }
+        body[data-piece-style="solid-red-blue"] .cap-b { color: #1d4ed8; text-shadow: 0 1px 2px #172554, 0 0 3px #172554; }
+        body[data-piece-style="solid-green-purple"] .chess-piece.piece-w .piece-shape { fill: #16a34a; stroke: #052e16; stroke-width: 3; }
+        body[data-piece-style="solid-green-purple"] .chess-piece.piece-b .piece-shape { fill: #7c3aed; stroke: #2e1065; stroke-width: 3; }
+        body[data-piece-style="solid-green-purple"] .chess-piece.piece-w .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-green-purple"] .chess-piece.piece-b .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-green-purple"] .chess-piece.piece-w .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-green-purple"] .chess-piece.piece-b .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-green-purple"] .cap-w { color: #16a34a; text-shadow: 0 1px 2px #052e16, 0 0 3px #052e16; }
+        body[data-piece-style="solid-green-purple"] .cap-b { color: #7c3aed; text-shadow: 0 1px 2px #2e1065, 0 0 3px #2e1065; }
+        body[data-piece-style="solid-orange-teal"] .chess-piece.piece-w .piece-shape { fill: #f97316; stroke: #431407; stroke-width: 3; }
+        body[data-piece-style="solid-orange-teal"] .chess-piece.piece-b .piece-shape { fill: #0f766e; stroke: #042f2e; stroke-width: 3; }
+        body[data-piece-style="solid-orange-teal"] .chess-piece.piece-w .piece-detail { stroke: #111111; }
+        body[data-piece-style="solid-orange-teal"] .chess-piece.piece-b .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-orange-teal"] .chess-piece.piece-w .piece-detail-dot { fill: #111111; }
+        body[data-piece-style="solid-orange-teal"] .chess-piece.piece-b .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-orange-teal"] .cap-w { color: #f97316; text-shadow: 0 1px 2px #431407, 0 0 3px #431407; }
+        body[data-piece-style="solid-orange-teal"] .cap-b { color: #0f766e; text-shadow: 0 1px 2px #042f2e, 0 0 3px #042f2e; }
+        body[data-piece-style="solid-pink-black"] .chess-piece.piece-w .piece-shape { fill: #ec4899; stroke: #500724; stroke-width: 3; }
+        body[data-piece-style="solid-pink-black"] .chess-piece.piece-b .piece-shape { fill: #111111; stroke: #ec4899; stroke-width: 3; }
+        body[data-piece-style="solid-pink-black"] .chess-piece.piece-w .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-pink-black"] .chess-piece.piece-b .piece-detail { stroke: #fbcfe8; }
+        body[data-piece-style="solid-pink-black"] .chess-piece.piece-w .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-pink-black"] .chess-piece.piece-b .piece-detail-dot { fill: #fbcfe8; }
+        body[data-piece-style="solid-pink-black"] .cap-w { color: #ec4899; text-shadow: 0 1px 2px #500724, 0 0 3px #500724; }
+        body[data-piece-style="solid-pink-black"] .cap-b { color: #111111; text-shadow: 0 1px 2px #ec4899, 0 0 3px #ec4899; }
+        body[data-piece-style="solid-yellow-black"] .chess-piece.piece-w .piece-shape { fill: #facc15; stroke: #713f12; stroke-width: 3; }
+        body[data-piece-style="solid-yellow-black"] .chess-piece.piece-b .piece-shape { fill: #111111; stroke: #facc15; stroke-width: 3; }
+        body[data-piece-style="solid-yellow-black"] .chess-piece.piece-w .piece-detail { stroke: #111111; }
+        body[data-piece-style="solid-yellow-black"] .chess-piece.piece-b .piece-detail { stroke: #fef08a; }
+        body[data-piece-style="solid-yellow-black"] .chess-piece.piece-w .piece-detail-dot { fill: #111111; }
+        body[data-piece-style="solid-yellow-black"] .chess-piece.piece-b .piece-detail-dot { fill: #fef08a; }
+        body[data-piece-style="solid-yellow-black"] .cap-w { color: #facc15; text-shadow: 0 1px 2px #713f12, 0 0 3px #713f12; }
+        body[data-piece-style="solid-yellow-black"] .cap-b { color: #111111; text-shadow: 0 1px 2px #facc15, 0 0 3px #facc15; }
+        body[data-piece-style="solid-green-white"] .chess-piece.piece-w .piece-shape { fill: #ffffff; stroke: #15803d; stroke-width: 3; }
+        body[data-piece-style="solid-green-white"] .chess-piece.piece-b .piece-shape { fill: #15803d; stroke: #052e16; stroke-width: 3; }
+        body[data-piece-style="solid-green-white"] .chess-piece.piece-w .piece-detail { stroke: #15803d; }
+        body[data-piece-style="solid-green-white"] .chess-piece.piece-b .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-green-white"] .chess-piece.piece-w .piece-detail-dot { fill: #15803d; }
+        body[data-piece-style="solid-green-white"] .chess-piece.piece-b .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-green-white"] .cap-w { color: #ffffff; text-shadow: 0 1px 2px #15803d, 0 0 3px #15803d; }
+        body[data-piece-style="solid-green-white"] .cap-b { color: #15803d; text-shadow: 0 1px 2px #052e16, 0 0 3px #052e16; }
+        body[data-piece-style="solid-purple-white"] .chess-piece.piece-w .piece-shape { fill: #ffffff; stroke: #7c3aed; stroke-width: 3; }
+        body[data-piece-style="solid-purple-white"] .chess-piece.piece-b .piece-shape { fill: #7c3aed; stroke: #2e1065; stroke-width: 3; }
+        body[data-piece-style="solid-purple-white"] .chess-piece.piece-w .piece-detail { stroke: #7c3aed; }
+        body[data-piece-style="solid-purple-white"] .chess-piece.piece-b .piece-detail { stroke: #ffffff; }
+        body[data-piece-style="solid-purple-white"] .chess-piece.piece-w .piece-detail-dot { fill: #7c3aed; }
+        body[data-piece-style="solid-purple-white"] .chess-piece.piece-b .piece-detail-dot { fill: #ffffff; }
+        body[data-piece-style="solid-purple-white"] .cap-w { color: #ffffff; text-shadow: 0 1px 2px #7c3aed, 0 0 3px #7c3aed; }
+        body[data-piece-style="solid-purple-white"] .cap-b { color: #7c3aed; text-shadow: 0 1px 2px #2e1065, 0 0 3px #2e1065; }
 
         /* Fill pieces (v2.2.1): whole piece filled with its own colour.
            White outline = White, black outline = Black. */
@@ -579,7 +659,7 @@
         .set-cat > summary::after { content: '▾'; font-size: 13px; color: #94a3b8; transition: transform .15s ease; }
         .set-cat[open] > summary::after { transform: rotate(180deg); }
         .set-body { padding: 4px 14px 16px; display: grid; gap: 14px; }
-        /* Piece preview (v3.1.4): sticky 6-piece example atop Pieces settings */
+        /* Piece preview (v3.1.5): sticky 6-piece example atop Pieces settings */
         #piecesCat{overflow:visible}
         #piecesCat>summary{border-radius:14px}
         #piecesCat[open]>summary{border-radius:14px 14px 0 0}
@@ -630,7 +710,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.1.4 · Dec 29</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.1.5 · Dec 29</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -811,7 +891,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.1.4</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.1.5</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -870,8 +950,18 @@
                             <button data-piece-style="pop" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Bold Pop</button>
                             <button data-piece-style="sunset" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Sunset</button>
                             <button data-piece-style="frost" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">♘♞ Frost</button>
+                            <button data-piece-style="solid-bw" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">⚪⚫ Solid Black & White</button>
+                            <button data-piece-style="solid-red-black" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🔴⚫ Solid Red & Black</button>
+                            <button data-piece-style="solid-blue-yellow" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🔵🟡 Solid Blue & Yellow</button>
+                            <button data-piece-style="solid-red-blue" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🔴🔵 Solid Red & Blue</button>
+                            <button data-piece-style="solid-green-purple" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🟢🟣 Solid Green & Purple</button>
+                            <button data-piece-style="solid-orange-teal" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🟠🔵 Solid Orange & Teal</button>
+                            <button data-piece-style="solid-pink-black" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🩷⚫ Solid Pink & Black</button>
+                            <button data-piece-style="solid-yellow-black" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🟡⚫ Solid Yellow & Black</button>
+                            <button data-piece-style="solid-green-white" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🟢⚪ Solid Green & White</button>
+                            <button data-piece-style="solid-purple-white" aria-pressed="false" class="style-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">🟣⚪ Solid Purple & White</button>
                         </div>
-                        <p class="set-desc" style="margin-top:5px">White stays light, black stays dark.</p>
+                        <p class="set-desc" style="margin-top:5px">Preview above updates instantly. Solid pairs use the two colours shown.</p>
                     </div>
                     <div class="set-row"><button id="togglePieceFill" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition" title="Fill each piece with its own colour">🎨 Fill pieces: OFF</button><span class="set-desc">Each piece filled with its own colour.</span></div>
                     <div>
@@ -7984,7 +8074,7 @@ function applyPieceSize(preset) {
     try { localStorage.setItem('luminachess_piece_size', preset); } catch (_) {}
 }
 
-const PIECE_STYLES = ['classic','neon','gold','minimal','pop','sunset','frost'];
+const PIECE_STYLES = ['classic','neon','gold','minimal','pop','sunset','frost','solid-bw','solid-red-black','solid-blue-yellow','solid-red-blue','solid-green-purple','solid-orange-teal','solid-pink-black','solid-yellow-black','solid-green-white','solid-purple-white'];
 let pieceStyle = 'classic';
 try { pieceStyle = localStorage.getItem('luminachess_piece_style') || 'classic'; } catch (_) {}
 if (!PIECE_STYLES.includes(pieceStyle)) pieceStyle = 'classic';
@@ -8879,7 +8969,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.1.4';
+const APP_VERSION = 'v3.1.5';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11225,7 +11315,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v3.1.4 -->
+<!-- PopMash Support & Suggest popup v3.1.5 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11253,7 +11343,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.1.4', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.1.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
