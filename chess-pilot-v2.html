@@ -607,7 +607,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.8 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.9 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -834,7 +834,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.8.8</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.8.9</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -2805,7 +2805,7 @@ function getFallbackExplanation(prevS, m, san) {
     if (m.promo) return `${san} — Pawn promotes to a ${{ Q:'Queen', R:'Rook', B:'Bishop', N:'Knight' }[m.promo]}.`;
     if (san.includes('+')) return `${san} — Check! Putting immediate pressure on the opponent's King.`;
     if (m.capture) return `${san} — ${pName} captures material on ${coordsToSq(m.tr, m.tc)}.`;
-    return `${san} — Develops the ${pName} to ${coordsToSq(m.tr, m.tc)}, fighting for active squares.`;
+    return `${san} — ${pName} to ${coordsToSq(m.tr, m.tc)}.`;
 }
 
 
@@ -3407,7 +3407,7 @@ function showMoveConfirm(fromSq, toSq, onConfirm, onCancel) {
     try {
         if (localStorage.getItem('luminachess_confirm_move_explained') !== 'true') {
             localStorage.setItem('luminachess_confirm_move_explained', 'true');
-            narrate('Confirm piece move is on: tap the green check to make the move, or the red X to cancel. I will only explain that once.');
+            narrate('Confirm piece move is on: tap the green check or say yes to make the move, or the red X or say no to cancel. I will only explain that once.');
         }
     } catch (_) {}
 }
@@ -5360,6 +5360,13 @@ function setupVoice() {
                 } else if (trI && trI.textContent.indexOf('hearing:') === 0) {
                     trI.textContent = '';
                 }
+                // Confirm popup: act on interim yes/no, don't wait for
+                // the final transcript — quicker moves (Gregory Dec 28).
+                if (pendingMoveConfirm) {
+                    const yn = alts.map(a => a.replace(/[.,!?;:'"]/g, ' ').replace(/\s+/g, ' ').trim())
+                        .find(a => /^(yes|yeah|yep|confirm|do it|move it|ok|okay|no|nope|cancel|stop)$/.test(a) && !isVoiceEcho(a));
+                    if (yn) { handleVoiceCommand(yn); continue; }
+                }
                 if (voiceInterruptNarrator && isSpeaking() && !voiceNarratorPaused && interimBest) {
                     try { window.speechSynthesis.pause(); } catch (_) {}
                     voiceNarratorPaused = true;
@@ -6099,8 +6106,14 @@ function handleVoiceCommand(raw, opts) {
             if (isPremove) premoveSelectedSq = from; else selectedSq = from;
             handleSquareClick(to, legal);
             if (pendingPromotion && promo) choosePromotion(promo);
-            if (pendingMoveConfirm)
-                return done('recognized', 'Confirm ' + from + ' to ' + to + '? Say yes or no.');
+            if (pendingMoveConfirm) {
+                // Popup only after the first explanation (Gregory Dec 28):
+                // no spoken confirm prompt every move — pill shows it,
+                // voice yes/no acts straight away.
+                const pillEl = document.getElementById('voiceStatusText');
+                if (pillEl) pillEl.textContent = 'Confirm ' + from + ' to ' + to + '? Say yes or no.';
+                return done('recognized');
+            }
             if (pendingPromotion)
                 return done('recognized', 'Promote to what? Say queen, rook, bishop or knight.');
             return done('acted');
@@ -7187,7 +7200,7 @@ function dailyPuzzle() {
 }
 
 
-// ---- Daily puzzle alert (v2.8.8, clean opt-in) ----
+// ---- Daily puzzle alert (v2.8.9, clean opt-in) ----
 // Rules that keep this from looking like spam:
 //  * Permission is requested ONLY when the player taps the toggle ON.
 //    Nothing prompts on load, ever, and a "no" is never re-asked.
@@ -8722,7 +8735,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.8.8';
+const APP_VERSION = 'v2.8.9';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11059,7 +11072,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.8.8 -->
+<!-- PopMash Support & Suggest popup v2.8.9 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11087,7 +11100,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.8.8', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.8.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
