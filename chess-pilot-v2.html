@@ -607,7 +607,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.7 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.8 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -834,7 +834,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.8.7</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.8.8</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -980,6 +980,7 @@
                     <button id="btnNewGame" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">New Game</button>
                 </div>
                 <div id="clockBar" class="hidden" aria-label="Chess clocks"></div>
+                <div id="boardPlayers" class="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-900/75 border border-slate-700/60 rounded-xl text-xs font-extrabold" aria-label="Players and Elo ratings"><span id="boardPlayerTop" class="truncate text-slate-200">⚫ Black</span><span class="text-slate-500 shrink-0">vs</span><span id="boardPlayerBottom" class="truncate text-amber-200 text-right">⚪ You · 1000 Elo</span></div>
                 <div id="capturedTop" class="flex items-center justify-between gap-2 px-1 text-lg leading-none min-h-[24px]"></div>
                 <div class="board-with-engine">
                 <div id="engineBar" class="engine-bar hidden" role="img" aria-label="Engine bar: Even" title="Engine bar — Even">
@@ -1778,6 +1779,38 @@ function renderEloChip() {
         b.setAttribute('aria-pressed', showEloByName ? 'true' : 'false');
         b.classList.toggle('opacity-60', !showEloByName);
     }
+    renderBoardPlayers();
+}
+function boardPlayerLabel(color) {
+    const dot = color === 'w' ? '⚪' : '⚫';
+    const eloTxt = elo => (showEloByName && isFinite(elo)) ? ` · ${Math.round(elo)} Elo` : '';
+    try {
+        if (typeof online !== 'undefined' && online) {
+            const mine = color === online.myColor;
+            const name = mine ? myDisplayName() : (online.oppName || 'Opponent');
+            return `${dot} ${name}${eloTxt(mine ? myElo() : online.oppElo)}`;
+        }
+        const myColor = flipped ? 'b' : 'w';
+        if (gameMode && String(gameMode).startsWith('ai-')) {
+            if (color === myColor) return `${dot} ${myDisplayName()}${eloTxt(myElo())}`;
+            const t = botTier(gameMode);
+            return `${dot} 🤖 ${t.name}${showEloByName ? ` · ~${t.elo} Elo` : ''}`;
+        }
+        if (typeof activeStudy !== 'undefined' && activeStudy) {
+            return color === studySide ? `${dot} ${myDisplayName()}${eloTxt(myElo())}` : `${dot} 🎓 Lesson opponent`;
+        }
+        const side = color === 'w' ? 'White' : 'Black';
+        return color === myColor ? `${dot} ${myDisplayName()} (${side})${eloTxt(myElo())}` : `${dot} ${side}`;
+    } catch (_) { return `${dot} ${color === 'w' ? 'White' : 'Black'}`; }
+}
+function renderBoardPlayers() {
+    const top = document.getElementById('boardPlayerTop');
+    const bottom = document.getElementById('boardPlayerBottom');
+    if (!top || !bottom) return;
+    const topTxt = boardPlayerLabel(flipped ? 'w' : 'b');
+    const bottomTxt = boardPlayerLabel(flipped ? 'b' : 'w');
+    if (top.textContent !== topTxt) top.textContent = topTxt;
+    if (bottom.textContent !== bottomTxt) bottom.textContent = bottomTxt;
 }
 function lbGameInProgress() {
     try {
@@ -4135,6 +4168,7 @@ function newGameFromLesson() {
 
 // ==================== RENDERING ====================
 function renderAll() {
+    renderBoardPlayers();
     updateBotTierButtons(); // Bot Mode button label always matches the mode
     renderStatus();
     renderBoard();
@@ -7153,7 +7187,7 @@ function dailyPuzzle() {
 }
 
 
-// ---- Daily puzzle alert (v2.8.7, clean opt-in) ----
+// ---- Daily puzzle alert (v2.8.8, clean opt-in) ----
 // Rules that keep this from looking like spam:
 //  * Permission is requested ONLY when the player taps the toggle ON.
 //    Nothing prompts on load, ever, and a "no" is never re-asked.
@@ -8688,7 +8722,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.8.7';
+const APP_VERSION = 'v2.8.8';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11025,7 +11059,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.8.7 -->
+<!-- PopMash Support & Suggest popup v2.8.8 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11053,7 +11087,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.8.7', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.8.8', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
