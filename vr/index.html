@@ -17,6 +17,8 @@ h1{margin:0;font-size:26px}h1 span{color:#34d399}
 button,a.btn{border:2px solid #34d399;background:#065f46;color:#fff;font-weight:800;font-size:15px;padding:10px 18px;border-radius:999px;cursor:pointer;text-decoration:none}
 button:disabled{opacity:.45}
 button.alt,a.alt{background:#17172a;border-color:#facc15;color:#fff8ec}
+label{font-weight:700;font-size:14px;color:#cbd5e1;display:flex;gap:6px;align-items:center}
+input[type=range]{width:130px;padding:0;accent-color:#34d399}
 input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px;padding:9px 14px;font-size:15px;width:150px;text-align:center}
 .small{font-size:12px;color:#94a3b8;max-width:820px;line-height:1.5}
 </style>
@@ -45,7 +47,11 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <button id="tutBtn" class="alt">🎓 Tutorial</button>
 <a class="btn alt" href="../">← LuminaChess</a>
 </div>
-<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Say “e2 to e4” with Voice. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v2.9.8</div>
+<div class="row">
+<label>↕ Board height <button id="heightDownBtn" class="alt" aria-label="Lower board">−</button><input type="range" id="heightRange" min="0.42" max="1.62" step="0.05" aria-label="Board height in metres"><button id="heightUpBtn" class="alt" aria-label="Raise board">+</button><span id="heightVal"></span></label>
+<label>⇔ Board distance <button id="distNearBtn" class="alt" aria-label="Board nearer">−</button><input type="range" id="distRange" min="0.5" max="2.6" step="0.05" aria-label="Board distance in metres"><button id="distFarBtn" class="alt" aria-label="Board farther">+</button><span id="distVal"></span></label>
+</div>
+<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Say “e2 to e4” with Voice. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v2.9.9</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -584,6 +590,33 @@ setupGroup.add(setupInner);
 function applyPlacement(){setupGroup.position.set(PIVOT.x+placement.x,PIVOT.y+placement.y,PIVOT.z+placement.z);
  setupGroup.rotation.y=placement.rot;setupGroup.scale.setScalar(placement.scale);}
 function savePlacement(){saveJSON('luminachess-vr-placement',placement);}
+// ---- Board height + distance (v2.9.9): fine 5 cm steps, value in metres,
+// stored inside the same remembered placement, so handle drags, board-adjust
+// sticks, 🎯 Recenter and Reset board place all stay in sync. Height is the
+// board surface height; distance is board centre to your head, flat plane.
+const HEIGHT_STEP=.05,DIST_STEP=.05,DIST_MIN=.5,DIST_MAX=2.6;
+const clampNum=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function boardHeightM(){return PIVOT.y+placement.y;}
+function boardDistanceM(){const cam=camera.getWorldPosition(new THREE.Vector3());
+ return Math.hypot(setupGroup.position.x-cam.x,setupGroup.position.z-cam.z);}
+function setBoardHeight(m){placement.y=Math.round(clampNum(m-PIVOT.y,-.5,.7)*100)/100;
+ applyPlacement();savePlacement();drawPanels();
+ setStatus('↕ Board height '+boardHeightM().toFixed(2)+' m — remembered on this device');}
+function adjustBoardHeight(dir){setBoardHeight(boardHeightM()+dir*HEIGHT_STEP);}
+function setBoardDistance(m){const target=clampNum(m,DIST_MIN,DIST_MAX);
+ const cam=camera.getWorldPosition(new THREE.Vector3());
+ let dx=setupGroup.position.x-cam.x,dz=setupGroup.position.z-cam.z;
+ const len=Math.hypot(dx,dz);
+ if(len<.05){dx=-Math.sin(placement.rot);dz=-Math.cos(placement.rot);}
+ else{dx/=len;dz/=len;}
+ // Slide along your facing (head -> board): nearer shrinks the gap,
+ // farther grows it. Placement clamps still apply, value shows the truth.
+ placement.x=Math.round(clampNum(cam.x+dx*target-PIVOT.x,-1.3,1.3)*100)/100;
+ placement.z=Math.round(clampNum(cam.z+dz*target-PIVOT.z,-1.1,1.1)*100)/100;
+ applyPlacement();savePlacement();drawPanels();
+ setStatus('⇔ Board distance '+boardDistanceM().toFixed(2)
+  +' m from you — remembered on this device');}
+function adjustBoardDistance(dir){setBoardDistance(boardDistanceM()+dir*DIST_STEP);}
 // ---- Wrapped, auto-fitting canvas text (no clipped panel text) ----
 function wrapLines(x,text,maxWidth){const words=String(text).split(/\s+/).filter(Boolean);
  const lines=[];let line='';
@@ -735,7 +768,13 @@ makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or sa
   voice:[['narrator',()=> '🔊 Narrator: '+onOff(narratorOn)],
    ['voice',()=> '🎙 Voice: '+onOff(voiceOn)],
    ['speak',()=>listening?'🎙 Listening…':'🎙 Speak move']],
-  board:[['boardAdjust',()=> '🎛 Board sticks: '+onOff(loco.boardAdjust)],
+  board:[['heightDown',()=> '↕ Height −'],
+   ['heightInfo',()=> '↕ Height '+boardHeightM().toFixed(2)+' m'],
+   ['heightUp',()=> '↕ Height +'],
+   ['distNear',()=> '⇔ Nearer −'],
+   ['distInfo',()=> '⇔ Distance '+boardDistanceM().toFixed(2)+' m'],
+   ['distFar',()=> '⇔ Farther +'],
+   ['boardAdjust',()=> '🎛 Board sticks: '+onOff(loco.boardAdjust)],
    ['scaleDown',()=> '📏 Board size −'],['scaleUp',()=> '📏 Board size +'],
    ['boardReset',()=> '✋ Reset board place'],
    ['locoMode',()=> '🚶 Move: '+locoLabel()],
@@ -752,8 +791,8 @@ makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or sa
  for(const cat of Object.keys(ITEMS)){
   ITEMS[cat].forEach(([id,label],i)=>{
    const col=i%3,row=Math.floor(i/3);
-   const y=cat==='help'?-.18:.36-row*.14;
-   makePanel(id,-.2+col*.42,y,0,0,.4,.125,label,()=>'',
+   const y=cat==='help'?-.18:cat==='board'?.38-row*.115:.36-row*.14;
+   makePanel(id,-.2+col*.42,y,0,0,.4,cat==='board'?.105:.125,label,()=>'',
     ()=>menuOpen&&menuCat===cat,menuGroup);});}
  // Help text fills the right pane when Help is expanded.
  (function(){const c=document.createElement('canvas');c.width=1024;c.height=460;
@@ -762,7 +801,7 @@ makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or sa
    512,78,960,150,44,'800','#fef9c3',3);
   drawFittedText(x,'Move: left stick walks / floats, right stick flicks to snap-turn, ▲▼ flies. Teleport: left stick forward, point at floor, release.',
    512,218,960,150,40,'600','#ecfdf5',3);
-  drawFittedText(x,'☰ Menu: X / Y / A / B, wrist ☰ or the ☰ panel. Tap a category to expand / collapse. Meta button hold = Quest system, not this app — 🎯 Recenter (or hold Y/B 1s) faces the board.',
+  drawFittedText(x,'☰ Menu → ✋ Board placement: ↕ Height −/+ and ⇔ Nearer/Farther move the board in 5 cm steps, values in metres, remembered. Meta button hold = Quest system — 🎯 Recenter (or hold Y/B 1s) faces the board.',
    512,358,960,150,40,'600','#a7f3d0',3);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   menuHelp=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.56),
@@ -794,7 +833,7 @@ const TUTORIAL=[
  ['🎙 Voice moves','Tap 🎙 Speak move, then say a move like “e2 to e4”, “knight f3” or “castle kingside”. Turn voice or the narrator on and off in the menu under Voice / Narrator.'],
  ['☰ Menus and settings','Press X, Y, A or B, point at the ☰ Menu panel, or point at the ☰ on your wrist. Tap Play, Lessons, Settings, Voice, Board, Help or History to expand that category, tap again to collapse it. Holding the Meta button is the Quest system menu and recenter, not this app — use the 🎯 Recenter button here to face the board again, or hold Y or B for one second.'],
  ['📖 Lessons, puzzles and the bot','In Lessons / Puzzles, start a guided opening lesson or a mate puzzle and follow the yellow arrow. In Play, pick a bot tier from 400 to 1900 — your Elo and name sit above the board.'],
- ['🚶 Move the board, move yourself','Grab the glowing handle on the front edge to move the board; two hands scale and rotate it. Left thumbstick walks and floats you around the room, right stick flicks to snap-turn and pushes up or down to fly.'],
+ ['🚶 Move the board, move yourself','Grab the glowing handle on the front edge to move the board; two hands scale and rotate it. Or open ☰ Menu, tap ✋ Board placement: ↕ Height − and + raise or lower the board, and ⇔ Nearer and Farther slide it toward or away from you, in small 5 centimetre steps with the value shown in metres — remembered on this device. Left thumbstick walks and floats you around the room, right stick flicks to snap-turn and pushes up or down to fly.'],
  ['✔ You are ready','The status panel above the board always tells you the next step. Your move — grab a white piece, or tap 🎙 Speak move. Reopen this tour any time from ❓ Help / Tutorial.']];
 const tutCanvas=document.createElement('canvas');tutCanvas.width=1024;tutCanvas.height=560;
 const tutTex=new THREE.CanvasTexture(tutCanvas);tutTex.colorSpace=THREE.SRGBColorSpace;
@@ -896,7 +935,12 @@ function drawPanels(){menuGroup.visible=menuOpen;
  document.getElementById('botBtn').textContent='🤖 Bot '+botTier;
  document.getElementById('nextBtn').textContent=mode==='play'?'↻ New game':mode==='lesson'?'📖 Next lesson':'🧩 Next puzzle';
  document.getElementById('locoBtn').textContent='🚶 Move: '+locoLabel();
- document.getElementById('menuBtn').textContent=menuOpen?'☰ Close menu':'☰ Menu';}
+ document.getElementById('menuBtn').textContent=menuOpen?'☰ Close menu':'☰ Menu';
+ const hr=document.getElementById('heightRange'),dr=document.getElementById('distRange');
+ if(hr){hr.value=boardHeightM();
+  document.getElementById('heightVal').textContent=boardHeightM().toFixed(2)+' m';}
+ if(dr){dr.value=clampNum(boardDistanceM(),DIST_MIN,DIST_MAX);
+  document.getElementById('distVal').textContent=boardDistanceM().toFixed(2)+' m';}}
 // Help plaque in front of the table — wrapped lines, nothing clipped.
 (function(){const c=document.createElement('canvas');c.width=1280;c.height=440;
  const x=c.getContext('2d');x.fillStyle='rgba(6,20,32,.92)';x.beginPath();
@@ -904,7 +948,7 @@ function drawPanels(){menuGroup.visible=menuOpen;
  x.strokeStyle='#facc15';x.lineWidth=6;x.stroke();
  drawFittedText(x,'Grab a piece: squeeze / hold trigger near it, or point at it and hold the trigger. Drag to a green square, release to drop. Release elsewhere and it returns home. Quick tap-tap also works.',
   640,118,1180,200,50,'800','#fef9c3',4);
- drawFittedText(x,'Left stick moves you, right stick snap-turns / flies. X / Y / A / B or ☰ Menu opens every setting. Grab the glowing handle to move the board.',
+ drawFittedText(x,'Left stick moves you, right stick snap-turns / flies. ☰ Menu → ✋ Board placement: ↕ Height −/+ and ⇔ Nearer/Farther adjust the board in 5 cm steps. Or grab the glowing handle to move it.',
   640,330,1180,170,44,'600','#a7f3d0',3);
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
  const plaque=new THREE.Mesh(new THREE.PlaneGeometry(1.34,.46),
@@ -1132,6 +1176,14 @@ function activatePanel(id){const now=performance.now();
  else if(id==='settings'){settingsOpen=!settingsOpen;if(settingsOpen)historyOpen=false;drawPanels();}
  else if(id==='history'){historyOpen=!historyOpen;if(historyOpen)settingsOpen=false;drawPanels();}
  else if(id==='boardReset')resetPlacement();
+ else if(id==='heightDown')adjustBoardHeight(-1);
+ else if(id==='heightUp')adjustBoardHeight(1);
+ else if(id==='heightInfo')setStatus('↕ Board height '+boardHeightM().toFixed(2)
+  +' m — Height − / + move it in 5 cm steps, remembered on this device');
+ else if(id==='distNear')adjustBoardDistance(-1);
+ else if(id==='distFar')adjustBoardDistance(1);
+ else if(id==='distInfo')setStatus('⇔ Board distance '+boardDistanceM().toFixed(2)
+  +' m from you — Nearer / Farther slide it in 5 cm steps, remembered on this device');
  else if(id==='scaleDown')scaleBoard(.9);
  else if(id==='scaleUp')scaleBoard(1.1);
  else if(id==='histPrev')reviewStep(-1);
@@ -1206,7 +1258,9 @@ function recenter(){const boardPos=setupGroup.getWorldPosition(new THREE.Vector3
  rig.position.y=RIG_HOME.y;clampRig();
  [0,1].forEach(i=>haptic(renderer.xr.getController(i),.85,90));
  playSound('drop');
- setStatus('🎯 Recentered — you are facing the board. Your move — grab a white piece');}
+ drawPanels();
+ setStatus('🎯 Recentered — you are facing the board (⇔ distance '
+  +boardDistanceM().toFixed(2)+' m). Your move — grab a white piece');}
 const RIG_HOME={x:0,y:1.55,z:.55};
 function resetPosition(){rig.position.set(RIG_HOME.x,RIG_HOME.y,RIG_HOME.z);
  rig.rotation.set(0,0,0);yaw=0;pitch=-.32;
@@ -1216,7 +1270,9 @@ function answerConfirm(yes){if(!pendingConfirm)return;
  if(yes)attemptMove(m,'confirm');
  else{selected=null;legalCache=[];drawHints();setStatus('Move cancelled — your move');}}
 function resetPlacement(){placement={x:0,y:0,z:0,rot:0,scale:1};
- applyPlacement();savePlacement();setStatus('Board placement reset');}
+ applyPlacement();savePlacement();drawPanels();
+ setStatus('Board placement reset — ↕ height '+boardHeightM().toFixed(2)
+  +' m, ⇔ distance '+boardDistanceM().toFixed(2)+' m');}
 function scaleBoard(f){placement.scale=Math.max(.6,Math.min(1.8,placement.scale*f));
  applyPlacement();savePlacement();
  setStatus('Board size '+Math.round(placement.scale*100)+'%');}
@@ -1292,9 +1348,11 @@ function updateBoardDrag(){if(!boardDrag)return;
  clampPlacement();applyPlacement();}
 function endBoardDrag(i,source){if(!boardDrag)return false;
  if(!boardDrag.hands.some(h=>h.i===i&&h.source===source))return false;
- boardDrag=null;savePlacement();
+ boardDrag=null;savePlacement();drawPanels();
  setStatus('Board placed — size '+Math.round(placement.scale*100)
-  +'%, remembered on this device');playSound('drop');return true;}
+  +'%, ↕ height '+boardHeightM().toFixed(2)+' m, ⇔ distance '
+  +boardDistanceM().toFixed(2)+' m, remembered on this device');
+ playSound('drop');return true;}
 function controllerPress(ctl,i,source){ensureAudio();
  const ray=rayFromController(ctl);
  const ctlPos=new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld);
@@ -1407,7 +1465,7 @@ function pollThumbsticks(dt){pollButtons();
     thumbCooldown=now;setStatus('🎛 Board rotated — board-adjust mode (right-stick click to move you again)');return;}
    if(Math.abs(st.ay)>.65){placement.y=Math.max(-.5,Math.min(.7,placement.y+(st.ay<0?.04:-.04)));
     applyPlacement();savePlacement();thumbCooldown=now;
-    setStatus('🎛 Board height adjusted — board-adjust mode');return;}}
+    setStatus('🎛 ↕ Board height '+boardHeightM().toFixed(2)+' m — board-adjust mode');return;}}
   return;}
  if(loco.mode==='off'||anyGrab()){teleportMarker.visible=false;teleportLine.visible=false;return;}
  const dead=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82;
@@ -1512,8 +1570,10 @@ addEventListener('pointermove',e=>{
  const dx=e.clientX-drag[0],dy=e.clientY-drag[1];
  moved+=Math.abs(dx)+Math.abs(dy);yaw=Math.max(-.9,Math.min(.9,yaw-dx*.004));pitch=Math.max(-1,Math.min(.25,pitch-dy*.004));drag=[e.clientX,e.clientY];});
 addEventListener('pointerup',e=>{
- if(mouseBoardDrag){mouseBoardDrag=null;savePlacement();
-  setStatus('Board placed — remembered on this device');return;}
+ if(mouseBoardDrag){mouseBoardDrag=null;savePlacement();drawPanels();
+  setStatus('Board placed — ↕ height '+boardHeightM().toFixed(2)
+   +' m, ⇔ distance '+boardDistanceM().toFixed(2)
+   +' m, remembered on this device');return;}
  if(mouseGrab){const pt=dragPlanePoint(mouseRay(e));
   if(pt){mouseGrab.mesh.position.x=Math.max(-4.35*SQ,Math.min(4.35*SQ,pt.x));
    mouseGrab.mesh.position.z=Math.max(-4.35*SQ,Math.min(4.35*SQ,pt.z));
@@ -1601,6 +1661,12 @@ document.getElementById('nextBtn').onclick=()=>activatePanel('next');
 document.getElementById('boardMinus').onclick=()=>scaleBoard(.9);
 document.getElementById('boardPlus').onclick=()=>scaleBoard(1.1);
 document.getElementById('boardReset').onclick=()=>resetPlacement();
+document.getElementById('heightDownBtn').onclick=()=>adjustBoardHeight(-1);
+document.getElementById('heightUpBtn').onclick=()=>adjustBoardHeight(1);
+document.getElementById('distNearBtn').onclick=()=>adjustBoardDistance(-1);
+document.getElementById('distFarBtn').onclick=()=>adjustBoardDistance(1);
+document.getElementById('heightRange').oninput=e=>setBoardHeight(parseFloat(e.target.value));
+document.getElementById('distRange').oninput=e=>setBoardDistance(parseFloat(e.target.value));
 document.getElementById('menuBtn').onclick=()=>toggleMenu();
 document.getElementById('locoBtn').onclick=()=>cycleLoco();
 document.getElementById('resetPosBtn').onclick=()=>resetPosition();
