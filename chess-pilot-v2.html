@@ -607,7 +607,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.5 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.6 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -834,7 +834,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.8.5</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.8.6</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -955,6 +955,7 @@
             <details class="set-cat">
                 <summary class="text-slate-300">📱 App</summary>
                 <div class="set-body">
+                    <div class="set-row"><button id="toggleDailyNotify" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🔔 Daily alert: OFF</button><span class="set-desc">One alert a day at most for the daily puzzle. Only turns on when you tap it, and never alerts while you are in the app. Setting is remembered on this device.</span></div>
                     <div class="set-row"><button id="btnWatchTutorial" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🎬 Watch tutorial video</button><span class="set-desc">Video explaining everything in the app — 8 sections, back and forth.</span></div>
                     <div class="set-row"><button type="button" data-support-feedback class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">💬 Support &amp; Feedback</button><span class="set-desc">Bugs, help, ideas.</span></div>
                 </div>
@@ -1107,10 +1108,12 @@
                         <div id="puzzleProgress" class="text-xs font-bold text-amber-200"></div>
                         <div class="flex flex-wrap gap-2">
                             <button id="btnDailyPuzzle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">Daily Puzzle</button>
+                            <button id="btnDailyNotifyPuzzle" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🔔 Daily alert: OFF</button>
                             <button id="btnNameThatMate" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Name That Mate</button>
                             <button id="btnResetPuzzleProgress" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Reset Progress</button>
                             <button id="btnPuzzleNextTop" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition" title="Random puzzle — cycles through all of them without repeats (N)">Next Puzzle ▶</button>
                         </div>
+                        <p id="dailyNotifyStatus" class="text-[11px] text-slate-400"></p>
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Difficulty:</span>
                             <button data-puzzle-filter="0" class="puzzle-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">All</button>
@@ -7151,20 +7154,108 @@ function dailyPuzzle() {
 }
 
 
-// Daily reminder removed (v2.8.5): the app never requests that
-// permission and never sends alerts. Clean up the old daily
-// reminder registration/cache on existing installs, silently.
-function cleanupLegacyDailyNotify() {
+// ---- Daily puzzle alert (v2.8.6, clean opt-in) ----
+// Rules that keep this from looking like spam:
+//  * Permission is requested ONLY when the player taps the toggle ON.
+//    Nothing prompts on load, ever, and a "no" is never re-asked.
+//  * At most ONE alert per calendar day: the service worker checks the
+//    last-alert date before showing, uses a fixed tag (alerts replace,
+//    never stack), and skips the alert if the app is already open.
+//  * Opening today's daily puzzle marks today done, so no alert follows.
+//  * Turning the toggle OFF unregisters the background check at once.
+const DAILY_NOTIFY_CACHE = 'luminachess-notify-v2';
+function dailyNotifyOn() {
+    try { return localStorage.getItem('luminachess_daily_notify') === '1'; } catch (_) { return false; }
+}
+function dailyNotifyDateKey(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function updateDailyNotifyButtons(status) {
+    const on = dailyNotifyOn();
+    ['btnDailyNotifyPuzzle', 'toggleDailyNotify'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.textContent = on ? '🔔 Daily alert: ON' : '🔔 Daily alert: OFF';
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const el = document.getElementById('dailyNotifyStatus');
+    if (el && status !== undefined) el.textContent = status;
+}
+async function writeDailyNotifyState() {
+    if (!('caches' in window)) return;
+    let last = '';
+    try { last = localStorage.getItem('luminachess_daily_notified') || ''; } catch (_) {}
+    const state = { enabled: dailyNotifyOn(), lastNotified: last };
     try {
-        localStorage.removeItem('luminachess_daily_notify');
-        localStorage.removeItem('luminachess_daily_notified');
+        const cache = await caches.open(DAILY_NOTIFY_CACHE);
+        await cache.put('./daily-notify-state.json',
+            new Response(JSON.stringify(state), { headers: { 'Content-Type': 'application/json' } }));
     } catch (_) {}
-    if ('caches' in window) caches.delete('luminachess-notify-v1').catch(() => {});
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.ready.then(reg => {
-            if (reg && reg.periodicSync) reg.periodicSync.unregister('daily-puzzle').catch(() => {});
-        }).catch(() => {});
+}
+async function registerDailyNotify() {
+    if (!('serviceWorker' in navigator)) return false;
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        if (!reg.periodicSync) return false;
+        // Ask for a background check about twice a day; the worker's
+        // date guard still allows at most one alert per calendar day.
+        await reg.periodicSync.register('daily-puzzle', { minInterval: 12 * 60 * 60 * 1000 });
+        return true;
+    } catch (_) { return false; }
+}
+async function toggleDailyNotify() {
+    if (dailyNotifyOn()) {
+        try { localStorage.setItem('luminachess_daily_notify', '0'); } catch (_) {}
+        await writeDailyNotifyState();
+        if ('serviceWorker' in navigator) {
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                if (reg.periodicSync) await reg.periodicSync.unregister('daily-puzzle');
+            } catch (_) {}
+        }
+        updateDailyNotifyButtons('Daily alert off. No more alerts.');
+        return;
     }
+    // Explicit opt-in tap: the only place permission is ever requested.
+    if (!('Notification' in window)) {
+        updateDailyNotifyButtons('This browser does not support alerts.');
+        return;
+    }
+    let permission = Notification.permission;
+    if (permission === 'default') {
+        try { permission = await Notification.requestPermission(); } catch (_) { permission = 'denied'; }
+    }
+    if (permission !== 'granted') {
+        updateDailyNotifyButtons('Alerts are blocked for this site in your browser settings. Turn them on there, then tap again.');
+        return;
+    }
+    try { localStorage.setItem('luminachess_daily_notify', '1'); } catch (_) {}
+    await writeDailyNotifyState();
+    const registered = await registerDailyNotify();
+    updateDailyNotifyButtons(registered
+        ? 'On — one alert a day at most, and none while you are in the app. Nothing sent now.'
+        : 'On, but this browser needs the installed app for background alerts. One a day at most.');
+}
+function initDailyNotify() {
+    // Never prompts and never sends anything on load. If the player
+    // already opted in, quietly refresh the background registration;
+    // if permission was revoked in the browser, switch the toggle off.
+    if ('caches' in window) caches.delete('luminachess-notify-v1').catch(() => {});
+    if (!dailyNotifyOn()) { updateDailyNotifyButtons(''); return; }
+    if (!('Notification' in window) || Notification.permission !== 'granted') {
+        try { localStorage.setItem('luminachess_daily_notify', '0'); } catch (_) {}
+        writeDailyNotifyState();
+        updateDailyNotifyButtons('');
+        return;
+    }
+    updateDailyNotifyButtons('On — one alert a day at most.');
+    writeDailyNotifyState();
+    registerDailyNotify();
+}
+function markDailyPuzzleSeen() {
+    // Already played/opened today's puzzle: no alert needed today.
+    try { localStorage.setItem('luminachess_daily_notified', dailyNotifyDateKey()); } catch (_) {}
+    if (dailyNotifyOn()) writeDailyNotifyState();
 }
 function openDailyPuzzle() {
     document.querySelectorAll('.tab-btn').forEach(b => {
@@ -7271,6 +7362,7 @@ function setPuzzleFilter(filter) {
 // ---- Puzzle play ----
 function startPuzzle(puzzle, isDaily = false, cycle = null) {
     if (online) { narrate('Leave the online room first — puzzles are separate from online games.'); return; }
+    if (isDaily) markDailyPuzzleSeen();
     enterBoardPosition(puzzle.fen);
     modeState = 'puzzle';
     currentPattern = null;
@@ -8597,7 +8689,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.8.5';
+const APP_VERSION = 'v2.8.6';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -10167,7 +10259,9 @@ function init() {
     document.getElementById('btnLessonNext').addEventListener('click', pickAnotherLesson);
     document.getElementById('btnLessonNewGame').addEventListener('click', newGameFromLesson);
     document.getElementById('btnDailyPuzzle').addEventListener('click', () => startPuzzle(dailyPuzzle(), true));
-    cleanupLegacyDailyNotify();
+    document.getElementById('btnDailyNotifyPuzzle').addEventListener('click', toggleDailyNotify);
+    document.getElementById('toggleDailyNotify').addEventListener('click', toggleDailyNotify);
+    initDailyNotify();
     if (location.hash === '#daily-puzzle') {
         try { history.replaceState(null, '', location.pathname); } catch (_) {}
         openDailyPuzzle();
@@ -10933,7 +11027,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.8.5 -->
+<!-- PopMash Support & Suggest popup v2.8.6 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -10961,7 +11055,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.8.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.8.6', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
