@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>LuminaChess VR</title>
-<meta name="description" content="Play LuminaChess in immersive VR — 3D board, controller or voice moves, vs bot.">
+<meta name="description" content="Play LuminaChess in immersive VR — grab and drag 3D pieces, narrator and voice moves, vs bot.">
 <link rel="icon" href="../icon-192.png">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#070826;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -14,7 +14,7 @@ h1{margin:0;font-size:26px}h1 span{color:#34d399}
 button,a.btn{border:2px solid #34d399;background:#065f46;color:#fff;font-weight:800;font-size:16px;padding:12px 22px;border-radius:999px;cursor:pointer;text-decoration:none}
 button:disabled{opacity:.45}
 button.alt,a.alt{background:#17172a;border-color:#facc15;color:#fff8ec}
-.small{font-size:12px;color:#94a3b8}
+.small{font-size:12px;color:#94a3b8;max-width:760px;line-height:1.5}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head><body>
@@ -24,20 +24,28 @@ button.alt,a.alt{background:#17172a;border-color:#facc15;color:#fff8ec}
 <div class="row">
 <button id="enter" disabled>🥽 Enter VR</button>
 <button id="voice" class="alt">🎙 Voice move</button>
+<button id="narratorBtn" class="alt">🔊 Narrator: ON</button>
+<button id="voiceBtn" class="alt">🎙 Voice: ON</button>
 <button id="new" class="alt">↻ New game</button>
 <a class="btn alt" href="../">← LuminaChess</a>
 </div>
-<div class="small">Quest: Enter VR, point controller at a piece, trigger, then point at its square. No headset? Drag to look, tap piece then square. Say “e2 to e4” or “knight f3” with Voice.</div>
+<div class="small">Quest: Enter VR, then <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag it to a green square and release to drop it. Release anywhere else and it returns home. A quick tap still works too: tap a piece, then tap its square. In VR, point at the Narrator / Speak / Voice panels to toggle narration, talk, or switch voice off. Say “e2 to e4”, “knight f3” or “castle kingside” with Voice. No headset? Drag a piece with mouse or finger, or drag empty space to look around. · v2.9.5</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
 const statusEl=document.getElementById('status');
 const VAL={p:100,n:320,b:330,r:500,q:900,k:20000};
 let board,turn,castle,ep,half,selected=null,legalCache=[],over=false,player='w',thinking=false;
-function reset(){board=Array.from({length:8},()=>Array(8).fill(null));
+let grabs=[null,null],mouseGrab=null,pieceMeshes={},hoverSquare=null;
+function loadSetting(key){try{return localStorage.getItem(key)!=='off';}catch(e){return true;}}
+let narratorOn=loadSetting('luminachess-vr-narrator'),voiceOn=loadSetting('luminachess-vr-voice');
+function saveSetting(key,on){try{localStorage.setItem(key,on?'on':'off');}catch(e){}}
+function reset(announce){board=Array.from({length:8},()=>Array(8).fill(null));
  const back=['r','n','b','q','k','b','n','r'];
  for(let f=0;f<8;f++){board[0][f]='b'+back[f];board[1][f]='bp';board[6][f]='wp';board[7][f]='w'+back[f];}
- turn='w';castle={wK:1,wQ:1,bK:1,bQ:1};ep=null;half=0;selected=null;over=false;thinking=false;syncPieces();setStatus('Your move — White');}
+ turn='w';castle={wK:1,wQ:1,bK:1,bQ:1};ep=null;half=0;selected=null;legalCache=[];over=false;thinking=false;
+ grabs=[null,null];mouseGrab=null;syncPieces();setStatus('Your move — White');
+ if(announce){if(window.speechSynthesis)speechSynthesis.cancel();speak('New game. Your move, White.');}}
 const inside=(r,f)=>r>=0&&r<8&&f>=0&&f<8, opp=c=>c==='w'?'b':'w';
 function pseudo(b,r,f,epSq,cast){
  const p=b[r][f];if(!p)return[];const c=p[0],t=p[1],out=[];
@@ -83,7 +91,113 @@ function botMove(){const moves=legal(board,'b',ep,castle);if(!moves.length)retur
  let best=1e9,picks=[];for(const m of moves){const s=search(applyTo(board,m),'w',2,-1e9,1e9,m.dbl?[(m.fr+m.tr)/2,m.ff]:null);
   if(s<best-1){best=s;picks=[m];}else if(Math.abs(s-best)<=25)picks.push(m);}
  return picks[Math.floor(Math.random()*picks.length)];}
+// __PURE_START__ (SAN, spoken chess, voice-command parsing — no DOM/THREE)
+const sqName=(r,f)=>'abcdefgh'[f]+(8-r);
+const FILE_SPOKEN={a:'ay',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'gee',h:'aitch'};
+const RANK_SPOKEN={'1':'one','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight'};
+const PIECE_SPOKEN={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight piece',p:'pawn'};
+const spokenSquare=sq=>FILE_SPOKEN[sq[0]]+' '+RANK_SPOKEN[sq[1]];
+// SAN (display text, e.g. Rac1) -> spoken chess (e.g. "ay-file rook to see one")
+function speakSAN(san){
+ let s=san,end='';
+ if(s.endsWith('#')){end=', checkmate';s=s.slice(0,-1);}
+ else if(s.endsWith('+')){end=', check';s=s.slice(0,-1);}
+ if(s==='O-O')return 'castle kingside'+end;
+ if(s==='O-O-O')return 'castle queenside'+end;
+ let promo='';
+ const pm=s.match(/=([QRBN])$/);
+ if(pm){promo=', promotes to '+PIECE_SPOKEN[pm[1].toLowerCase()];s=s.slice(0,-2);}
+ const dest=s.slice(-2),head=s.slice(0,-2),capture=head.endsWith('x');
+ const core=capture?head.slice(0,-1):head;
+ if(/^[a-h]$/.test(core))return FILE_SPOKEN[core]+' pawn takes '+spokenSquare(dest)+promo+end;
+ if(core==='')return 'pawn to '+spokenSquare(dest)+promo+end;
+ const piece=PIECE_SPOKEN[core[0].toLowerCase()],dis=core.slice(1);
+ let who=piece;
+ if(/^[a-h]$/.test(dis))who=FILE_SPOKEN[dis]+'-file '+piece;
+ else if(/^[1-8]$/.test(dis))who=piece+' from rank '+RANK_SPOKEN[dis];
+ else if(/^[a-h][1-8]$/.test(dis))who=piece+' from '+spokenSquare(dis);
+ return who+(capture?' takes ':' to ')+spokenSquare(dest)+promo+end;}
+const FILE_WORDS={ay:'a',bee:'b',be:'b',see:'c',sea:'c',dee:'d',ee:'e',eff:'f',gee:'g',aitch:'h'};
+const RANK_WORDS={one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8'};
+function normalizeVoice(raw){
+ let t=(' '+String(raw||'').toLowerCase()+' ').replace(/[^a-z0-9 ]/g,' ');
+ t=t.replace(/\bnight\b/g,'knight').replace(/\bking side\b/g,'kingside').replace(/\bqueen side\b/g,'queenside')
+    .replace(/\bshort castle\b/g,'castle kingside').replace(/\blong castle\b/g,'castle queenside');
+ t=t.replace(/\b(ay|bee|be|see|sea|dee|ee|eff|gee|aitch)\s+(one|two|three|four|five|six|seven|eight|[1-8])\b/g,
+   (m,f,r)=>' '+FILE_WORDS[f]+(RANK_WORDS[r]||r)+' ');
+ t=t.replace(/\b([a-h])\s+(one|two|three|four|five|six|seven|eight)\b/g,(m,f,r)=>' '+f+RANK_WORDS[r]+' ');
+ t=t.replace(/\b([a-h])\s+([1-8])\b/g,' $1$2 ');
+ return t.replace(/\s+/g,' ').trim();}
+// Parse one spoken chess command against the legal moves. Ordinary speech
+// returns {none:true} and is ignored; chess-like but unusable returns {error}.
+function parseVoiceCommand(raw,moves,bd){
+ const t=normalizeVoice(raw);
+ if(!t)return{none:true};
+ if(/\bnew game\b/.test(t))return{action:'new'};
+ const pieceWord=(t.match(/\b(knight|bishop|rook|queen|king|pawn)\b/)||[])[1];
+ const type=pieceWord?{knight:'n',bishop:'b',rook:'r',queen:'q',king:'k',pawn:'p'}[pieceWord]:null;
+ if(/\bcastl/.test(t)){
+  const side=/queenside|\blong\b/.test(t)?'Q':/kingside|\bshort\b/.test(t)?'K':null;
+  const cand=moves.filter(m=>m.castle&&(!side||m.castle===side));
+  if(cand.length===1)return{move:cand[0]};
+  if(cand.length>1)return{error:'Castle which side? Say castle kingside or castle queenside'};
+  return{error:'Castling is not legal right now'};}
+ const squares=[...t.matchAll(/\b([a-h])([1-8])\b/g)].map(m=>[8-(+m[2]),m[1].charCodeAt(0)-97]);
+ const promoWord=(t.match(/promot\w*(?: to)? (knight|bishop|rook|queen)\b/)||[])[1];
+ if(promoWord&&promoWord!=='queen')return{error:'Promotion here is to a queen'};
+ const chessy=!!(type||squares.length||/\b(takes|captures|check|checkmate|promot)/.test(t));
+ if(!chessy)return{none:true};
+ if(squares.length>=2){
+  const cand=moves.filter(m=>m.fr===squares[0][0]&&m.ff===squares[0][1]&&m.tr===squares[1][0]&&m.tf===squares[1][1]
+   &&(!type||bd[m.fr][m.ff][1]===type));
+  if(cand.length)return{move:cand[0]};
+  return{error:'That is not a legal move — try “e2 to e4”'};}
+ if(squares.length===1){
+  let cand=moves.filter(m=>m.tr===squares[0][0]&&m.tf===squares[0][1]);
+  if(type)cand=cand.filter(m=>bd[m.fr][m.ff][1]===type);
+  if(/\b(takes|captures|capture|taking)\b/.test(t))cand=cand.filter(m=>bd[m.tr][m.tf]||m.ep);
+  // Origin-file hints: "a rook to c1", "e takes d5". Only applied when they
+  // actually narrow a choice, so "a knight to f3" (article) still works.
+  const fileHint=(t.match(/\b([a-h])\s+(knight|bishop|rook|queen|king|pawn|takes|captures)\b/)||[])[1];
+  if(fileHint&&cand.length>1){
+   const narrowed=cand.filter(m=>m.ff===fileHint.charCodeAt(0)-97);
+   if(narrowed.length)cand=narrowed;}
+  const rankHint=(t.match(/\b(?:from|on) rank ([1-8])\b/)||[])[1];
+  if(rankHint&&cand.length>1){
+   const narrowed=cand.filter(m=>m.fr===8-(+rankHint));
+   if(narrowed.length)cand=narrowed;}
+  if(cand.length===1)return{move:cand[0]};
+  if(cand.length>1)return{error:'Which '+(pieceWord==='knight'?'knight piece':pieceWord||'piece')+
+   '? Say the starting square, like “'+sqName(cand[0].fr,cand[0].ff)+' to '+sqName(cand[0].tr,cand[0].tf)+'”'};
+  return{error:'That is not a legal move — try “knight f3” or “e2 to e4”'};}
+ return{error:'Say a move like “e2 to e4” or “knight f3”'};}
+// __PURE_END__
+function sanBase(m){const p=board[m.fr][m.ff];
+ if(m.castle)return m.castle==='K'?'O-O':'O-O-O';
+ const capture=!!(board[m.tr][m.tf]||m.ep),dest=sqName(m.tr,m.tf);
+ if(p[1]==='p')return (capture?'abcdefgh'[m.ff]+'x':'')+dest+(m.promo?'=Q':'');
+ let dis='';
+ const others=legal(board,turn,ep,castle).filter(x=>!(x.fr===m.fr&&x.ff===m.ff)
+  &&x.tr===m.tr&&x.tf===m.tf&&board[x.fr][x.ff]===p);
+ if(others.length){
+  if(others.every(o=>o.ff!==m.ff))dis='abcdefgh'[m.ff];
+  else if(others.every(o=>o.fr!==m.fr))dis=String(8-m.fr);
+  else dis=sqName(m.fr,m.ff);}
+ return p[1].toUpperCase()+dis+(capture?'x':'')+dest;}
+let narratorVoice=null;
+function pickNarratorVoice(){if(!window.speechSynthesis)return;
+ const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+ const male=/daniel|george|ryan|arthur|brian|christopher|eric|guy|male/i;
+ narratorVoice=vs.find(v=>/en[-_]GB/i.test(v.lang)&&male.test(v.name))
+  ||vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>male.test(v.name))||vs[0]||null;}
+if(window.speechSynthesis){pickNarratorVoice();speechSynthesis.onvoiceschanged=pickNarratorVoice;}
+function speak(text){if(!narratorOn||!window.speechSynthesis)return;
+ try{const u=new SpeechSynthesisUtterance(text);
+  if(narratorVoice)u.voice=narratorVoice;
+  u.lang=(narratorVoice&&narratorVoice.lang)||'en-GB';u.rate=.95;u.pitch=.95;
+  speechSynthesis.speak(u);}catch(e){}}
 function doMove(m){const p=board[m.fr][m.ff],cap=board[m.tr][m.tf];
+ let san=sanBase(m);const who=p[0]===player?'You':'Bot';
  board=applyTo(board,m);
  if(p[1]==='k'){castle[p[0]+'K']=0;castle[p[0]+'Q']=0;}
  if((m.fr===7&&m.ff===0)||(m.tr===7&&m.tf===0))castle.wQ=0;
@@ -92,11 +206,16 @@ function doMove(m){const p=board[m.fr][m.ff],cap=board[m.tr][m.tf];
  if((m.fr===0&&m.ff===7)||(m.tr===0&&m.tf===7))castle.bK=0;
  ep=m.dbl?[(m.fr+m.tr)/2,m.ff]:null;half=(p[1]==='p'||cap||m.ep)?0:half+1;turn=opp(turn);selected=null;legalCache=[];
  syncPieces();const moves=legal(board,turn,ep,castle),k=kingSq(board,turn),chk=attacked(board,k[0],k[1],opp(turn));
- if(!moves.length){over=true;setStatus(chk?(turn==='w'?'Checkmate — bot wins. New game?':'Checkmate — you win! 🎉'):'Stalemate — draw.');return;}
- if(half>=100){over=true;setStatus('Draw — 50-move rule.');return;}
- setStatus(turn===player?('Your move'+(chk?' — check!':'')):('Bot thinking…'+(chk?' check!':'')));
- if(turn!==player&&!over){thinking=true;setTimeout(()=>{const bm=botMove();thinking=false;if(bm&&!over)doMove(bm);},450);}}
-const sqName=(r,f)=>'abcdefgh'[f]+(8-r);
+ san+=(!moves.length&&chk)?'#':(chk?'+':'');
+ const spoken=(who==='You'?'You played ':'Bot played ')+speakSAN(san);
+ if(!moves.length){over=true;
+  setStatus(who+': '+san+(chk?(turn==='w'?' — checkmate, bot wins. New game?':' — checkmate, you win! 🎉'):' — stalemate, draw.'));
+  speak(spoken+(chk?'':', stalemate, draw'));return;}
+ if(half>=100){over=true;setStatus(who+': '+san+' — draw, 50-move rule.');
+  speak(spoken+', draw by the fifty-move rule');return;}
+ setStatus(turn===player?('Bot: '+san+' — your move'+(chk?' — check!':'')):('You: '+san+' — bot thinking…'));
+ speak(spoken);
+ if(turn!==player&&!over){thinking=true;setTimeout(()=>{const bm=botMove();thinking=false;if(bm&&!over)doMove(bm);},600);}}
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;
 document.body.appendChild(renderer.domElement);
@@ -125,6 +244,45 @@ function setStatus(s){statusEl.textContent=s;const x=statusCanvas.getContext('2d
  if(x.roundRect)x.roundRect(6,6,1012,116,34);else x.rect(6,6,1012,116);x.fill();
  x.strokeStyle='#34d399';x.lineWidth=5;x.stroke();x.fillStyle='#ecfdf5';x.font='800 46px system-ui';
  x.textAlign='center';x.textBaseline='middle';x.fillText(s,512,66);statusTex.needsUpdate=true;}
+// In-world control panels: Narrator toggle, Speak (voice move), Voice toggle.
+const panels=[];
+function makePanel(id,x,z,ry){const c=document.createElement('canvas');c.width=640;c.height=200;
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.6,.1875),
+  new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
+ mesh.position.set(x,1.58,z);mesh.rotation.y=ry;mesh.userData.panel=id;scene.add(mesh);
+ const panel={id,mesh,canvas:c,tex};panels.push(panel);return panel;}
+makePanel('narrator',-.68,-1.3,.34);makePanel('speak',0,-1.42,0);makePanel('voice',.68,-1.3,-.34);
+let listening=false;
+function drawPanels(){for(const panel of panels){const x=panel.canvas.getContext('2d');
+  const on=panel.id==='narrator'?narratorOn:panel.id==='voice'?voiceOn:true;
+  x.clearRect(0,0,640,200);x.fillStyle=on?'rgba(6,60,44,.92)':'rgba(30,32,48,.92)';x.beginPath();
+  if(x.roundRect)x.roundRect(6,6,628,188,42);else x.rect(6,6,628,188);x.fill();
+  x.strokeStyle=on?'#34d399':'#64748b';x.lineWidth=7;x.stroke();
+  x.fillStyle='#ecfdf5';x.textAlign='center';x.textBaseline='middle';
+  const label=panel.id==='narrator'?('🔊 Narrator: '+(narratorOn?'ON':'OFF'))
+   :panel.id==='voice'?('🎙 Voice: '+(voiceOn?'ON':'OFF'))
+   :(listening?'🎙 Listening…':'🎙 Speak move');
+  x.font='800 58px system-ui';x.fillText(label,320,82);
+  x.font='600 36px system-ui';x.fillStyle='#a7f3d0';
+  x.fillText(panel.id==='speak'?'point + trigger, then talk':'point + trigger to toggle',320,148);
+  panel.tex.needsUpdate=true;}
+ document.getElementById('narratorBtn').textContent='🔊 Narrator: '+(narratorOn?'ON':'OFF');
+ document.getElementById('voiceBtn').textContent='🎙 Voice: '+(voiceOn?'ON':'OFF');}
+// Help plaque in front of the table.
+(function(){const c=document.createElement('canvas');c.width=1280;c.height=320;
+ const x=c.getContext('2d');x.fillStyle='rgba(6,20,32,.9)';x.beginPath();
+ if(x.roundRect)x.roundRect(6,6,1268,308,40);else x.rect(6,6,1268,308);x.fill();
+ x.strokeStyle='#facc15';x.lineWidth=6;x.stroke();x.fillStyle='#fef9c3';x.textAlign='center';
+ x.font='800 52px system-ui';x.fillText('Grab a piece: squeeze / hold trigger near it,',640,78);
+ x.fillText('or point at it and hold the trigger.',640,142);
+ x.fillText('Drag to a green square, release to drop.',640,206);
+ x.font='600 44px system-ui';x.fillStyle='#a7f3d0';
+ x.fillText('Release elsewhere = piece returns · quick tap-tap also works',640,268);
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+ const plaque=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.325),
+  new THREE.MeshBasicMaterial({map:tex,transparent:true}));
+ plaque.position.set(0,.64,-.4);plaque.rotation.x=-.55;scene.add(plaque);})();
 const SQ=.105,boardGroup=new THREE.Group();boardGroup.position.set(0,.92,-.95);scene.add(boardGroup);
 const table=new THREE.Mesh(new THREE.CylinderGeometry(.72,.6,.9,32),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.5,metalness:.3}));
 table.position.set(0,.45,-.95);scene.add(table);
@@ -164,11 +322,18 @@ function pieceMesh(p){const g=new THREE.Group(),mat=p[0]==='w'?whiteMat:blackMat
  return g;}
 let pieceGroup=new THREE.Group();boardGroup.add(pieceGroup);
 const hintGroup=new THREE.Group();boardGroup.add(hintGroup);
+const hoverRing=new THREE.Mesh(new THREE.RingGeometry(.044,.054,28),
+ new THREE.MeshBasicMaterial({color:0xfacc15,side:THREE.DoubleSide,transparent:true,opacity:.95}));
+hoverRing.rotation.x=-Math.PI/2;hoverRing.position.y=.015;hoverRing.visible=false;boardGroup.add(hoverRing);
+const dropRing=new THREE.Mesh(new THREE.RingGeometry(.04,.052,4),
+ new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide,transparent:true,opacity:.95}));
+dropRing.rotation.x=-Math.PI/2;dropRing.rotation.z=Math.PI/4;dropRing.position.y=.016;dropRing.visible=false;boardGroup.add(dropRing);
 function syncPieces(){boardGroup.remove(pieceGroup);pieceGroup=new THREE.Group();boardGroup.add(pieceGroup);
+ pieceMeshes={};
  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=board[r][f];if(!p)continue;
   const m=pieceMesh(p);m.position.set((f-3.5)*SQ,.01,(r-3.5)*SQ);
   if(p[0]==='b')m.rotation.y=Math.PI;
-  m.traverse(o=>{o.userData.square=[r,f];});pieceGroup.add(m);}
+  m.traverse(o=>{o.userData.square=[r,f];});pieceGroup.add(m);pieceMeshes[r+','+f]=m;}
  drawHints();}
 function drawHints(){while(hintGroup.children.length)hintGroup.remove(hintGroup.children[0]);
  if(!selected)return;const[r,f]=selected;
@@ -178,47 +343,232 @@ function drawHints(){while(hintGroup.children.length)hintGroup.remove(hintGroup.
   const dot=new THREE.Mesh(cap?new THREE.RingGeometry(.04,.05,28):new THREE.CircleGeometry(.017,20),
    new THREE.MeshBasicMaterial({color:cap?0xef4444:0x22c55e,side:THREE.DoubleSide}));
   dot.rotation.x=-Math.PI/2;dot.position.set((m.tf-3.5)*SQ,.014,(m.tr-3.5)*SQ);hintGroup.add(dot);}}
-function tapSquare(r,f){if(over||thinking||turn!==player)return;
+const canPlay=()=>!over&&!thinking&&turn===player;
+const anyGrab=()=>!!(mouseGrab||grabs[0]||grabs[1]);
+function tapSquare(r,f){if(!canPlay())return;
  if(selected){const m=legalCache.find(x=>x.tr===r&&x.tf===f);
   if(m){doMove(m);return;}}
  const p=board[r][f];
  if(p&&p[0]===player){selected=[r,f];legalCache=legal(board,player,ep,castle).filter(m=>m.fr===r&&m.ff===f);
   setStatus(sqName(r,f)+' selected — pick a square');drawHints();}
  else{selected=null;legalCache=[];drawHints();}}
+// ---- Grab / drag / drop ----
+function haptic(ctl,intensity,ms){try{const src=ctl&&ctl.userData.inputSource;
+ const act=src&&src.gamepad&&src.gamepad.hapticActuators&&src.gamepad.hapticActuators[0];
+ if(act&&act.pulse)act.pulse(intensity,ms);}catch(e){}}
+function startGrab(grab){ // grab: {owner,ctl,source,mode,r,f}
+ if(!canPlay()||anyGrab())return false;
+ const p=board[grab.r][grab.f];
+ if(!p||p[0]!==player)return false;
+ const mesh=pieceMeshes[grab.r+','+grab.f];if(!mesh)return false;
+ grab.mesh=mesh;grab.started=performance.now();grab.target=[grab.r,grab.f];
+ selected=[grab.r,grab.f];
+ legalCache=legal(board,player,ep,castle).filter(m=>m.fr===grab.r&&m.ff===grab.f);
+ mesh.scale.setScalar(1.12);mesh.position.y=Math.max(mesh.position.y,.12);
+ drawHints();hoverRing.visible=false;dropRing.visible=true;
+ setStatus('Holding '+PIECE_SPOKEN[p[1]]+' from '+sqName(grab.r,grab.f)+' — drag to a green square, release');
+ haptic(grab.ctl,.6,60);
+ if(grab.owner==='mouse')mouseGrab=grab;else grabs[grab.owner]=grab;
+ return true;}
+function updateGrab(grab,targetLocal){if(!grab||!grab.mesh)return;
+ const lim=4.35*SQ;
+ const tx=Math.max(-lim,Math.min(lim,targetLocal.x));
+ const tz=Math.max(-lim,Math.min(lim,targetLocal.z));
+ const ty=Math.max(.05,Math.min(.5,targetLocal.y));
+ const pos=grab.mesh.position,k=grab.mode==='near'?.55:.7;
+ pos.x+=(tx-pos.x)*k;pos.z+=(tz-pos.z)*k;pos.y+=(ty-pos.y)*k;
+ const f=Math.round(pos.x/SQ+3.5),r=Math.round(pos.z/SQ+3.5);
+ const onBoard=Math.abs(pos.x)<4*SQ&&Math.abs(pos.z)<4*SQ&&inside(r,f);
+ grab.target=onBoard?[r,f]:null;
+ if(onBoard){dropRing.visible=true;dropRing.position.x=(f-3.5)*SQ;dropRing.position.z=(r-3.5)*SQ;
+  const isLegal=legalCache.some(m=>m.tr===r&&m.tf===f);
+  dropRing.material.color.set(r===grab.r&&f===grab.f?0xfacc15:isLegal?0x22c55e:0xef4444);}
+ else dropRing.visible=false;}
+function releaseGrab(grab){if(!grab)return;
+ if(grab.owner==='mouse')mouseGrab=null;else grabs[grab.owner]=null;
+ dropRing.visible=false;
+ const mesh=grab.mesh,quick=performance.now()-grab.started<300;
+ const t=grab.target;
+ const move=t?legalCache.find(m=>m.tr===t[0]&&m.tf===t[1]):null;
+ if(move){haptic(grab.ctl,.85,80);doMove(move);return;}
+ mesh.scale.setScalar(1);
+ mesh.position.set((grab.f-3.5)*SQ,.01,(grab.r-3.5)*SQ);
+ if(quick&&(!t||(t[0]===grab.r&&t[1]===grab.f))){
+  // Quick tap: keep the piece selected for tap-piece-then-square play.
+  setStatus(sqName(grab.r,grab.f)+' selected — pick a square');drawHints();return;}
+ selected=null;legalCache=[];drawHints();
+ setStatus('Returned to '+sqName(grab.r,grab.f)+' — your move');
+ haptic(grab.ctl,.35,120);}
 const raycaster=new THREE.Raycaster(),tempM=new THREE.Matrix4();
-function pick(ray){raycaster.ray.copy(ray);
- const hits=raycaster.intersectObjects([pieceGroup,...squareMeshes],true);
- for(const h of hits)if(h.object.userData.square){tapSquare(h.object.userData.square[0],h.object.userData.square[1]);return;}}
+function rayFromController(ctl){tempM.identity().extractRotation(ctl.matrixWorld);
+ return new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
+  new THREE.Vector3(0,0,-1).applyMatrix4(tempM));}
+function firstHit(ray,objects){raycaster.ray.copy(ray);
+ const hits=raycaster.intersectObjects(objects,true);
+ return hits.length?hits[0]:null;}
+function panelAt(ray,ctlPos){const hit=firstHit(ray,panels.map(p=>p.mesh));
+ if(hit){const boardHit=firstHit(ray,[pieceGroup,...squareMeshes]);
+  if(!boardHit||hit.distance<boardHit.distance)return hit.object.userData.panel;}
+ if(ctlPos)for(const p of panels)
+  if(ctlPos.distanceTo(p.mesh.position)<.24)return p.id;
+ return null;}
+let panelCooldown=0;
+function activatePanel(id){const now=performance.now();
+ if(now-panelCooldown<350)return;panelCooldown=now;
+ if(id==='narrator'){narratorOn=!narratorOn;saveSetting('luminachess-vr-narrator',narratorOn);
+  if(!narratorOn&&window.speechSynthesis)speechSynthesis.cancel();
+  drawPanels();setStatus('Narrator '+(narratorOn?'ON':'OFF'));
+  if(narratorOn)speak('Narrator on');}
+ else if(id==='voice'){voiceOn=!voiceOn;saveSetting('luminachess-vr-voice',voiceOn);
+  if(!voiceOn)stopListening();
+  drawPanels();setStatus('Voice '+(voiceOn?'ON — tap Speak move to talk':'OFF'));}
+ else if(id==='speak')startListening();}
+function nearPiece(ctlPos){ // nearest own piece to the controller, board-local
+ const local=boardGroup.worldToLocal(ctlPos.clone());
+ let best=null,bestD=.17;
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=board[r][f];
+  if(!p||p[0]!==player)continue;
+  const d=Math.hypot(local.x-(f-3.5)*SQ,local.y-.08,local.z-(r-3.5)*SQ);
+  if(d<bestD){bestD=d;best=[r,f];}}
+ return best;}
+function controllerPress(ctl,i,source){
+ const ray=rayFromController(ctl);
+ const ctlPos=new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld);
+ const panel=panelAt(ray,ctlPos);
+ if(panel){activatePanel(panel);haptic(ctl,.5,50);return;}
+ if(!canPlay()||anyGrab())return;
+ const near=nearPiece(ctlPos);
+ if(near&&startGrab({owner:i,ctl,source,mode:'near',r:near[0],f:near[1]}))return;
+ const hit=firstHit(ray,[pieceGroup,...squareMeshes]);
+ if(!hit||!hit.object.userData.square)return;
+ const[r,f]=hit.object.userData.square,p=board[r][f];
+ if(p&&p[0]===player&&startGrab({owner:i,ctl,source,mode:'ray',r,f}))return;
+ tapSquare(r,f);}
 [0,1].forEach(i=>{const ctl=renderer.xr.getController(i);
  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-4)]),
   new THREE.LineBasicMaterial({color:0xfacc15}));ctl.add(line);
  const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),goldMat);dot.position.z=-.05;ctl.add(dot);
- ctl.addEventListener('selectstart',()=>{tempM.identity().extractRotation(ctl.matrixWorld);
-  pick(new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
-   new THREE.Vector3(0,0,-1).applyMatrix4(tempM)));});
+ ctl.addEventListener('connected',e=>{ctl.userData.inputSource=e.data;});
+ ctl.addEventListener('selectstart',()=>controllerPress(ctl,i,'select'));
+ ctl.addEventListener('selectend',()=>{const g=grabs[i];
+  if(g&&g.source==='select'){finalizeGrab(g,ctl);releaseGrab(g);}});
+ ctl.addEventListener('squeezestart',()=>controllerPress(ctl,i,'squeeze'));
+ ctl.addEventListener('squeezeend',()=>{const g=grabs[i];
+  if(g&&g.source==='squeeze'){finalizeGrab(g,ctl);releaseGrab(g);}});
  rig.add(ctl);});
+function dragPlanePoint(ray){ // point where a ray meets the lifted drag plane
+ const planeY=boardGroup.position.y+.14;
+ const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-planeY);
+ const pt=new THREE.Vector3();
+ if(!ray.intersectPlane(plane,pt))return null;
+ const local=boardGroup.worldToLocal(pt);local.y=.14;return local;}
+function finalizeGrab(g,ctl){ // snap to the hand's final spot before drop test
+ if(g.mode==='near'){const local=boardGroup.worldToLocal(
+   new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld));
+  g.mesh.position.x=Math.max(-4.35*SQ,Math.min(4.35*SQ,local.x));
+  g.mesh.position.z=Math.max(-4.35*SQ,Math.min(4.35*SQ,local.z));
+  local.y=Math.max(.06,local.y-.03);updateGrab(g,local);}
+ else{const pt=dragPlanePoint(rayFromController(ctl));
+  if(pt){g.mesh.position.x=Math.max(-4.35*SQ,Math.min(4.35*SQ,pt.x));
+   g.mesh.position.z=Math.max(-4.35*SQ,Math.min(4.35*SQ,pt.z));
+   updateGrab(g,pt);}}}
+function updateControllerGrabsAndHover(){
+ let hover=null;
+ for(let i=0;i<2;i++){const ctl=renderer.xr.getController(i),g=grabs[i];
+  const ctlPos=new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld);
+  if(g){if(g.mode==='near'){const local=boardGroup.worldToLocal(ctlPos.clone());
+    local.y=Math.max(.06,local.y-.03);updateGrab(g,local);}
+   else{const pt=dragPlanePoint(rayFromController(ctl));if(pt)updateGrab(g,pt);}}
+  else if(canPlay()&&!anyGrab()){
+   const near=nearPiece(ctlPos);
+   if(near)hover=near;
+   else{const hit=firstHit(rayFromController(ctl),[pieceGroup]);
+    if(hit&&hit.object.userData.square){const[r,f]=hit.object.userData.square;
+     if(board[r][f]&&board[r][f][0]===player)hover=[r,f];}}}}
+ hoverSquare=hover;
+ if(hover&&!anyGrab()){hoverRing.visible=true;
+  hoverRing.position.x=(hover[1]-3.5)*SQ;hoverRing.position.z=(hover[0]-3.5)*SQ;}
+ else if(!mouseGrab)hoverRing.visible=false;}
+// ---- Mouse / touch preview: drag pieces, drag empty space to look ----
 let drag=null,moved=0,yaw=0,pitch=-.32;
-addEventListener('pointerdown',e=>{if(e.target.closest('#ui'))return;drag=[e.clientX,e.clientY];moved=0;});
-addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];
+function mouseRay(e){const mouse=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+ raycaster.setFromCamera(mouse,camera);return raycaster.ray.clone();}
+addEventListener('pointerdown',e=>{if(e.target.closest('#ui')||renderer.xr.isPresenting)return;
+ const ray=mouseRay(e),panel=panelAt(ray,null);
+ if(panel){activatePanel(panel);return;}
+ if(canPlay()&&!anyGrab()){
+  const hit=firstHit(ray,[pieceGroup]);
+  if(hit&&hit.object.userData.square){const[r,f]=hit.object.userData.square;
+   if(board[r][f]&&board[r][f][0]===player
+    &&startGrab({owner:'mouse',ctl:null,source:'mouse',mode:'ray',r,f})){
+    const pt=dragPlanePoint(ray);if(pt)updateGrab(mouseGrab,pt);return;}}}
+ drag=[e.clientX,e.clientY];moved=0;});
+addEventListener('pointermove',e=>{
+ if(mouseGrab){const pt=dragPlanePoint(mouseRay(e));if(pt)updateGrab(mouseGrab,pt);return;}
+ if(!drag){if(!renderer.xr.isPresenting&&canPlay()&&!e.target.closest('#ui')){
+   const hit=firstHit(mouseRay(e),[pieceGroup]);
+   if(hit&&hit.object.userData.square){const[r,f]=hit.object.userData.square;
+    if(board[r][f]&&board[r][f][0]===player){hoverRing.visible=true;
+     hoverRing.position.x=(f-3.5)*SQ;hoverRing.position.z=(r-3.5)*SQ;return;}}}
+  hoverRing.visible=false;return;}
+ const dx=e.clientX-drag[0],dy=e.clientY-drag[1];
  moved+=Math.abs(dx)+Math.abs(dy);yaw=Math.max(-.9,Math.min(.9,yaw-dx*.004));pitch=Math.max(-1,Math.min(.25,pitch-dy*.004));drag=[e.clientX,e.clientY];});
-addEventListener('pointerup',e=>{const wasDrag=moved>8;drag=null;
+addEventListener('pointerup',e=>{
+ if(mouseGrab){const pt=dragPlanePoint(mouseRay(e));
+  if(pt){mouseGrab.mesh.position.x=Math.max(-4.35*SQ,Math.min(4.35*SQ,pt.x));
+   mouseGrab.mesh.position.z=Math.max(-4.35*SQ,Math.min(4.35*SQ,pt.z));
+   updateGrab(mouseGrab,pt);}
+  releaseGrab(mouseGrab);return;}
+ const wasDrag=moved>8;drag=null;
  if(wasDrag||renderer.xr.isPresenting||e.target.closest('#ui'))return;
- const mouse=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
- raycaster.setFromCamera(mouse,camera);pick(raycaster.ray);});
+ const hit=firstHit(mouseRay(e),[pieceGroup,...squareMeshes]);
+ if(hit&&hit.object.userData.square)
+  tapSquare(hit.object.userData.square[0],hit.object.userData.square[1]);});
+addEventListener('pointercancel',()=>{if(mouseGrab)releaseGrab(mouseGrab);drag=null;});
+// ---- Voice commands (one chess command per tap; ordinary speech ignored) ----
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-document.getElementById('voice').onclick=()=>{if(!SR){setStatus('Voice not supported in this browser');return;}
- const rec=new SR();rec.lang='en-CA';setStatus('Listening — say “e2 to e4”');
- rec.onresult=e=>{const said=e.results[0][0].transcript.toLowerCase().replace(/[^a-z0-9 ]/g,' ');
-  const sqs=[...said.matchAll(/([a-h])\s*([1-8])/g)].map(m=>[8-(+m[2]),m[1].charCodeAt(0)-97]);
-  const moves=legal(board,player,ep,castle);let m=null;
-  if(sqs.length>=2)m=moves.find(x=>x.fr===sqs[0][0]&&x.ff===sqs[0][1]&&x.tr===sqs[1][0]&&x.tf===sqs[1][1]);
-  if(!m&&sqs.length===1){const names={knight:'n',night:'n',bishop:'b',rook:'r',queen:'q',king:'k',pawn:'p'};
-   const word=Object.keys(names).find(w=>said.includes(w));
-   const cand=moves.filter(x=>x.tr===sqs[0][0]&&x.tf===sqs[0][1]&&(!word||board[x.fr][x.ff][1]===names[word]));
-   if(cand.length===1)m=cand[0];}
-  if(m&&turn===player&&!over&&!thinking)doMove(m);else setStatus('Didn’t catch a legal move — try “e2 to e4”');};
- rec.onerror=()=>setStatus('Voice stopped — tap Voice to retry');rec.start();};
-document.getElementById('new').onclick=()=>reset();
+let recognizer=null,voiceRetries=0;
+function stopListening(){if(recognizer){try{recognizer.abort();}catch(e){}recognizer=null;}
+ listening=false;drawPanels();}
+function startListening(){
+ if(!voiceOn){setStatus('Voice is OFF — tap the Voice panel to turn it on');return;}
+ if(!SR){setStatus('Voice not supported in this browser');return;}
+ if(listening)return;
+ if(thinking){setStatus('Bot is thinking — one moment');return;}
+ const rec=new SR();recognizer=rec;
+ rec.lang='en-CA';rec.interimResults=false;rec.maxAlternatives=3;
+ listening=true;drawPanels();
+ setStatus('Listening — say “e2 to e4”, “knight f3” or “castle kingside”');
+ rec.onresult=e=>{listening=false;recognizer=null;drawPanels();
+  const alts=[...e.results[0]].map(a=>a.transcript);
+  let parsed={none:true};
+  for(const alt of alts){const p=parseVoiceCommand(alt,
+    canPlay()?legal(board,player,ep,castle):[],board);
+   if(p.move||p.action){parsed=p;break;}
+   if(p.error&&parsed.none)parsed=p;}
+  if(parsed.action==='new'){voiceRetries=0;reset(true);return;}
+  if(parsed.move&&canPlay()){voiceRetries=0;doMove(parsed.move);return;}
+  if(parsed.error){setStatus(parsed.error);
+   // Retry listening without speaking the prompt first, so the mic does
+   // not hear the narrator's example move and play it.
+   if(voiceRetries<2){voiceRetries++;setTimeout(()=>{if(voiceOn&&!listening)startListening();},900);}
+   else{voiceRetries=0;speak(parsed.error);}
+   return;}
+  // Ordinary speech: ignore it, no move, no scolding.
+  voiceRetries=0;
+  setStatus(over?'Game over — say “new game” or tap New game':'Your move');};
+ rec.onerror=e=>{listening=false;recognizer=null;drawPanels();
+  if(e.error==='not-allowed'||e.error==='service-not-allowed')
+   setStatus('Microphone permission needed for voice moves');
+  else if(e.error==='no-speech')setStatus('Didn’t hear anything — tap Speak move to retry');
+  else if(e.error!=='aborted')setStatus('Voice stopped — tap Speak move to retry');};
+ rec.onend=()=>{if(listening){listening=false;recognizer=null;drawPanels();}};
+ try{rec.start();}catch(e){listening=false;recognizer=null;drawPanels();
+  setStatus('Voice could not start — tap Speak move to retry');}}
+document.getElementById('voice').onclick=()=>startListening();
+document.getElementById('narratorBtn').onclick=()=>activatePanel('narrator');
+document.getElementById('voiceBtn').onclick=()=>activatePanel('voice');
+document.getElementById('new').onclick=()=>reset(true);
 const enterBtn=document.getElementById('enter');
 if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{
  enterBtn.disabled=!ok;}).catch(()=>{});}
@@ -227,7 +577,9 @@ enterBtn.onclick=async()=>{try{const s=await navigator.xr.requestSession('immers
  s.addEventListener('end',()=>{document.getElementById('ui').style.display='flex';});}
  catch(e){setStatus('VR could not start: '+e.message);}};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+drawPanels();
 reset();
 renderer.setAnimationLoop(()=>{if(!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}
+ else updateControllerGrabsAndHover();
  sign.position.y=3.05+Math.sin(performance.now()*.001)*.05;renderer.render(scene,camera);});
 </script></body></html>
