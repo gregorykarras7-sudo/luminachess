@@ -607,7 +607,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.8.0 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.8.1 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -834,7 +834,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.8.0</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.8.1</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -936,7 +936,7 @@
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
                     <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks.</span></div>
                     <div class="set-row"><button id="toggleNarrator" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: OFF</button><span class="set-desc">Coach Narrator read aloud — same switch as Read Aloud on the Coach card. Coach text always shows. Setting is remembered on this device.</span></div>
-                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "e2", "e pawn" or "light-squared bishop" to light up a piece, then its destination to move it. Or say "knight to f3", "knight takes e5", "pawn takes bishop", "promote pawn" or "en passant". Other speech is ignored. Setting is remembered on this device.</span></div>
+                    <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "e2", "e pawn" or "light-squared bishop" to light up a piece, then its destination to move it. Or say "knight to f3", "knight takes e5", "pawn takes bishop", "promote pawn", "en passant", or "reset board" twice to reset. Other speech is ignored. Setting is remembered on this device.</span></div>
                     <div class="set-row"><button id="toggleVoiceInterrupt" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 transition">⚡ Interrupt narrator: ON</button><span class="set-desc">ON: a voice command pauses the narrator right away and acts fast. OFF: the narrator finishes speaking before the voice command acts. Setting is remembered on this device.</span></div>
                 </div>
             </details>
@@ -2148,6 +2148,7 @@ let voiceAudioCaptureRetries = 0, voiceDeviceTimer = null;
 let voiceWatchdogTimer = null, voiceAudioLive = false, voiceSessionStartedAt = 0, voiceLastSoundAt = 0, voiceDeadRestarts = 0;
 let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
 let voicePendingCapture = null; // ambiguous voice capture options awaiting a square answer
+let voiceResetArmedUntil = 0; // double-say to confirm voice reset (v2.8.1), like double-tap button
 let voicePendingPieceSelect = null; // ambiguous bare-piece options awaiting square / light-dark answer
 // Toggles remember settings (v2.6.4): voice ON/OFF persists like the
 // narrator. Restored on load; if the browser blocks mic auto-start,
@@ -5672,7 +5673,7 @@ function isVoiceChessCommand(text) {
         .replace(/[-–—]/g, ' ').replace(/[.,!?;:'"]/g, ' ')
         .replace(/\s+/g, ' ').trim();
     if (!clean) return false;
-    if (/^(undo|take back|go back|back|undo that|undo move|next|forward|go forward|next move|reset|reset game|reset board|restart|restart game|new game|flip|flip board|flip the board|help|what can i say|voice help|deselect|unselect|clear selection|cancel selection)$/.test(clean))
+    if (/^(undo|take back|go back|back|undo that|undo move|next|forward|go forward|next move|reset|reset board|reset the board|reset game|reset the game|reset chess board|restart|restart board|restart game|restart the game|new game|start new game|start a new game|start over|flip|flip board|flip the board|help|what can i say|voice help|deselect|unselect|clear selection|cancel selection)$/.test(clean))
         return true;
     // Bare piece name ("knight", "select my queen", "light-squared
     // bishop", "dark horse") lights that piece up.
@@ -5837,13 +5838,16 @@ function resolveVoiceMove(parsed, raw) {
 function voiceAltScore(raw, dryResolve) {
     const text = String(raw || '').trim().toLowerCase();
     if (!text) return 0;
-    const clean = text.replace(/\bplease\b/g, '').replace(/\s+/g, ' ').trim();
+    const clean = text.replace(/[-\u2013\u2014]/g, ' ')
+        .replace(/[.,!?;:'"]/g, ' ').replace(/\bplease\b/g, '')
+        .replace(/\s+/g, ' ').trim();
+    if (/^(reset|reset board|reset the board|reset game|reset the game|reset chess board|restart|restart board|restart game|restart the game|new game|start new game|start a new game|start over)$/.test(clean)) return 95;
     if (pendingPromotion)
         return /\b(queen|rook|bishop|knight|night|nite|cancel|no|nope)\b/.test(clean) ? 100 : 0;
     if (pendingMoveConfirm)
         return /^(yes|yeah|yep|confirm|confirmed|do it|move it|ok|okay|yes do it|no|nope|cancel|stop|never mind)$/.test(clean) ? 100 : 0;
     if (!isVoiceChessCommand(text)) return 0;
-    if (/^(undo|take back|go back|back|undo that|undo move|next|forward|go forward|next move|reset|reset game|reset board|restart|restart game|new game|flip|flip board|flip the board|help|what can i say|voice help|deselect|unselect|clear selection|cancel selection)$/
+    if (/^(undo|take back|go back|back|undo that|undo move|next|forward|go forward|next move|reset|reset board|reset the board|reset game|reset the game|reset chess board|restart|restart board|restart game|restart the game|new game|start new game|start a new game|start over|flip|flip board|flip the board|help|what can i say|voice help|deselect|unselect|clear selection|cancel selection)$/
         .test(clean.replace(/[-–—]/g, ' '))) return 90;
     const cleanCmd = text.replace(/[-–—]/g, ' ').replace(/\bplease\b/g, '').replace(/\s+/g, ' ').trim();
     const parsed = parseVoiceMove(text);
@@ -5883,7 +5887,26 @@ function handleVoiceCommand(raw, opts) {
         return { status, msg: msg || '', pill: pill || '' };
     };
     const text = String(raw || '').trim().toLowerCase();
-    const cleanText = text.replace(/\bplease\b/g, '').replace(/\s+/g, ' ').trim();
+    // Recognition adds punctuation ("Reset board.") — strip it so
+    // control commands still resolve (v2.8.1).
+    const cleanText = text.replace(/[-\u2013\u2014]/g, ' ')
+        .replace(/[.,!?;:'"]/g, ' ').replace(/\bplease\b/g, '')
+        .replace(/\s+/g, ' ').trim();
+    if (/^(reset|reset board|reset the board|reset game|reset the game|reset chess board|restart|restart board|restart game|restart the game|new game|start new game|start a new game|start over)$/.test(cleanText)) {
+        // Double-say confirm, like the double-tap Reset button: first
+        // say arms, second within 8 seconds resets. Spoken prompt
+        // avoids the exact phrase so narrator echo can't self-confirm.
+        if (Date.now() < voiceResetArmedUntil) {
+            voiceResetArmedUntil = 0;
+            voicePendingCapture = null; voicePendingPieceSelect = null;
+            if (pendingPromotion) closePromotionPicker();
+            if (pendingMoveConfirm) closeMoveConfirm();
+            resetGame(); return done('acted');
+        }
+        voiceResetArmedUntil = Date.now() + 8000;
+        return done('acted', 'Say it again to confirm.',
+            'Say "reset board" again to confirm.');
+    }
     if (pendingPromotion) {
         const pick = { queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', night: 'N', nite: 'N' };
         const words = cleanText.split(/\s+/).filter(Boolean);
@@ -5913,7 +5936,7 @@ function handleVoiceCommand(raw, opts) {
         return done('acted', 'Selection cleared.', 'Selection cleared — say a square to light a piece.');
     }
     if (voicePendingCapture &&
-        /^(undo|take back|go back|back|undo that|undo move|next|forward|go forward|next move|reset|reset game|reset board|restart|restart game|new game|flip|flip board|flip the board|help|what can i say|voice help)$/.test(cleanText))
+        /^(undo|take back|go back|back|undo that|undo move|next|forward|go forward|next move|reset|reset board|reset the board|reset game|reset the game|reset chess board|restart|restart board|restart game|restart the game|new game|start new game|start a new game|start over|flip|flip board|flip the board|help|what can i say|voice help)$/.test(cleanText))
         voicePendingCapture = null;
     if (!isVoiceChessCommand(text)) return done('ignored');
     const cleanCmd = text.replace(/[-–—]/g, ' ').replace(/\bplease\b/g, '').replace(/\s+/g, ' ').trim();
@@ -6137,7 +6160,7 @@ function handleVoiceCommand(raw, opts) {
     if (/^(next|forward|go forward|next move)$/.test(clean)) {
         stepHistory(1); return done('acted');
     }
-    if (/^(reset|reset game|reset board|restart|restart game|new game)$/.test(clean)) {
+    if (/^(reset|reset board|reset the board|reset game|reset the game|reset chess board|restart|restart board|restart game|restart the game|new game|start new game|start a new game|start over)$/.test(clean)) {
         resetGame(); return done('acted');
     }
     if (/^(flip|flip board|flip the board)$/.test(clean)) {
@@ -8628,7 +8651,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.8.0';
+const APP_VERSION = 'v2.8.1';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -10983,7 +11006,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.8.0 -->
+<!-- PopMash Support & Suggest popup v2.8.1 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11011,7 +11034,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.8.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.8.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
