@@ -607,7 +607,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.1 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.2 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -834,7 +834,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.8.1</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.8.2</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -936,6 +936,7 @@
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
                     <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks.</span></div>
                     <div class="set-row"><button id="toggleNarrator" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: OFF</button><span class="set-desc">Coach Narrator read aloud — same switch as Read Aloud on the Coach card. Coach text always shows. Setting is remembered on this device.</span></div>
+                    <div class="set-row"><button id="toggleLessonNarration" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 transition">🎓 Lesson narration: ON</button><span class="set-desc">OFF: lesson text still shows, but is not spoken. Narrator still speaks moves and coach notes. Setting is remembered on this device.</span></div>
                     <div class="set-row"><button id="toggleVoice" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎤 Voice: OFF</button><span class="set-desc">Chess commands only — say "e2", "e pawn" or "light-squared bishop" to light up a piece, then its destination to move it. Or say "knight to f3", "knight takes e5", "pawn takes bishop", "promote pawn", "en passant", or "reset board" twice to reset. Other speech is ignored. Setting is remembered on this device.</span></div>
                     <div class="set-row"><button id="toggleVoiceInterrupt" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 transition">⚡ Interrupt narrator: ON</button><span class="set-desc">ON: a voice command pauses the narrator right away and acts fast. OFF: the narrator finishes speaking before the voice command acts. Setting is remembered on this device.</span></div>
                 </div>
@@ -1040,6 +1041,7 @@
                         <button id="btnStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button>
                         <button id="btnStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button>
                         <button id="btnLessonMode" title="Watch the lesson, or move the pieces yourself while the narrator explains" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button>
+                        <button id="btnLessonNarration" title="Lesson narration: lesson text is spoken. Turn OFF to keep the narrator for moves and coach notes only." aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">🎓 Lesson narration: ON</button>
                         <button id="btnHandsOnRetry" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">↺ Retry highlighted move</button>
                         <button id="btnHandsOnExplore" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Keep exploring</button>
                         <button id="btnResumeAutoPlay" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">▶ Resume</button>
@@ -1607,6 +1609,34 @@ function setNarratorOn(on) {
     if (typeof updateToggleButtons === 'function') updateToggleButtons();
     if (typeof renderIndicatorLights === 'function') renderIndicatorLights();
 }
+// Lesson narration (v2.8.2, Gregory Dec 28): separate from the main
+// narrator. OFF = lesson text still shows but is not spoken; the
+// narrator still speaks moves and coach notes. Remembered per device.
+let lessonNarrationOn = true;
+try { lessonNarrationOn = localStorage.getItem('luminachess_lesson_narration_on') !== 'false'; } catch (_) {}
+let lastSpokenKind = '';
+function updateLessonNarrationUI() {
+    ['toggleLessonNarration', 'btnLessonNarration'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.textContent = `🎓 Lesson narration: ${lessonNarrationOn ? 'ON' : 'OFF'}`;
+        btn.setAttribute('aria-pressed', lessonNarrationOn ? 'true' : 'false');
+        btn.style.outline = lessonNarrationOn ? '' : '2px solid #f59e0b';
+        btn.style.outlineOffset = lessonNarrationOn ? '' : '1px';
+    });
+}
+function setLessonNarrationOn(on) {
+    lessonNarrationOn = !!on;
+    try { localStorage.setItem('luminachess_lesson_narration_on', lessonNarrationOn ? 'true' : 'false'); } catch (_) {}
+    updateLessonNarrationUI();
+    if (!lessonNarrationOn && lastSpokenKind === 'lesson' && 'speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+        const bars = document.getElementById('speakBars');
+        if (bars) bars.classList.add('hidden');
+        if (typeof renderIndicatorLights === 'function') renderIndicatorLights();
+    }
+    narrate(lessonNarrationOn ? 'Lesson narration on.' : 'Lesson narration off. Moves and coach notes still narrate.');
+}
 let gameMode = 'human';
 let activePieceFilter = '';
 let activeStudy = null;
@@ -2068,16 +2098,19 @@ function spokenNarrationText(text) {
         .replace(/\s+/g, ' ').trim();
     return t;
 }
-function narrate(text, forceSpeak = false) {
-    lastSpokenText = text;
+function narrate(text, forceSpeak = false, kind = '', spokenText = null) {
+    const speechText = (kind === 'lesson' && !lessonNarrationOn && spokenText) ? spokenText : text;
+    lastSpokenText = speechText;
+    lastSpokenKind = kind || '';
     const el = document.getElementById('narratorText');
     if (el) el.textContent = text;
     if (!narratorOn) return; // synced switch OFF = no narrator speech, Replay included
+    if (kind === 'lesson' && !lessonNarrationOn && !spokenText) return; // lesson text shows, not spoken
     if (!('speechSynthesis' in window)) return;
     if (voiceActive) {
         // Remember exactly what the narrator is about to say so the mic
         // hearing it back is never treated as Gregory's command.
-        voiceEchoText = spokenNarrationText(text).toLowerCase();
+        voiceEchoText = spokenNarrationText(speechText).toLowerCase();
         const w = voiceEchoText.split(/\s+/).filter(Boolean).length;
         voiceEchoUntil = Date.now() + w * 550 + 2500;
         voiceNarratorPaused = false;
@@ -2085,7 +2118,7 @@ function narrate(text, forceSpeak = false) {
     try {
         window.speechSynthesis.cancel();
         const voice = pickNarratorVoice();
-        const sentences = splitNarrationSentences(spokenNarrationText(text));
+        const sentences = splitNarrationSentences(spokenNarrationText(speechText));
         const bars = document.getElementById('speakBars');
         sentences.forEach((sentence, i) => {
             const utt = new SpeechSynthesisUtterance(sentence);
@@ -2116,6 +2149,8 @@ function narrate(text, forceSpeak = false) {
 const PACE_MULTIPLIERS = { Slow: 1.5, Normal: 1, Fast: 0.55 };
 function narrationDelayMs(text, initial = false) {
     const mult = PACE_MULTIPLIERS[paceMode] || 1;
+    if (!lessonNarrationOn && lastSpokenKind === 'lesson')
+        return Math.max(700, Math.round(1100 * mult)) + (voiceActive ? 2200 : 0);
     if (initial) return Math.max(400, Math.round(900 * mult));
     const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
     const base = Math.min(11000, Math.max(3200, words * 385)); // matches slower narrator
@@ -2135,7 +2170,7 @@ let voiceAudioCaptureRetries = 0, voiceDeviceTimer = null;
 let voiceWatchdogTimer = null, voiceAudioLive = false, voiceSessionStartedAt = 0, voiceLastSoundAt = 0, voiceDeadRestarts = 0;
 let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
 let voicePendingCapture = null; // ambiguous voice capture options awaiting a square answer
-let voiceResetArmedUntil = 0; // double-say to confirm voice reset (v2.8.1), like double-tap button
+let voiceResetArmedUntil = 0; // double-say to confirm voice reset (v2.8.2), like double-tap button
 let voicePendingPieceSelect = null; // ambiguous bare-piece options awaiting square / light-dark answer
 // Toggles remember settings (v2.6.4): voice ON/OFF persists like the
 // narrator. Restored on load; if the browser blocks mic auto-start,
@@ -2418,7 +2453,7 @@ function presentHandsOnPrompt(force = false) {
     handsOnPromptUCI = target.uci;
     handsOnPromptKey = target.key;
     handsOnPromptText = handsOnPromptSentence(target);
-    narrate(handsOnPromptText);
+    narrate(handsOnPromptText, false, 'lesson');
     renderAll();
     return true;
 }
@@ -2449,7 +2484,7 @@ function pulseHandsOnHighlight() {
 function handsOnHint() {
     const target = currentHandsOnTarget();
     if (!target) return;
-    narrate(`Tap the highlighted ${target.piece} on ${target.uci.slice(0,2)}, then ${target.uci.slice(2,4)}.`);
+    narrate(`Tap the highlighted ${target.piece} on ${target.uci.slice(0,2)}, then ${target.uci.slice(2,4)}.`, false, 'lesson');
     pulseHandsOnHighlight();
 }
 // In a pattern, the defender's forced replies play themselves (paced),
@@ -2918,7 +2953,10 @@ function executeMove(m, legalMoves) {
             narrationText = `${narrationText} Lesson complete. ${activeStudy.takeaway}`.trim();
         }
     }
-    narrate(narrationText);
+    if (activeStudy && !onlineApplying && !(lessonContinuation && lessonContinuation.phase === 'playing'))
+        narrate(narrationText, false, 'lesson', `${sideName} played ${san}.${san.includes('#') ? ' Checkmate!' : san.includes('+') ? ' Check!' : ''}`);
+    else
+        narrate(narrationText);
 
     // Teaching finished exactly on the lesson line: once the narrator's
     // takeaway lands, the game continues from this position vs the AI
@@ -3476,7 +3514,7 @@ function jumpToMove(idx) {
     if (idx === 0) {
         narrate('Starting position. White to move.');
     } else if (activeStudy && activeStudy.moves[idx - 1] === moveHistoryUCI[idx - 1]) {
-        narrate(activeStudy.notes[idx - 1] || `Move ${moveHistorySAN[idx - 1]}`);
+        narrate(activeStudy.notes[idx - 1] || `Move ${moveHistorySAN[idx - 1]}`, false, 'lesson', `Move ${moveHistorySAN[idx - 1]}`);
     } else {
         narrate(`Showing move ${Math.ceil(idx / 2)}: ${moveHistorySAN[idx - 1]}`);
     }
@@ -3533,12 +3571,12 @@ function studyIntroText(study) {
 function startLessonIntro(study) {
     const text = studyIntroText(study);
     if (!text) {
-        narrate(`Study ready: ${study.name}. Follow the glowing gold squares!`);
+        narrate(`Study ready: ${study.name}. Follow the glowing gold squares!`, false, 'lesson');
         maybeAutoStudyReply();
         if (lessonHandsOn) presentHandsOnPrompt();
         return;
     }
-    narrate(text);
+    narrate(text, false, 'lesson');
     renderStudyCoach();
     lessonIntroTimer = scheduleAfterNarration(text, () => {
         lessonIntroTimer = null;
@@ -5862,7 +5900,7 @@ function handleVoiceCommand(raw, opts) {
     };
     const text = String(raw || '').trim().toLowerCase();
     // Recognition adds punctuation ("Reset board.") — strip it so
-    // control commands still resolve (v2.8.1).
+    // control commands still resolve (v2.8.2).
     const cleanText = text.replace(/[-\u2013\u2014]/g, ' ')
         .replace(/[.,!?;:'"]/g, ' ').replace(/\bplease\b/g, '')
         .replace(/\s+/g, ' ').trim();
@@ -7457,7 +7495,7 @@ function startPattern(puzzle) {
     narrate(`${puzzle.pattern} — ${patternSignature(puzzle.pattern)} ` +
         `Mate in ${puzzle.mateIn}. Gold shows the mating move; red is the mated king, ` +
         `purple its blocked escapes, cyan the covering pieces. Press Play Step, 🤖 Learn Bot or Auto-Play, ` +
-        `or switch the lesson to Hands-On and move the pieces yourself.`);
+        `or switch the lesson to Hands-On and move the pieces yourself.`, false, 'lesson');
 }
 function patternStep() {
     if (modeState !== 'pattern' || !currentPattern) return false;
@@ -7472,7 +7510,7 @@ function patternStep() {
     const done = currentPattern.ply >= puzzle.solution.length;
     narrate(done
         ? `${san} — checkmate! That's the ${puzzle.pattern} pattern. ${patternSignature(puzzle.pattern)}`
-        : `${san}. ${patternSignature(puzzle.pattern)}`);
+        : `${san}. ${patternSignature(puzzle.pattern)}`, false, 'lesson', done ? `${san} — checkmate!` : `${san}.`);
     if (done) {
         lessonContinuation = { pattern: true, studyId: null, studyName: puzzle.pattern,
             lessonLength: puzzle.solution.length, playerColor: currentPattern.attacker,
@@ -7497,7 +7535,7 @@ function patternBack() {
     viewIndex = currentPattern.ply;
     state = cloneState(stateSnapshots[viewIndex]);
     selectedSq = null;
-    narrate(`Back a step. ${patternSignature(currentPattern.puzzle.pattern)}`);
+    narrate(`Back a step. ${patternSignature(currentPattern.puzzle.pattern)}`, false, 'lesson', 'Back a step.');
     renderAll();
     if (lessonHandsOn && !schedulePatternDefense()) scheduleHandsOnPrompt();
 }
@@ -8591,6 +8629,7 @@ function updateToggleButtons() {
     const _ttsBtn = document.getElementById('btnTTS');
     if (_narrBtn) { _narrBtn.textContent = `Narrator: ${narratorOn ? 'ON' : 'OFF'}`; _narrBtn.setAttribute('aria-pressed', narratorOn ? 'true' : 'false'); }
     if (_ttsBtn) { _ttsBtn.textContent = `Read Aloud: ${narratorOn ? 'ON' : 'OFF'}`; _ttsBtn.setAttribute('aria-pressed', narratorOn ? 'true' : 'false'); }
+    if (typeof updateLessonNarrationUI === 'function') updateLessonNarrationUI();
     if (typeof renderIndicatorLights === 'function') renderIndicatorLights();
     renderPlayerColorChooser();
 }
@@ -8625,7 +8664,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.8.1';
+const APP_VERSION = 'v2.8.2';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -10227,7 +10266,9 @@ function init() {
     });
     document.getElementById('toggleNarrator').addEventListener('click', () => setNarratorOn(!narratorOn));
     document.getElementById('btnTTS').addEventListener('click', () => setNarratorOn(!narratorOn));
-    document.getElementById('btnSpeakAgain').addEventListener('click', () => narrate(lastSpokenText || 'Ready to learn chess!', true));
+    document.getElementById('btnSpeakAgain').addEventListener('click', () => narrate(lastSpokenText || 'Ready to learn chess!', true, lastSpokenKind));
+    document.getElementById('toggleLessonNarration').addEventListener('click', () => setLessonNarrationOn(!lessonNarrationOn));
+    document.getElementById('btnLessonNarration').addEventListener('click', () => setLessonNarrationOn(!lessonNarrationOn));
     const voiceSelect = document.getElementById('narratorVoiceSelect');
     if (voiceSelect) voiceSelect.addEventListener('change', e => setNarratorVoicePreference(e.target.value));
     refreshNarratorVoices();
@@ -10971,7 +11012,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.8.1 -->
+<!-- PopMash Support & Suggest popup v2.8.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -10999,7 +11040,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.8.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.8.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
