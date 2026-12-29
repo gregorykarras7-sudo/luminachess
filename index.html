@@ -606,7 +606,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.7.1 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.7.2 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -829,7 +829,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.7.1</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.7.2</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1508,6 +1508,8 @@ let stateSnapshots = [cloneState(state)];
 let moveHistoryUCI = [];
 let moveHistorySAN = [];
 var reviewResults = null; // var (hoisted): renderMoveHistory reads it before the review section runs
+var reviewRunId = 0; // bumped to cancel an in-flight review (reset / new game)
+var autoReviewKey = ''; // game-end key already auto-reviewed (don't re-run)
 // Review square colours (Gregory Dec 26): red blunder, orange
 // inaccuracy/mistake, green good/best, blue brilliant. Board squares
 // show ONLY when Guide Lines / learning mode is ON.
@@ -3457,6 +3459,7 @@ function resetGame(fromLoadStudy = false) {
     stateSnapshots = [cloneState(state)];
     moveHistoryUCI = [];
     moveHistorySAN = [];
+    reviewRunId++; autoReviewKey = ''; reviewResults = null;
     viewIndex = 0;
     selectedSq = null;
     if (typeof clockResetForNewGame === "function") clockResetForNewGame();
@@ -4120,6 +4123,7 @@ function maybeShowEndBubble(){
       +'<div style="font-size:54px;line-height:1">'+icon+'</div>'
       +'<div style="font-size:38px;font-weight:900;margin:8px 0 4px">'+title+'</div>'
       +'<div style="font-size:18px;font-weight:700;color:#fcd34d;margin-bottom:20px">'+sub+'</div>'
+      +'<div id="endBubbleReview" style="font-size:13px;font-weight:600;color:#a7f3d0;margin:-8px 0 16px;display:none"></div>'
       +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
       +'<button id="endBubbleAgain" style="background:#059669;color:#fff;border:0;border-radius:14px;padding:12px 20px;font-size:16px;font-weight:800;cursor:pointer">↻ Restart game</button>'
       +'<button id="endBubbleHistory" style="background:#0f766e;color:#fff;border:0;border-radius:14px;padding:12px 20px;font-size:16px;font-weight:800;cursor:pointer">📜 History</button>'
@@ -4135,7 +4139,7 @@ function maybeShowEndBubble(){
       if(tabBtn) tabBtn.click();
       const hist=document.getElementById('tab-history');
       if(hist) hist.scrollIntoView({behavior:'smooth',block:'start'});
-      if(typeof reviewGame==='function') reviewGame();
+      if(typeof reviewGame==='function' && autoReviewKey!==key) reviewGame();
     });
     wrap.addEventListener('click',e=>{ if(e.target===wrap) close(); });
     wrap.querySelector('#endBubbleAgain').addEventListener('click',()=>{
@@ -4144,6 +4148,23 @@ function maybeShowEndBubble(){
       if(typeof resetGame==='function') resetGame();
     });
     const again=wrap.querySelector('#endBubbleAgain'); if(again) again.focus();
+    // Auto-review at game end (Gregory Dec 28): run the max-depth History
+    // review behind the bubble — one move per tick, so it never blocks the
+    // bubble or the leaderboard prompt. Rundown lands in the bubble line
+    // below and in full in the History tab. No narration for the auto run
+    // (don't talk over the end / leaderboard prompt); manual review narrates.
+    if(moveHistoryUCI && moveHistoryUCI.length>=2 && !activeStudy && !lessonContinuation && autoReviewKey!==key){
+      autoReviewKey=key;
+      const line=wrap.querySelector('#endBubbleReview');
+      if(line){ line.style.display='block'; line.textContent='🔍 Reviewing game…'; }
+      setTimeout(()=>{
+        if(autoReviewKey!==key || typeof reviewGame!=='function') return;
+        reviewGame({auto:true,onDone:(txt)=>{
+          const el=document.getElementById('endBubbleReview');
+          if(el && autoReviewKey===key){ el.style.display='block'; el.textContent='📜 '+txt; }
+        }});
+      },900);
+    }
   }catch(_){ }
 }
 
@@ -8005,12 +8026,17 @@ function brilliantCheck(s, played, scored) {
         return 'the only good move — everything else loses';
     return null;
 }
-function reviewGame() {
+function reviewGame(opts) {
+    const auto = !!(opts && opts.auto === true);
+    const onDone = (opts && typeof opts.onDone === 'function') ? opts.onDone : null;
+    const myRun = ++reviewRunId;
+    const movesSnap = moveHistoryUCI.slice();
+    const sanSnap = moveHistorySAN.slice();
     const panel = document.getElementById('reviewPanel');
     const summary = document.getElementById('reviewSummary');
     if (!panel || !summary) return;
     panel.classList.remove('hidden');
-    if (!moveHistoryUCI.length) {
+    if (!movesSnap.length) {
         summary.textContent = 'Play some moves first, then review the game here.';
         return;
     }
@@ -8019,17 +8045,18 @@ function reviewGame() {
     const results = [];
     let s = initialState();
     const counts = { blunder: 0, mistake: 0, inaccuracy: 0, brilliant: 0, brilliantWhite: 0, brilliantBlack: 0 };
-    const total = moveHistoryUCI.length;
+    const total = movesSnap.length;
     let i = 0;
     try { reviewTT.clear(); } catch (_) {}
     const step = () => {
+        if (myRun !== reviewRunId || moveHistoryUCI.join(',') !== movesSnap.join(',')) return; // reset / new game
         if (i < total) {
             summary.textContent = `Reviewing at max engine depth… move ${i + 1} of ${total}`;
-            const uci = moveHistoryUCI[i];
+            const uci = movesSnap[i];
             const legal = getLegalMoves(s);
             const played = legal.find(mv => uciMatches(moveUCI(mv), uci));
             if (!played) { i = total; setTimeout(step, 0); return; }
-            const san = moveHistorySAN[i] || moveToSAN(s, played);
+            const san = sanSnap[i] || moveToSAN(s, played);
             const scored = legal.map(mv => ({ move: mv,
                 score: -negamax(applyMoveRaw(s, mv), 1, -Infinity, Infinity) }))
                 .sort((a, b) => b.score - a.score);
@@ -8063,7 +8090,8 @@ function reviewGame() {
             `🔴 ${counts.blunder} blunder${counts.blunder === 1 ? '' : 's'} · ` +
             `🟠 ${counts.mistake} mistake${counts.mistake === 1 ? '' : 's'} · ${counts.inaccuracy} inaccurac${counts.inaccuracy === 1 ? 'y' : 'ies'}` +
             (!flaggedCount && !counts.brilliant ? ' — clean game, nicely played!' : '. Tap a coloured move below to jump to it.');
-        narrate((identifyOpening() ? identifyOpening().replace('📖 ', '') + '. ' : '') + summary.textContent + (identifyMatingPattern() ? ' ' + identifyMatingPattern().replace('♟️ ', '') + '.' : ''));
+        if (!auto) narrate((identifyOpening() ? identifyOpening().replace('📖 ', '') + '. ' : '') + summary.textContent + (identifyMatingPattern() ? ' ' + identifyMatingPattern().replace('♟️ ', '') + '.' : ''));
+        if (onDone) onDone(summary.textContent);
     };
     setTimeout(step, 30);
 }
@@ -8313,7 +8341,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.7.1';
+const APP_VERSION = 'v2.7.2';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -10659,7 +10687,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.7.1 -->
+<!-- PopMash Support & Suggest popup v2.7.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -10687,7 +10715,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.7.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.7.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
