@@ -61,7 +61,7 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <label>⇔ Board distance <button id="distNearBtn" class="alt" aria-label="Board nearer">−</button><input type="range" id="distRange" min="0.5" max="2.6" step="0.05" aria-label="Board distance in metres"><button id="distFarBtn" class="alt" aria-label="Board farther">+</button><span id="distVal"></span></label>
 </div>
 <div class="row"><button id="donateCopy" class="alt" type="button">❤️ Donate — copy popmashgames@gmail.com</button><span class="small">📣 Sponsor space available — your brand here: popmashgames@gmail.com</span></div>
-<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board theme, hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move and say “e2 to e4” — a listening bubble shows what it hears. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix, and grabbing pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.3</div>
+<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board theme, hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move and say “e2 to e4” — a listening bubble shows what it hears. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix, and grabbing pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.4</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -74,6 +74,7 @@ let history=[],snapshots=[],lastMove=null,reviewIndex=null,liveState=null;
 let pendingConfirm=null,pendingPromo=null,premove=null,eloCounted=false,hintCache={key:'',move:null};
 let guideHint=null,resignArmedAt=0,endgameIdx=0,inEndgame=false;
 let clockMs={w:0,b:0},clockShownSec=-1,clockActive=false;
+let gameGen=0; // invalidates stale bot/script timers after reset/resign/undo
 function loadSetting(key){try{return localStorage.getItem(key)!=='off';}catch(e){return true;}}
 function loadJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v==null?fallback:v;}catch(e){return fallback;}}
 function saveJSON(key,v){try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}}
@@ -104,20 +105,36 @@ if(!PIECE_SHAPES[settings.pieceShape])settings.pieceShape='default';
 settings.pieceFill=!!settings.pieceFill;
 if(!GLOVES[settings.glove])settings.glove='teal';
 let botTier=loadJSON('luminachess-vr-bot-tier',1000);
+if(![400,700,1000,1300,1600,1900].includes(botTier))botTier=1000;
 let playerName=loadJSON('luminachess-vr-name','You');
+if(typeof playerName!=='string'||!playerName.trim())playerName='You';
+playerName=playerName.slice(0,24);
 let playerElo=loadJSON('luminachess-vr-elo',1000);
+if(!isFinite(playerElo))playerElo=1000;
+playerElo=Math.max(100,Math.min(3000,Math.round(playerElo)));
 let placement=Object.assign({x:0,y:0,z:0,rot:0,scale:1},loadJSON('luminachess-vr-placement',{}));
+{const cl=(v,lo,hi,d)=>isFinite(v)?Math.max(lo,Math.min(hi,v)):d;
+ placement.x=cl(placement.x,-1.3,1.3,0);placement.y=cl(placement.y,-.5,.7,0);
+ placement.z=cl(placement.z,-1.1,1.1,0);placement.rot=cl(placement.rot,-Math.PI*2,Math.PI*2,0);
+ placement.scale=cl(placement.scale,.6,1.8,1);}
 let settingsOpen=false,historyOpen=false,menuOpen=false;
 // Locomotion + menu preferences, remembered per device.
 const loco=Object.assign({mode:'smooth',snap:true,fly:true,boardAdjust:false},
  loadJSON('luminachess-vr-loco',{}));
+if(!['smooth','teleport','off'].includes(loco.mode))loco.mode='smooth';
+loco.snap=!!loco.snap;loco.fly=!!loco.fly;loco.boardAdjust=!!loco.boardAdjust;
+if(!['classic','wood','ocean','midnight','contrast'].includes(settings.theme))settings.theme='classic';
+if(![.85,1,1.15].includes(settings.pieceSize))settings.pieceSize=1;
+if(![0,3,5,10].includes(settings.clock))settings.clock=0;
+if(!['','p','n','b','r','q','k'].includes(settings.filterPiece))settings.filterPiece='';
 function saveLoco(){saveJSON('luminachess-vr-loco',loco);}
 const locoLabel=()=>loco.mode==='smooth'?'Smooth':loco.mode==='teleport'?'Teleport':'Off';
 const START_ROWS=['br bn bb bq bk bb bn br','bp bp bp bp bp bp bp bp','. . . . . . . .','. . . . . . . .',
  '. . . . . . . .','. . . . . . . .','wp wp wp wp wp wp wp wp','wr wn wb wq wk wb wn wr'];
 function snapshot(){return{board:board.map(r=>r.slice()),turn,castle:Object.assign({},castle),
  ep:ep?ep.slice():null,half};}
-function setupPosition(rows,castleObj,turnColor,epSq){board=rows.map(r=>r.map(x=>x==='.'?null:x));
+function setupPosition(rows,castleObj,turnColor,epSq){gameGen++;
+ board=rows.map(r=>r.map(x=>x==='.'?null:x));
  turn=turnColor||'w';castle=castleObj||{wK:0,wQ:0,bK:0,bQ:0};ep=epSq||null;half=0;selected=null;legalCache=[];
  over=false;thinking=false;scriptComplete=false;scriptBusy=false;puzzleHint=false;
  grabs=[null,null];mouseGrab=null;pendingConfirm=null;pendingPromo=null;premove=null;lastMove=null;
@@ -126,6 +143,7 @@ function setupPosition(rows,castleObj,turnColor,epSq){board=rows.map(r=>r.map(x=
  syncPieces();drawPanels();drawNameBar();}
 const rowsOf=rows=>rows.map(r=>typeof r==='string'?r.split(' '):r);
 function reset(announce){mode='play';eloCounted=false;player='w';inEndgame=false;
+ settings.guide=!!loadJSON('luminachess-vr-settings',{}).guide;
  clockMs={w:settings.clock*60000,b:settings.clock*60000};clockActive=settings.clock>0;
  setupPosition(rowsOf(START_ROWS),{wK:1,wQ:1,bK:1,bQ:1});saveResume();
  setStatus(settings.selfPlay?'Your move — White to move (play yourself, both sides)':'Your move — White vs Bot '+botTier+(settings.rated?' · Rated':' · Non-rated'));
@@ -150,9 +168,15 @@ function pseudo(b,r,f,epSq,cast){
  else{const dirs=t==='b'?[[-1,-1],[-1,1],[1,-1],[1,1]]:t==='r'?[[-1,0],[1,0],[0,-1],[0,1]]:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
   for(const[dr,df]of dirs){let tr=r+dr,tf=f+df;while(inside(tr,tf)){if(!b[tr][tf])out.push({fr:r,ff:f,tr,tf});else{if(b[tr][tf][0]!==c)out.push({fr:r,ff:f,tr,tf});break;}tr+=dr;tf+=df;}}}
  return out;}
-function attacked(b,r,f,by){for(let i=0;i<8;i++)for(let j=0;j<8;j++){const p=b[i][j];if(!p||p[0]!==by)continue;
+function attacked(b,r,f,by){
+ // Pawns attack diagonally even when the square is empty (pseudo()
+ // only lists pawn captures onto an enemy piece).
+ const pr=by==='w'?r+1:r-1;
+ if(pr>=0&&pr<8)for(const pf of[f-1,f+1])
+  if(pf>=0&&pf<8&&b[pr][pf]===by+'p')return true;
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){const p=b[i][j];if(!p||p[0]!==by)continue;
  if(p[1]==='k'){if(Math.abs(i-r)<=1&&Math.abs(j-f)<=1&&(i!==r||j!==f))return true;}
- else if(pseudo(b,i,j,null,null).some(m=>m.tr===r&&m.tf===f))return true;}return false;}
+ else if(p[1]!=='p'&&pseudo(b,i,j,null,null).some(m=>m.tr===r&&m.tf===f))return true;}return false;}
 function kingSq(b,c){for(let r=0;r<8;r++)for(let f=0;f<8;f++)if(b[r][f]===c+'k')return[r,f];return null;}
 function applyTo(b,m){const nb=b.map(row=>row.slice());const p=nb[m.fr][m.ff];nb[m.fr][m.ff]=null;
  if(m.ep)nb[m.fr][m.tf]=null;nb[m.tr][m.tf]=m.promo?p[0]+m.promo:p;
@@ -245,6 +269,7 @@ function parseVoiceCommand(raw,moves,bd){
  const t=normalizeVoice(raw);
  if(!t)return{none:true};
  if(/\bnew game\b/.test(t))return{action:'new'};
+ if(/\b(undo|take back)\b/.test(t))return{action:'undo'};
  const pieceWord=(t.match(/\b(knight|bishop|rook|queen|king|pawn)\b/)||[])[1];
  const promoWord0=(t.match(/promot\w*(?: to)? (knight|bishop|rook|queen)\b/)||[])[1];
  const type=pieceWord&&pieceWord!==promoWord0
@@ -335,7 +360,8 @@ function pickNarratorVoice(){if(!window.speechSynthesis)return;
   ||vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>male.test(v.name))||vs[0]||null;}
 if(window.speechSynthesis){pickNarratorVoice();speechSynthesis.onvoiceschanged=pickNarratorVoice;}
 function speak(text){if(!narratorOn||!window.speechSynthesis)return;
- try{const u=new SpeechSynthesisUtterance(text);
+ try{speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
   if(narratorVoice)u.voice=narratorVoice;
   u.lang=(narratorVoice&&narratorVoice.lang)||'en-GB';u.rate=.95;u.pitch=.95;
   speechSynthesis.speak(u);}catch(e){}}
@@ -425,13 +451,14 @@ function doMove(m){const p=board[m.fr][m.ff],cap=board[m.tr][m.tf];
   setStatus(who+': '+san+' — '+(turn==='w'?'White':'Black')+' to move'+(chk?' — check!':''));}
  else setStatus(turn===player?('Bot: '+san+' — your move'+(chk?' — check!':'')):('You: '+san+' — bot thinking…'));
  speak(spoken);saveResume();
- if(!settings.selfPlay&&turn!==player&&!over){thinking=true;
-  setTimeout(()=>{const bm=chooseBotMove(botTier);thinking=false;
-   if(bm&&!over&&mode==='play'){doMove(bm);runPremove();}},600);}}
+ if(!settings.selfPlay&&turn!==player&&!over){thinking=true;const gen=gameGen;
+  setTimeout(()=>{if(gen!==gameGen)return;const bm=chooseBotMove(botTier);thinking=false;
+   if(bm&&!over&&mode==='play'&&turn!==player){doMove(bm);runPremove();}},600);}}
 function runPremove(){if(!premove||over||turn!==player)return;
  const pm=premove;premove=null;drawOverlays();
- const m=legal(board,player,ep,castle).find(x=>x.fr===pm.fr&&x.ff===pm.ff&&x.tr===pm.tr&&x.tf===pm.tf);
- if(m)setTimeout(()=>{if(canPlay())attemptMove(m,'premove');},260);
+  const m=legal(board,player,ep,castle).find(x=>x.fr===pm.fr&&x.ff===pm.ff&&x.tr===pm.tr&&x.tf===pm.tf);
+ if(m){const gen=gameGen;
+  setTimeout(()=>{if(gen===gameGen&&canPlay())attemptMove(m,'premove');},260);}
  else{syncPieces();setStatus('Premove cancelled — no longer legal. Your move');}}
 function attemptMove(m,source){
  if(pendingConfirm||pendingPromo)return false;
@@ -452,8 +479,8 @@ function attemptMove(m,source){
   if(scriptStep>=script.moves.length){scriptComplete=true;over=true;
    const done=(mode==='lesson'?'Lesson complete 🎉 ':'Puzzle solved 🎉 ')+script.title+' — tap Next for another';
    setStatus(done);speak(done);playSound('win');drawPanels();return true;}
-  scriptBusy=true;
-  setTimeout(()=>{scriptBusy=false;
+  scriptBusy=true;const gen=gameGen;
+  setTimeout(()=>{if(gen!==gameGen)return;scriptBusy=false;
    if(mode==='play')return;
    const replyU=script.moves[scriptStep];
    const fr=8-(+replyU[1]),ff=replyU.charCodeAt(0)-97,tr=8-(+replyU[3]),tf=replyU.charCodeAt(2)-97;
@@ -478,7 +505,7 @@ function attemptMove(m,source){
  doMove(m);return true;}
 function startLesson(i){mode='lesson';player='w';inEndgame=false;
  lessonIdx=((i%LESSONS.length)+LESSONS.length)%LESSONS.length;
- scriptStep=0;settings.guide=true;saveJSON('luminachess-vr-settings',settings);
+ scriptStep=0;settings.guide=true; // guided in-lesson; Play preference restored on reset
  setupPosition(rowsOf(START_ROWS),{wK:1,wQ:1,bK:1,bQ:1});
  const s=LESSONS[lessonIdx],exp=expectedMove();
  setStatus('📖 Lesson '+(lessonIdx+1)+'/'+LESSONS.length+': '+s.title+' — '+s.intro
@@ -486,7 +513,7 @@ function startLesson(i){mode='lesson';player='w';inEndgame=false;
  speak(s.title+'. '+s.intro);drawPanels();}
 function startPuzzle(i,daily){mode='puzzle';inEndgame=false;
  puzzleIdx=((i%PUZZLES.length)+PUZZLES.length)%PUZZLES.length;
- scriptStep=0;settings.guide=false;saveJSON('luminachess-vr-settings',settings);
+ scriptStep=0;settings.guide=false; // puzzles start unguided; Play preference restored on reset
  const s=PUZZLES[puzzleIdx],pos=parseFEN(s.fen);player=pos.turn;
  setupPosition(pos.rows,pos.castle,pos.turn,pos.ep);
  const intro='Mate in '+s.mateIn+'. '+s.pattern+' pattern. '
@@ -511,29 +538,46 @@ function saveResume(){if(mode!=='play'||over||inEndgame||!history.length){clearR
  saveJSON('luminachess-vr-resume',{board,turn,castle,ep,half,history,snapshots,
   lastMove,botTier,player,eloCounted,clockMs,selfPlay:settings.selfPlay});}
 function clearResume(){try{localStorage.removeItem('luminachess-vr-resume');}catch(e){}}
-function restoreResume(saved){if(!saved||!Array.isArray(saved.board)||saved.board.length!==8
-  ||!saved.history||!saved.history.length)return false;
- mode='play';inEndgame=false;board=saved.board;turn=saved.turn;castle=saved.castle;
- ep=saved.ep;half=saved.half||0;history=saved.history;
- snapshots=saved.snapshots&&saved.snapshots.length?saved.snapshots:[snapshot()];
- lastMove=saved.lastMove||null;botTier=saved.botTier||botTier;
- player=saved.player||'w';eloCounted=!!saved.eloCounted;
- clockMs=saved.clockMs||{w:0,b:0};
+function restoreResume(saved){
+ const okSq=v=>v===null||/^[wb][pnbrqk]$/.test(v);
+ if(!saved||!Array.isArray(saved.board)||saved.board.length!==8
+  ||!saved.board.every(r=>Array.isArray(r)&&r.length===8&&r.every(okSq))
+  ||!['w','b'].includes(saved.turn)
+  ||!saved.castle||typeof saved.castle!=='object'
+  ||!Array.isArray(saved.history)||!saved.history.length
+  ||!saved.history.every(h=>h&&typeof h.san==='string')
+  ||!saved.board.flat().includes('wk')||!saved.board.flat().includes('bk'))
+  return false;
+ gameGen++;
+ mode='play';inEndgame=false;board=saved.board;turn=saved.turn;
+ castle={wK:saved.castle.wK?1:0,wQ:saved.castle.wQ?1:0,
+  bK:saved.castle.bK?1:0,bQ:saved.castle.bQ?1:0};
+ ep=Array.isArray(saved.ep)&&saved.ep.length===2
+  &&saved.ep.every(v=>Number.isInteger(v)&&v>=0&&v<8)?saved.ep:null;
+ half=isFinite(saved.half)?saved.half:0;history=saved.history;
+ snapshots=Array.isArray(saved.snapshots)&&saved.snapshots.length
+  &&saved.snapshots.every(sn=>sn&&Array.isArray(sn.board)&&sn.board.length===8)
+  ?saved.snapshots:[snapshot()];
+ lastMove=saved.lastMove&&isFinite(saved.lastMove.fr)?saved.lastMove:null;
+ if([400,700,1000,1300,1600,1900].includes(saved.botTier))botTier=saved.botTier;
+ player=['w','b'].includes(saved.player)?saved.player:'w';eloCounted=!!saved.eloCounted;
+ clockMs=saved.clockMs&&isFinite(saved.clockMs.w)&&isFinite(saved.clockMs.b)
+  ?{w:Math.max(0,saved.clockMs.w),b:Math.max(0,saved.clockMs.b)}:{w:0,b:0};
  clockActive=settings.clock>0&&(clockMs.w>0||clockMs.b>0);over=false;thinking=false;reviewIndex=null;
  if(typeof saved.selfPlay==='boolean')settings.selfPlay=saved.selfPlay;
  syncPieces();drawPanels();saveResume();
  setStatus('↻ Resumed your saved game ('+history.length+' moves) — '
   +(settings.selfPlay?(turn==='w'?'White':'Black')+' to move'
     :turn===player?'your move':'bot thinking…')+'. New game starts fresh.');
- if(!settings.selfPlay&&turn!==player){thinking=true;
-  setTimeout(()=>{const bm=chooseBotMove(botTier);thinking=false;
-   if(bm&&!over&&mode==='play'){doMove(bm);runPremove();}},700);}
+ if(!settings.selfPlay&&turn!==player){thinking=true;const gen=gameGen;
+  setTimeout(()=>{if(gen!==gameGen)return;const bm=chooseBotMove(botTier);thinking=false;
+   if(bm&&!over&&mode==='play'&&turn!==player){doMove(bm);runPremove();}},700);}
  return true;}
 // ---- Resign / draw / undo / hint (ported from flat) ----
 function resignGame(){if(mode!=='play'||over){setStatus('Resign works in a live Play game');return;}
  if(performance.now()-resignArmedAt>4000){resignArmedAt=performance.now();
   setStatus('🏳️ Tap Resign again to confirm — you lose this game');return;}
- resignArmedAt=0;over=true;thinking=false;clearResume();drawPanels();
+ resignArmedAt=0;over=true;thinking=false;gameGen++;clearResume();drawPanels();
  if(settings.selfPlay){setStatus('🏳️ '+(turn==='w'?'White':'Black')+' resigns — '
    +(turn==='w'?'Black':'White')+' wins. New game?');speak('Resigned.');return;}
  setStatus('🏳️ You resigned — Bot '+botTier+' wins. New game for a rematch.');
@@ -570,8 +614,8 @@ function showHint(){if(mode!=='play'){const exp=expectedMove();
  guideHint=hintMove();drawOverlays();
  if(guideHint)setStatus('💡 Hint: '+sanBase(guideHint)+' ('+sqName(guideHint.fr,guideHint.ff)
   +' to '+sqName(guideHint.tr,guideHint.tf)+') — yellow arrow on the board');}
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;
 document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x070826);scene.fog=new THREE.Fog(0x0b1026,11,28);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,100);
@@ -762,7 +806,7 @@ setupGroup.add(setupInner);
 // 30 and 44 degrees, every bottom edge above the table top.
 const panelGroup=new THREE.Group();scene.add(panelGroup);
 const arcPanels={};let panelsReady=false,helpPlaque=null,voiceBubble=null;
-let railOpen=loadJSON('luminachess-vr-rail',true);
+let railOpen=loadJSON('luminachess-vr-rail',true)!==false;
 function layoutPanels(){if(!panelsReady)return;
  const scale=placement.scale,boardY=PIVOT.y+placement.y;
  const dist=boardDistanceM();
@@ -867,7 +911,11 @@ function adjustBoardDistance(dir){setBoardDistance(boardDistanceM()+dir*DIST_STE
 // ---- Wrapped, auto-fitting canvas text (no clipped panel text) ----
 function wrapLines(x,text,maxWidth){const words=String(text).split(/\s+/).filter(Boolean);
  const lines=[];let line='';
- for(const w of words){const trial=line?line+' '+w:w;
+ for(let w of words){while(x.measureText(w).width>maxWidth&&w.length>1){
+   let n=w.length-1;
+   while(n>1&&x.measureText(w.slice(0,n)).width>maxWidth)n--;
+   if(line){lines.push(line);line='';}lines.push(w.slice(0,n));w=w.slice(n);}
+  const trial=line?line+' '+w:w;
   if(x.measureText(trial).width<=maxWidth||!line)line=trial;
   else{lines.push(line);line=w;}}
  if(line)lines.push(line);return lines.length?lines:[''];}
@@ -880,6 +928,10 @@ function drawFittedText(x,text,cx,cy,maxWidth,maxHeight,startSize,weight,color,m
  x.font=weight+' '+size+'px system-ui';x.fillStyle=color;
  x.textAlign='center';x.textBaseline='middle';
  const lh=size*1.18,shown=lines.slice(0,maxLines||4);
+ if(lines.length>shown.length&&shown.length){
+  let last=shown[shown.length-1];
+  while(last.length>1&&x.measureText(last+'…').width>maxWidth)last=last.slice(0,-1);
+  shown[shown.length-1]=last+'…';}
  shown.forEach((line,i)=>x.fillText(line,cx,cy+(i-(shown.length-1)/2)*lh));
  return shown.length;}
 function textPanel(text,w,h,fg){const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);
@@ -945,7 +997,13 @@ function hideVoiceBubble(){clearTimeout(voiceBubbleTimer);
  if(voiceBubble.visible){voiceBubble.visible=false;layoutPanels();}}
 const fmtClock=ms=>{const t=Math.max(0,Math.ceil(ms/1000));
  return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
-function drawNameBar(){const x=nameCanvas.getContext('2d');
+let nameBarKey='';
+function drawNameBar(){const key=[mode,lessonIdx,puzzleIdx,inEndgame,endgameIdx,
+  settings.selfPlay,botTier,settings.rated,settings.eval,settings.clock,
+  playerName,playerElo,history.length,clockMs.w,clockMs.b,
+  board?board.flat().join(','):''].join('|');
+ if(key===nameBarKey)return;nameBarKey=key;
+ const x=nameCanvas.getContext('2d');
  x.clearRect(0,0,1024,128);x.fillStyle='rgba(10,16,40,.88)';x.beginPath();
  if(x.roundRect)x.roundRect(6,6,1012,116,34);else x.rect(6,6,1012,116);x.fill();
  x.strokeStyle='#facc15';x.lineWidth=4;x.stroke();
@@ -982,7 +1040,9 @@ const panels=[];
 let listening=false;
 const menuGroup=new THREE.Group();menuGroup.visible=false;scene.add(menuGroup);
 let menuBacking=null,menuHelp=null;
+let exitArmed=null,exitArmTimer=null;
 let menuCat=loadJSON('luminachess-vr-menu-cat','play');
+if(!['play','lessons','settings','pieces','voice','board','help','history',null].includes(menuCat))menuCat='play';
 function makePanel(id,x,y,z,ry,w,h,label,sub,visible,parent){const c=document.createElement('canvas');
  c.width=640;c.height=Math.max(120,Math.round(640*h/w));
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
@@ -1158,9 +1218,9 @@ makePanel('confirmNo',.34,.20,-.56,-.15,.56,.20,()=> '✕ No, cancel',()=>'or sa
  // VR hub. Distinct labels and colours so neither is tapped by mistake
  // for Close menu.
  makePanel('exitVR',-.42,-.50,0,0,.78,.16,
-  ()=> '🚪 Exit VR',()=>'',()=>menuOpen,menuGroup);
+  ()=>exitArmed==='vr'?'⚠ Tap again to exit VR':'🚪 Exit VR',()=>'',()=>menuOpen,menuGroup);
  makePanel('exitHub',.42,-.50,0,0,.78,.16,
-  ()=> '🍿 Exit to PopMash VR hub',()=>'',()=>menuOpen,menuGroup);
+  ()=>exitArmed==='hub'?'⚠ Tap again to leave':'🍿 Exit to PopMash VR hub',()=>'',()=>menuOpen,menuGroup);
  const hint=textPanel('Tap a category to expand / collapse · X Y A B or wrist ☰ closes',1.6,.07,'#a7f3d0');
  hint.position.set(-.02,-.65,.001);menuGroup.add(hint);})();
 // ---- 🎓 Intro tutorial: step-by-step, Next / Back / Skip, narrator
@@ -1229,7 +1289,11 @@ function endTutorial(skipped){tutorialOpen=false;tutorialDone=true;
  setStatus((skipped?'Tutorial skipped. ':'Tutorial complete 🎉 ')
   +'Your move — grab a white piece, or tap 🎙 Speak move. ❓ Help / Tutorial reopens the tour.');
  speak('Your move. Grab a white piece, or tap Speak move.');}
-function drawHistory(){const x=historyCanvas.getContext('2d');
+let historyKey='';
+function drawHistory(){const key=history.length+'|'+reviewIndex+'|'+historyOpen;
+ if(key===historyKey){historyPanel.visible=historyOpen;return;}
+ historyKey=key;
+ const x=historyCanvas.getContext('2d');
  x.clearRect(0,0,640,760);x.fillStyle='rgba(6,20,32,.94)';x.beginPath();
  if(x.roundRect)x.roundRect(6,6,628,748,36);else x.rect(6,6,628,748);x.fill();
  x.strokeStyle='#facc15';x.lineWidth=5;x.stroke();
@@ -1264,7 +1328,10 @@ function drawPanels(){menuGroup.visible=menuOpen;
   panel.mesh.visible=!panel.visible||panel.visible();
   if(!panel.mesh.visible)continue;
   const x=panel.canvas.getContext('2d'),W=panel.canvas.width,H=panel.canvas.height;
-  const label=panel.label(),isOff=/: OFF$/.test(label);
+  const label=panel.label(),sub0=panel.sub?panel.sub():'';
+  if(panel._drawnKey===label+'|'+sub0)continue;
+  panel._drawnKey=label+'|'+sub0;
+  const isOff=/: OFF$/.test(label);
   const isExit=label.includes('Exit VR'),isHub=label.includes('PopMash VR hub');
   x.clearRect(0,0,W,H);
   x.fillStyle=isExit?'rgba(96,12,20,.97)':isHub?'rgba(46,16,101,.97)'
@@ -1272,7 +1339,7 @@ function drawPanels(){menuGroup.visible=menuOpen;
   if(x.roundRect)x.roundRect(6,6,W-12,H-12,40);else x.rect(6,6,W-12,H-12);x.fill();
   x.strokeStyle=isExit?'#f87171':isHub?'#a78bfa':isOff?'#64748b':'#34d399';
   x.lineWidth=isExit||isHub?10:7;x.stroke();
-  const sub=panel.sub?panel.sub():'';
+  const sub=sub0;
   drawFittedText(x,label,W/2,sub?H*.36:H/2,W-56,sub?H*.58:H*.86,56,'800','#ecfdf5',2);
   if(sub)drawFittedText(x,sub,W/2,H*.78,W-56,H*.34,34,'600','#a7f3d0',2);
   panel.tex.needsUpdate=true;}
@@ -1440,6 +1507,7 @@ let knightStatue=null;
  knightStatue.position.set(-2.25,.98,-2.5);scene.add(knightStatue);})();
 function refreshStatue(){if(!knightStatue)return;
  const old=knightStatue;scene.remove(old);
+ old.traverse(n=>{if(n.geometry)n.geometry.dispose();});
  knightStatue=pieceMesh('wn');setPieceScale(knightStatue,3.4);
  knightStatue.position.set(-2.25,.98,-2.5);
  knightStatue.rotation.y=old.rotation.y;scene.add(knightStatue);}
@@ -1468,7 +1536,11 @@ function arrowMesh(fr,ff,tr,tf,color,y,opacity){
 function squareGlow(r,f,color,opacity){const m=new THREE.Mesh(new THREE.PlaneGeometry(SQ*.96,SQ*.96),
   new THREE.MeshBasicMaterial({color,transparent:true,opacity,side:THREE.DoubleSide}));
  m.rotation.x=-Math.PI/2;m.position.set((f-3.5)*SQ,.0125,(r-3.5)*SQ);return m;}
-function drawOverlays(){while(overlayGroup.children.length)overlayGroup.remove(overlayGroup.children[0]);
+function disposeGroup(group,materials){while(group.children.length){
+  const child=group.children[0];group.remove(child);
+  child.traverse(n=>{if(n.geometry)n.geometry.dispose();
+   if(materials&&n.material&&n.material!==goldMat)n.material.dispose();});}}
+function drawOverlays(){disposeGroup(overlayGroup,true);
  const shownLast=reviewIndex!==null?(reviewIndex>0?history[reviewIndex-1]:null):lastMove;
  if(settings.highlight&&shownLast){
   overlayGroup.add(squareGlow(shownLast.fr,shownLast.ff,0xfacc15,.34));
@@ -1489,7 +1561,8 @@ function drawOverlays(){while(overlayGroup.children.length)overlayGroup.remove(o
  if(guide){overlayGroup.add(squareGlow(guide.fr,guide.ff,0xfacc15,.5));
   overlayGroup.add(squareGlow(guide.tr,guide.tf,0x22c55e,.5));
   overlayGroup.add(arrowMesh(guide.fr,guide.ff,guide.tr,guide.tf,0xfacc15,.1,.98));}}
-function syncPieces(){boardGroup.remove(pieceGroup);pieceGroup=new THREE.Group();boardGroup.add(pieceGroup);
+function syncPieces(){disposeGroup(pieceGroup,false);boardGroup.remove(pieceGroup);
+ pieceGroup=new THREE.Group();boardGroup.add(pieceGroup);
  pieceMeshes={};
  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=board[r][f];if(!p)continue;
   const m=pieceMesh(p);setPieceScale(m,settings.pieceSize);
@@ -1497,7 +1570,7 @@ function syncPieces(){boardGroup.remove(pieceGroup);pieceGroup=new THREE.Group()
   if(p[0]==='b')m.rotation.y=Math.PI;
   m.traverse(o=>{o.userData.square=[r,f];});pieceGroup.add(m);pieceMeshes[r+','+f]=m;}
  drawHints();drawOverlays();}
-function drawHints(){while(hintGroup.children.length)hintGroup.remove(hintGroup.children[0]);
+function drawHints(){disposeGroup(hintGroup,true);
  if(!selected)return;const[r,f]=selected;
  const ring=new THREE.Mesh(new THREE.RingGeometry(.04,.05,28),goldMat);
  ring.rotation.x=-Math.PI/2;ring.position.set((f-3.5)*SQ,.013,(r-3.5)*SQ);hintGroup.add(ring);
@@ -1741,12 +1814,22 @@ function toggleMenu(){menuOpen=!menuOpen;if(menuOpen)tutorialOpen=false;
  if(menuOpen)placeMenu();
  drawPanels();playSound('grab');
  setStatus(menuOpen?'☰ Menu open — tap Play, Lessons, Settings, Voice, Board, Help or History to expand it. X / Y / A / B closes':'Menu closed');}
-function exitVR(){menuOpen=false;drawPanels();
+function armExit(which){exitArmed=which;drawPanels();
+ setStatus('⚠ Game in progress — tap '+(which==='vr'?'Exit VR':'Exit to PopMash VR hub')
+  +' again to leave. Your game is saved and resumes when you return');
+ speak('Game in progress. Tap again to leave.');
+ clearTimeout(exitArmTimer);
+ exitArmTimer=setTimeout(()=>{exitArmed=null;drawPanels();},4000);}
+function exitVR(){if(mode==='play'&&history.length&&!over&&exitArmed!=='vr'){
+  armExit('vr');return;}
+ exitArmed=null;menuOpen=false;drawPanels();
  const session=renderer.xr.getSession&&renderer.xr.getSession();
  setStatus('🚪 Exiting VR — your game is saved and resumes when you return');
  if(session)session.end().catch(()=>{});
  document.getElementById('ui').style.display='flex';}
-function exitToHub(){menuOpen=false;drawPanels();
+function exitToHub(){if(mode==='play'&&history.length&&!over&&exitArmed!=='hub'){
+  armExit('hub');return;}
+ exitArmed=null;menuOpen=false;drawPanels();
  setStatus('🍿 Leaving for the PopMash VR hub…');
  const session=renderer.xr.getSession&&renderer.xr.getSession();
  const go=()=>{location.href='https://popmash.pages.dev/vr/';};
@@ -1778,7 +1861,7 @@ function recenter(){const boardPos=setupGroup.getWorldPosition(new THREE.Vector3
  turnRig(delta);
  const cam2=camera.getWorldPosition(new THREE.Vector3());
  rig.position.x+=target.x-cam2.x;rig.position.z+=target.z-cam2.z;
- rig.position.y=RIG_HOME.y;clampRig();
+ rig.position.y=renderer.xr.isPresenting?0:RIG_HOME.y;clampRig();
  [0,1].forEach(i=>haptic(renderer.xr.getController(i),.85,90));
  playSound('drop');
  layoutPanels();
@@ -1788,7 +1871,8 @@ function recenter(){const boardPos=setupGroup.getWorldPosition(new THREE.Vector3
  setStatus('🎯 Recentered — you are facing the board (⇔ distance '
   +boardDistanceM().toFixed(2)+' m). Your move — grab a white piece');}
 const RIG_HOME={x:0,y:1.55,z:.55};
-function resetPosition(){rig.position.set(RIG_HOME.x,RIG_HOME.y,RIG_HOME.z);
+function resetPosition(){rig.position.set(RIG_HOME.x,
+ renderer.xr.isPresenting?0:RIG_HOME.y,RIG_HOME.z);
  rig.rotation.set(0,0,0);yaw=0;pitch=-.32;
  layoutPanels();
  if(menuOpen)placeMenu();
@@ -1883,7 +1967,11 @@ function endBoardDrag(i,source){if(!boardDrag)return false;
   +boardDistanceM().toFixed(2)+' m, remembered on this device');
  playSound('drop');return true;}
 function controllerPress(ctl,i,source){ensureAudio();
+ if(Date.now()-(window.__xrEnteredAt||0)<1200)return; // the Enter-VR trigger pull
  const ray=rayFromController(ctl);
+ if(menuOpen||tutorialOpen){const p=panelAt(ray,
+   new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld));
+  if(p){activatePanel(p);haptic(ctl,.5,50);}return;}
  const ctlPos=new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld);
  const handleHit=firstHit(ray,[handle]);
  const nearHandle=ctlPos.distanceTo(handleWorldPos())<.2;
@@ -2027,7 +2115,10 @@ let teleportAim=null,snapReady=true,thumbCooldown=0,menuBtnCooldown=0;
 const prevButtons=[{},{}];
 function clampRig(){rig.position.x=Math.max(-4.35,Math.min(4.35,rig.position.x));
  rig.position.z=Math.max(-4.35,Math.min(3.45,rig.position.z));
- rig.position.y=Math.max(.3,Math.min(2.95,rig.position.y));}
+ // In XR the pose carries eye height, so rig y is a fly offset around 0;
+ // in preview rig y is the eye height itself.
+ if(renderer.xr.isPresenting)rig.position.y=Math.max(-.6,Math.min(1.4,rig.position.y));
+ else rig.position.y=Math.max(.3,Math.min(2.95,rig.position.y));}
 function turnRig(angle){const camPos=camera.getWorldPosition(new THREE.Vector3());
  const off=rig.position.clone().sub(camPos);
  off.applyAxisAngle(new THREE.Vector3(0,1,0),angle);
@@ -2124,14 +2215,16 @@ function pollThumbsticks(dt){pollButtons();
   rig.position.addScaledVector(fwd,-mz*speed*dt);
   rig.position.addScaledVector(rightV,mx*speed*dt);
   clampRig();}}
+let hoverFrame=0;
 function updateControllerGrabsAndHover(dt){
  updateBoardDrag();pollThumbsticks(dt||.016);updateHands(dt||.016);
- let hover=null;
+ hoverFrame++;
+ let hover=hoverFrame%3?hoverSquare:null;
  for(let i=0;i<2;i++){const ctl=renderer.xr.getController(i),g=grabs[i];
   const ctlPos=new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld);
   if(g){if(g.mode==='near'){updateGrab(g,gripLocal(ctl));}
    else{const pt=dragPlanePoint(rayFromController(ctl));if(pt)updateGrab(g,pt);}}
-  else if(canGrabPiece()&&!anyGrab()){
+  else if(canGrabPiece()&&!anyGrab()&&hoverFrame%3===0){
    const near=nearPiece(ctlPos);
    if(near)hover=near;
    else{const hit=firstHit(rayFromController(ctl),[pieceGroup]);
@@ -2149,6 +2242,8 @@ function mouseRay(e){const mouse=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.
 addEventListener('pointerdown',e=>{if(e.target.closest('#ui')||renderer.xr.isPresenting)return;
  ensureAudio();
  const ray=mouseRay(e);
+ if(menuOpen||tutorialOpen){const p=panelAt(ray,null);
+  if(p)activatePanel(p);return;}
  if(firstHit(ray,[handle])){mouseBoardDrag={x:e.clientX,y:e.clientY,
    start:Object.assign({},placement)};
   setStatus('Moving board — drag sideways / up-down, release to set');return;}
@@ -2361,6 +2456,8 @@ function handleVoiceFinal(alts){
   if(parsedAlt.error&&parsed.none){parsed=parsedAlt;heardAlt=alt;}}
  if(parsed.action==='new'){voiceRetries=0;
   drawVoiceBubble('🎙 heard: "new game"','heard',1800);reset(true);return;}
+ if(parsed.action==='undo'){voiceRetries=0;
+  drawVoiceBubble('🎙 heard: "undo"','heard',1800);undoMove();return;}
  if(parsed.move){voiceRetries=0;
   drawVoiceBubble('🎙 heard: "'+displayVoiceText(heardAlt)+'"','heard',2200);
   attemptMove(parsed.move,'voice');return;}
@@ -2421,12 +2518,20 @@ if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{
  enterBtn.disabled=!ok;}).catch(()=>{});}
 enterBtn.onclick=async()=>{ensureAudio();
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
- await renderer.xr.setSession(s);document.getElementById('ui').style.display='none';
- setTimeout(()=>{if(tutorialOpen){placeTutorial();showTutorialStep();}else if(!tutorialDone)startTutorial();else greetMascot();},700);
+ await renderer.xr.setSession(s);window.__xrEnteredAt=Date.now();
+ rig.position.y=0; // local-floor pose already carries eye height
+ document.getElementById('ui').style.display='none';
+ setTimeout(()=>{if(tutorialOpen){placeTutorial();showTutorialStep();}
+  else if(!tutorialDone)startTutorial();
+  else if(!history.length)greetMascot();
+  else setStatus('🎯 Back in VR — '+(turn===player?'your move':'bot thinking…')
+   +'. ☰ Menu for Exit VR / Exit to PopMash VR hub');},700);
  if(settings.music)setMusic(true);
- s.addEventListener('end',()=>{document.getElementById('ui').style.display='flex';});}
+ s.addEventListener('end',()=>{rig.position.y=RIG_HOME.y;
+  document.getElementById('ui').style.display='flex';});}
  catch(e){setStatus('VR could not start: '+e.message);}};
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ if(!renderer.xr.isPresenting)renderer.setSize(innerWidth,innerHeight);});
 applyPlacement();applyTheme();applyCoords();applyPieceStyle();applyGloveColour();
 drawPanels();
 const savedGame=loadJSON('luminachess-vr-resume',null);

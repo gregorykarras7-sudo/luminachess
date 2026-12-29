@@ -291,7 +291,7 @@
         .fav-star { font-size: 15px; line-height: 1; padding: 2px 4px; }
         .sq-last-move { box-shadow: inset 0 0 0 4px rgba(168, 85, 247, 0.85), inset 0 0 18px rgba(168, 85, 247, 0.35); } /* violet = previous move, never yellow */
         .sq-selected  { box-shadow: inset 0 0 0 4px #38bdf8, inset 0 0 22px rgba(56, 189, 248, 0.45); }
-        /* Bot pre-move preview (v2.9.2, Gregory Dec 28): with Arrows/lines
+        /* Bot pre-move preview (v2.9.2, Owner Dec 28): with Arrows/lines
            ON the bot opponent lights its chosen piece (lime, pulsing)
            with its possible moves for ~2s before moving. */
         .sq-bot-preview { box-shadow: inset 0 0 0 4px #a3e635, inset 0 0 22px rgba(163, 230, 53, 0.55); animation: botPreviewPulse 1s ease-in-out infinite; }
@@ -299,7 +299,7 @@
             0%, 100% { box-shadow: inset 0 0 0 4px #a3e635, inset 0 0 22px rgba(163, 230, 53, 0.55); }
             50%      { box-shadow: inset 0 0 0 7px #bef264, inset 0 0 38px rgba(190, 242, 100, 0.95); }
         }
-        /* Review colours (Gregory Dec 26) — board squares only, Guide Lines / learning mode ON */
+        /* Review colours (Owner Dec 26) — board squares only, Guide Lines / learning mode ON */
         .sq-review-blunder    { background-color: rgba(239, 68, 68, 0.62) !important; box-shadow: inset 0 0 0 5px #ef4444, inset 0 0 24px rgba(239, 68, 68, 0.65); }
         .sq-review-inaccuracy { background-color: rgba(249, 115, 22, 0.58) !important; box-shadow: inset 0 0 0 5px #f97316, inset 0 0 24px rgba(249, 115, 22, 0.6); }
         .sq-review-good       { background-color: rgba(34, 197, 94, 0.52) !important; box-shadow: inset 0 0 0 5px #22c55e, inset 0 0 24px rgba(34, 197, 94, 0.55); }
@@ -308,7 +308,7 @@
         .review-class-badge.blunder { background:#dc2626; } .review-class-badge.inaccuracy { background:#ea580c; }
         .review-class-badge.good { background:#16a34a; } .review-class-badge.brilliant { background:#2563eb; }
         .sq-premove { box-shadow: inset 0 0 0 4px #f97316, inset 0 0 22px rgba(249,115,22,.55); }
-        /* Confirm bubble (v2.9.0, Gregory Dec 28): smaller, in flow
+        /* Confirm bubble (v2.9.0, Owner Dec 28): smaller, in flow
            centered underneath the board — never covering it. */
         #moveConfirmSlot { display:flex; justify-content:center; align-items:center; }
         #moveConfirmSlot:empty { display:none; }
@@ -619,7 +619,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v3.0.3 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v3.0.4 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -657,7 +657,7 @@
         <!-- PvP quick chat bubble -->
         <div id="quickChatBubble" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 top-4 z-[60] max-w-[92vw] px-4 py-2.5 rounded-2xl text-sm font-extrabold bg-cyan-600 text-white shadow-2xl border border-cyan-300/70 text-center"></div>
 
-        <!-- Order (Gregory Dec 25): 🌐 Play a Friend, then 🤖 Bot Mode / You play, ⚙️ Settings (collapsed) above 💡 Moves, piece filters below Moves -->
+        <!-- Order (Owner Dec 25): 🌐 Play a Friend, then 🤖 Bot Mode / You play, ⚙️ Settings (collapsed) above 💡 Moves, piece filters below Moves -->
 <!-- Online rooms -->
         <div id="onlineUpdateBanner" class="hidden cursor-pointer bg-amber-400 text-slate-950 rounded-2xl px-4 py-2.5 text-xs font-extrabold text-center shadow-lg" role="button" tabindex="0"></div>
         <div id="onlineResumeBanner" class="hidden flex flex-wrap items-center justify-between gap-2 bg-emerald-950/80 border border-emerald-400/60 rounded-2xl px-4 py-3 shadow-lg" role="status">
@@ -740,7 +740,7 @@
             </div>
         </section>
 
-        <!-- Bot Mode brought out of Settings (Gregory Dec 25): no Mode drop-down tab.
+        <!-- Bot Mode brought out of Settings (Owner Dec 25): no Mode drop-down tab.
              🤖 Bot Mode collapses/expands the tier picker; ⚙️ Settings collapses too.
              The old select stays hidden only as the game-mode state holder. -->
         <div class="flex flex-wrap items-center gap-2 bg-slate-900/75 border border-slate-700/60 rounded-2xl px-4 py-2.5">
@@ -791,7 +791,7 @@
             <p class="set-desc">Approximate Elo. Lower bots blunder more; higher bots search deeper and play cleaner. Picking one starts playing that bot. You play ⚪ White / ⚫ Black above puts your pieces at the bottom.</p>
         </div>
 
-        <!-- Settings menu (Gregory Dec 28): moved down, directly above Moves · Filter · Guide Lines -->
+        <!-- Settings menu (Owner Dec 28): moved down, directly above Moves · Filter · Guide Lines -->
         <section class="bg-slate-900/75 border border-slate-700/60 rounded-2xl px-4 py-2.5" aria-label="Settings">
             <button id="btnSettings" aria-expanded="false" aria-controls="settingsPanel" class="relative px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 transition" title="Board themes, piece style and size, sound and lessons" aria-label="Settings — board themes, pieces, sound and lessons">⚙️ Settings <span aria-hidden="true" id="settingsChevron">▸</span><span id="settingsBadge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-px rounded-full text-[9px] font-extrabold bg-amber-400 text-slate-950 shadow">NEW</span></button>
         </section>
@@ -800,7 +800,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.0.3</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.0.4</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -927,7 +927,7 @@
             </details>
         </div>
 
-        <!-- Guide Lines + Moves + Filter: one button (Gregory Dec 25). Collapsed until tapped;
+        <!-- Guide Lines + Moves + Filter: one button (Owner Dec 25). Collapsed until tapped;
              helpers inside all default OFF. -->
         <section class="bg-slate-900/75 border border-cyan-500/30 rounded-2xl px-4 py-2.5" aria-label="Moves, filter and Guide Lines">
             <button type="button" id="btnMovesFilterGuide" aria-expanded="false" aria-controls="movesFilterGuidePanel" title="Move helpers, Filter Piece and Guide Lines — tap to open" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
@@ -993,7 +993,7 @@
                     <button id="btnNewGame" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">New Game</button>
                 </div>
                 <div id="clockBar" class="hidden" aria-label="Chess clocks"></div>
-                <!-- Mode display (Gregory Dec 28): above name/Elo players bar -->
+                <!-- Mode display (Owner Dec 28): above name/Elo players bar -->
                 <div id="modeStatusBar" role="status" aria-live="polite" class="text-center text-sm font-extrabold tracking-wide text-rose-100 bg-rose-950/80 border border-rose-500/60 rounded-full px-4 py-2">🤖 Mode: Play Yourself · You play ⚪ White</div>
                 <div id="boardPlayers" class="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-900/75 border border-slate-700/60 rounded-xl text-xs font-extrabold" aria-label="Players and Elo ratings"><span id="boardPlayerTop" class="truncate text-slate-200">⚫ Black</span><span class="text-slate-500 shrink-0">vs</span><span id="boardPlayerBottom" class="truncate text-amber-200 text-right">⚪ You · 1000 Elo</span></div>
                 <div id="capturedTop" class="flex items-center justify-between gap-2 px-1 text-lg leading-none min-h-[24px]"></div>
@@ -1523,7 +1523,7 @@ let moveHistorySAN = [];
 var reviewResults = null; // var (hoisted): renderMoveHistory reads it before the review section runs
 var reviewRunId = 0; // bumped to cancel an in-flight review (reset / new game)
 var autoReviewKey = ''; // game-end key already auto-reviewed (don't re-run)
-// Review square colours (Gregory Dec 26): red blunder, orange
+// Review square colours (Owner Dec 26): red blunder, orange
 // inaccuracy/mistake, green good/best, blue brilliant. Board squares
 // show ONLY when Guide Lines / learning mode is ON.
 function reviewClassInfo(r) {
@@ -1551,7 +1551,7 @@ let selectedSq = null;
 let hoveredSq = null;
 let botPreviewSq = null; // bot opponent's chosen piece, lit before it moves (Arrows/lines ON)
 let botPreviewTimer = null;
-// Premove (Gregory Dec 25): queue up to N moves while opponent thinks.
+// Premove (Owner Dec 25): queue up to N moves while opponent thinks.
 let premoveOn = false, premoveMax = 3, premoveQueue = [], premoveSelectedSq = null, premoveDialOpen = false;
 let confirmMoveOn = false, moveConfirmBypass = null, pendingMoveConfirm = null;
 try { confirmMoveOn = localStorage.getItem('luminachess_confirm_move') === 'true'; } catch (_) {}
@@ -1561,14 +1561,14 @@ try { const _pm = JSON.parse(localStorage.getItem('luminachess_premove') || '{}'
   if (premoveMax === 0) premoveOn = false;
 } catch (_) {}
 let flipped = false;
-// Move helpers default OFF (Gregory, Dec 24), except Highlight last move ON (Dec 25). A one-time migration
+// Move helpers default OFF (Owner, Dec 24), except Highlight last move ON (Dec 25). A one-time migration
 // resets them to OFF for existing players too; after that, whatever the
 // player taps in the 💡 Moves bar is remembered.
 let showAllLegal = false;
 let usePieceColors = false;
 let showPieceLines = false;
 let showCoordinates = true;
-let highlightLastMove = true; // Gregory Dec 25: Highlight last move defaults ON for new users; saved choice respected
+let highlightLastMove = true; // Owner Dec 25: Highlight last move defaults ON for new users; saved choice respected
 let showEngineBar = false; // engine bar on the side of the board; toggle in the 💡 Moves bar
 let _movesPrefsMigrated = false;
 let _yellowLinesMigrated = false;
@@ -1585,7 +1585,7 @@ try {
         if (typeof _bp.lastMove === 'boolean') highlightLastMove = _bp.lastMove;
         if (typeof _bp.engineBar === 'boolean') showEngineBar = _bp.engineBar;
     } else {
-        // Gregory Dec 25: helpers default OFF incl. Engine bar, except Highlight last move ON.
+        // Owner Dec 25: helpers default OFF incl. Engine bar, except Highlight last move ON.
         // Ignore older saved helper choices once, then remember new taps.
         _allHelpersDefaultOffMigrated = true;
         _movesPrefsMigrated = true;
@@ -1606,7 +1606,7 @@ function saveBoardPrefs() {
         allHelpersDefaultOffV2: true })); } catch (_) {}
 }
 if (_movesPrefsMigrated || _yellowLinesMigrated || _allHelpersDefaultOffMigrated) saveBoardPrefs();
-// Yellow/gold guidance lines default OFF (Gregory Dec 24): no gold arrow
+// Yellow/gold guidance lines default OFF (Owner Dec 24): no gold arrow
 // or glowing squares on the open board / vs bot. Starting a lesson turns
 // Guide Lines on; the Guide Lines toggle inside the 💡 Moves · Filter · Guide Lines button can turn it on any time.
 let learningMode = false;
@@ -1628,7 +1628,7 @@ function setNarratorOn(on) {
     if (typeof updateToggleButtons === 'function') updateToggleButtons();
     if (typeof renderIndicatorLights === 'function') renderIndicatorLights();
 }
-// Lesson narration (v2.8.2, Gregory Dec 28): separate from the main
+// Lesson narration (v2.8.2, Owner Dec 28): separate from the main
 // narrator. OFF = lesson text still shows but is not spoken; the
 // narrator still speaks moves and coach notes. Remembered per device.
 let lessonNarrationOn = true;
@@ -1701,7 +1701,7 @@ let savedGame = null;
 // re-render, undo/redo and host/guest double-reporting.
 let lbGameId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 let lbRecordedKey = '';
-// Rated / Non-rated (Gregory, Dec 25 2026): default Rated, remembered.
+// Rated / Non-rated (Owner, Dec 25 2026): default Rated, remembered.
 // Rated bot games move your Elo and a win asks to save to the leaderboard;
 // Non-rated games change nothing and never prompt/publish. The mode is
 // locked for a game once moves are played. Lessons, puzzles and the open
@@ -1710,7 +1710,7 @@ let lbRecordedKey = '';
 let ratedGames = true;
 try { ratedGames = localStorage.getItem('luminachess_rated') !== 'false'; } catch (_) {}
 let lbGameRated = ratedGames;
-// Lesson/helpers lock (Gregory, Dec 25 2026): during a RATED game against
+// Lesson/helpers lock (Owner, Dec 25 2026): during a RATED game against
 // a real person (friend room), lesson mode + move helpers are locked OFF
 // and greyed out. Non-rated friend games and bot games are unchanged;
 // your helper choices come back when the rated game ends / you leave.
@@ -1763,7 +1763,7 @@ function ratedLockBlock() {
     applyRatedFriendLock();
     return true;
 }
-// Elo beside your name (Gregory, Dec 25 2026): shown by default,
+// Elo beside your name (Owner, Dec 25 2026): shown by default,
 // Settings → Gameplay toggle, remembered.
 let showEloByName = true;
 try { showEloByName = localStorage.getItem('luminachess_show_elo') !== 'false'; } catch (_) {}
@@ -1933,7 +1933,7 @@ const NATURAL_FEMALE_VOICES = [
     ['joanna', 82], ['salli', 80], ['veena', 78], ['priya', 78]
 ];
 const NATURAL_MALE_VOICES = [
-    // British male first (Gregory Dec 26): smooth natural UK voices top.
+    // British male first (Owner Dec 26): smooth natural UK voices top.
     ['google uk english male', 170], ['microsoft ryan', 160], ['daniel', 150],
     ['arthur', 140], ['george', 135], ['ryan', 130], ['oliver', 125],
     ['harry', 120], ['brian', 115], ['jack', 110], ['thomas', 105],
@@ -2058,7 +2058,7 @@ function splitNarrationSentences(text) {
     }
     return paced.length ? paced : [clean];
 }
-// Clearer speech (Gregory Dec 24): say chess notation out loud properly —
+// Clearer speech (Owner Dec 24): say chess notation out loud properly —
 // arrows become "to", squares get a space ("e 4"), symbols become words.
 // Display text is unchanged; only what the voice says is adjusted.
 function spokenNarrationText(text) {
@@ -2070,7 +2070,7 @@ function spokenNarrationText(text) {
     // on ee 8", O-O+ = "castle kingside, check".
     const PIECE_WORDS = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight piece', P: 'pawn' };
     const PROMO_WORDS = { Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
-    // File letters spoken as letter names (Gregory Dec 28): a bare "a"
+    // File letters spoken as letter names (Owner Dec 28): a bare "a"
     // is read "ah" by TTS, so every file a-h gets its letter-name
     // spelling for speech only — display text keeps a3, e4, Rac1.
     const FILE_WORDS = { a: 'ay', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'eff', g: 'gee', h: 'aitch' };
@@ -2160,7 +2160,7 @@ function narrate(text, forceSpeak = false, kind = '', spokenText = null) {
     if (!('speechSynthesis' in window)) return;
     if (voiceActive) {
         // Remember exactly what the narrator is about to say so the mic
-        // hearing it back is never treated as Gregory's command.
+        // hearing it back is never treated as Owner's command.
         voiceEchoText = spokenNarrationText(speechText).toLowerCase();
         const w = voiceEchoText.split(/\s+/).filter(Boolean).length;
         voiceEchoUntil = Date.now() + w * 550 + 2500;
@@ -2205,7 +2205,7 @@ function narrationDelayMs(text, initial = false) {
     if (initial) return Math.max(400, Math.round(900 * mult));
     const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
     const base = Math.min(11000, Math.max(3200, words * 385)); // matches slower narrator
-    // Voice on: narrator pauses longer so Gregory has a real window to
+    // Voice on: narrator pauses longer so Owner has a real window to
     // speak his move before the bot/lesson carries on.
     const listenPause = voiceActive ? 2200 : 0;
     return Math.max(1500, Math.round(base * mult)) + listenPause;
@@ -2641,7 +2641,7 @@ function pauseAutoPlayForExploration() {
 }
 
 // ==================== LEARN BOT ====================
-// Gregory (Dec 25): a bot that makes the move in the lesson for the user
+// Owner (Dec 25): a bot that makes the move in the lesson for the user
 // to learn. It is lesson-aware and STRICT: it only ever plays the exact
 // next move of the active lesson (activeStudy.moves at the current step,
 // with the played history matching the lesson line so far), or the exact
@@ -2659,7 +2659,7 @@ function updateLearnBotButton() {
         btn.style.outlineOffset = learnBotOn ? '1px' : '';
     });
 }
-// Learn Bot toggle (Gregory Dec 28): ON automatically turns the AI bot
+// Learn Bot toggle (Owner Dec 28): ON automatically turns the AI bot
 // OFF (mutually exclusive — picking a bot tier turns Learn Bot off, and
 // vice versa, so a rated bot game is never hijacked) and plays the
 // expected lesson move right away; after your moves the lesson side's
@@ -2697,7 +2697,7 @@ function setLearnBotOn(on, silent) {
     renderStudyCoach();
     return true;
 }
-// Learn Bot sides (Gregory Dec 28): player side is MANUAL, opponent
+// Learn Bot sides (Owner Dec 28): player side is MANUAL, opponent
 // side auto-plays the expected lesson move. Toggling ON on your turn
 // plays nothing for you; on the opponent's turn it arms their reply.
 function maybeLearnBotOpponentMove() {
@@ -2840,7 +2840,7 @@ function getFallbackExplanation(prevS, m, san) {
 
 // ==================== PROMOTION PICKER ====================
 // A pawn reaching the last rank NEVER auto-queens: the player picks
-// Queen, Rook, Bishop or Knight (Gregory, Dec 25). Cancel keeps the
+// Queen, Rook, Bishop or Knight (Owner, Dec 25). Cancel keeps the
 // pawn selected so another move can be tapped instead.
 let pendingPromotion = null;
 function promotionVariants(legalMoves, fromSq, toSq) {
@@ -3430,7 +3430,7 @@ function showMoveConfirm(fromSq, toSq, onConfirm, onCancel) {
     el.appendChild(yes); el.appendChild(no); (document.getElementById('moveConfirmSlot') || document.body).appendChild(el);
     pendingMoveConfirm = { el, onConfirm, onCancel };
     yes.focus();
-    // Narrator explains confirm-move only once per enable (Gregory Dec 28):
+    // Narrator explains confirm-move only once per enable (Owner Dec 28):
     // flag persists per device; toggling OFF clears it, so the next time
     // it's enabled the first confirm explains again — never every move.
     try {
@@ -4110,7 +4110,7 @@ function maybeScheduleLessonContinuation() {
         studyId: activeStudy.id, studyName: activeStudy.name,
         lessonLength: activeStudy.moves.length,
         playerColor: studySide, aiColor: studySide === 'w' ? 'b' : 'w',
-        difficulty: 'ai-700', // Casual bot takes over at lesson end (Gregory Dec 28)
+        difficulty: 'ai-700', // Casual bot takes over at lesson end (Owner Dec 28)
         phase: final ? 'complete' : 'waiting'
     };
     guidanceCache = null;
@@ -4148,7 +4148,7 @@ function activateLessonContinuation(manual, silent) {
     clearHandsOnPrompt();
     updateBotTierButtons(); // Bot Mode + status bar show Casual bot took over
     const diffLabel = botTierLabel(cont.difficulty);
-    // Narrator explains the handoff (Gregory Dec 28): end of lesson,
+    // Narrator explains the handoff (Owner Dec 28): end of lesson,
     // Casual bot takes over as opponent from the lesson position.
     narrate(silent
         ? `That's the end of the lesson — the Casual bot (${diffLabel}) has taken over as your opponent from here.`
@@ -4283,7 +4283,7 @@ function maybeShowEndBubble(){
       +'</div></div>';
     document.body.appendChild(wrap);
     const close=()=>{ hideEndBubble(); };
-    // History (Gregory Dec 26): after the leaderboard prompt / end
+    // History (Owner Dec 26): after the leaderboard prompt / end
     // bubble, jump straight to the History tab and run the review
     // (brilliant !! count, blunders, best moves).
     wrap.querySelector('#endBubbleHistory').addEventListener('click',()=>{
@@ -4301,7 +4301,7 @@ function maybeShowEndBubble(){
       if(typeof resetGame==='function') resetGame();
     });
     const again=wrap.querySelector('#endBubbleAgain'); if(again) again.focus();
-    // Auto-review at game end (Gregory Dec 28): run the max-depth History
+    // Auto-review at game end (Owner Dec 28): run the max-depth History
     // review behind the bubble — one move per tick, so it never blocks the
     // bubble or the leaderboard prompt. Rundown lands in the bubble line
     // below and in full in the History tab. No narration for the auto run
@@ -4394,7 +4394,7 @@ function renderHistoryNav() {
     }
 }
 
-// Identify the opening played (Gregory Dec 26): longest prefix match
+// Identify the opening played (Owner Dec 26): longest prefix match
 // against the openings library. Ties are named honestly as possibilities.
 function identifyOpening() {
     const played = moveHistoryUCI.length;
@@ -4426,7 +4426,7 @@ function identifyOpening() {
     return `📖 Opening: ${opening.name} — matched the first ${best} moves${devText}`;
 }
 
-// Identify the mating pattern (Gregory Dec 26): exact library mate line
+// Identify the mating pattern (Owner Dec 26): exact library mate line
 // first, then the geometry of the final checkmate position.
 function pieceAttacksSquare(board, r, c, tr, tc) {
     const p = board[r][c]; if (!p) return false;
@@ -4984,7 +4984,7 @@ function drawPieceLines(legalMoves) {
     });
 }
 
-// Bot pre-move preview (v2.9.2, Gregory Dec 28): with Arrows/lines ON,
+// Bot pre-move preview (v2.9.2, Owner Dec 28): with Arrows/lines ON,
 // the bot opponent first lights the piece it selected — lime pulsing
 // ring, legal-move dots and lines to every possible move — for a
 // couple of seconds, then moves. Arrows/lines OFF = move at once,
@@ -5084,7 +5084,7 @@ function maybeTriggerAI() {
 // before, any error switched voice OFF, so the next command vanished.
 // Display-only chess spelling (v2.6.4): speech recognition hears
 // "knight" as "night" — the pill/feedback must show the chess term.
-// Parser aliases stay; only what Gregory reads/hears back is fixed.
+// Parser aliases stay; only what Owner reads/hears back is fixed.
 function displayVoiceText(text) {
     // Letters only in text (v2.7.8): recognition spells file letters
     // out ("sea 3", "ee pawn") — the pill/feedback shows c3 / e pawn.
@@ -5413,7 +5413,7 @@ function setupVoice() {
             }
             if (!alts.length) continue;
             if (!result.isFinal) {
-                // Gregory starts a real chess command over the narrator:
+                // Owner starts a real chess command over the narrator:
                 // pause the narrator so it stops talking over him. Only
                 // programmed interim commands touch the pill, and the
                 // narrator's own echo never pauses it.
@@ -5441,7 +5441,7 @@ function setupVoice() {
                     trI.textContent = '';
                 }
                 // Confirm popup: act on interim yes/no, don't wait for
-                // the final transcript — quicker moves (Gregory Dec 28).
+                // the final transcript — quicker moves (Owner Dec 28).
                 if (pendingMoveConfirm) {
                     const yn = alts.map(a => a.replace(/[.,!?;:'"]/g, ' ').replace(/\s+/g, ' ').trim())
                         .find(a => /^(yes|yeah|yep|confirm|do it|move it|ok|okay|no|nope|cancel|stop)$/.test(a) && !isVoiceEcho(a));
@@ -6187,7 +6187,7 @@ function handleVoiceCommand(raw, opts) {
             handleSquareClick(to, legal);
             if (pendingPromotion && promo) choosePromotion(promo);
             if (pendingMoveConfirm) {
-                // Popup only after the first explanation (Gregory Dec 28):
+                // Popup only after the first explanation (Owner Dec 28):
                 // no spoken confirm prompt every move — pill shows it,
                 // voice yes/no acts straight away.
                 const pillEl = document.getElementById('voiceStatusText');
@@ -8373,7 +8373,7 @@ function handleEndgameMove(m) {
 // ==================== GAME REVIEW ====================
 // reviewResults declared (var) with the history state above.
 let reviewArrowUCI = null;
-// History review always runs the engine at maximum depth (Gregory
+// History review always runs the engine at maximum depth (Owner
 // Dec 26) — never the bot tier/Elo chosen for the game. Depth is
 // plies searched after each candidate move, plus capture quiescence.
 const REVIEW_MAX_DEPTH = 3; // + quiescence; deeper than any bot tier
@@ -8401,7 +8401,7 @@ function reviewBestMove(s) {
     const scored = orderMovesForSearch(s, legal).map(m => ({ move: m }));
     return reviewRootSearch(s, scored, null).best;
 }
-// Brilliant !! (Gregory Dec 26): a move that sacrifices material
+// Brilliant !! (Owner Dec 26): a move that sacrifices material
 // (piece offered to a cheaper attacker on a capture or check, yet a
 // deeper engine search still backs it) or is the only good move
 // (every alternative loses big). Moves in an already crushing
@@ -8825,7 +8825,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.0.3';
+const APP_VERSION = 'v3.0.4';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11025,7 +11025,7 @@ function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 var S=load();
 if(!S.deviceId){S.deviceId="d"+Math.random().toString(16).slice(2,14);S.wins=0;S.points=0;S.games=0;S.optIn=false;save(S)}
 if(!S.name){try{S.name=localStorage.getItem(NAMEKEY)||""}catch(e){}}
-/* Elo (Gregory, Dec 25 2026): player starts at 1000, K=32, standard
+/* Elo (Owner, Dec 25 2026): player starts at 1000, K=32, standard
    expected-score vs the bot tier Elo. Existing wins/games/username/opt-in
    are kept; old points are kept as legacyPoints and "points" now carries
    the Elo so older boards still rank sensibly. */
@@ -11062,7 +11062,7 @@ function record(win,points,eventId,extra){var now=Date.now();
  save(S);
  if(win){askSaveScore(0,{eloBefore:eloBefore,eloAfter:S.elo,eloDelta:eloDelta,oppElo:extra.oppElo||0});return}
  S.games=(S.games|0)+1;save(S);publish(false);renderMine()}
-/* Win prompt (Gregory, Dec 25 2026): after a win ask whether to save the
+/* Win prompt (Owner, Dec 25 2026): after a win ask whether to save the
    score to the leaderboard; Yes -> username (prefilled), save/opt-in and
    publish so it shows; No -> the win is not counted or published. Asked
    every win, including when already opted in. */
@@ -11162,7 +11162,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v3.0.3 -->
+<!-- PopMash Support & Suggest popup v3.0.4 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11190,7 +11190,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.0.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.0.4', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
