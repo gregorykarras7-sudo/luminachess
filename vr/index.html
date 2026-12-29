@@ -60,7 +60,8 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <div class="row">
 <label>⇔ Board distance <button id="distNearBtn" class="alt" aria-label="Board nearer">−</button><input type="range" id="distRange" min="0.5" max="2.6" step="0.05" aria-label="Board distance in metres"><button id="distFarBtn" class="alt" aria-label="Board farther">+</button><span id="distVal"></span></label>
 </div>
-<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board theme, hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move and say “e2 to e4” — a listening bubble shows what it hears. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix, and grabbing pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.2</div>
+<div class="row"><button id="donateCopy" class="alt" type="button">❤️ Donate — copy popmashgames@gmail.com</button><span class="small">📣 Sponsor space available — your brand here: popmashgames@gmail.com</span></div>
+<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board theme, hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move and say “e2 to e4” — a listening bubble shows what it hears. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix, and grabbing pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.3</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -1013,6 +1014,14 @@ makePanel('recenter',1.20,.78,-.36,-.53,.48,.17,()=> '🎯 Recenter',()=>'',rail
 makePanel('tutStart',1.20,.51,-.36,-.53,.48,.17,()=> '❓ Help / Tutorial',()=>'',railIdleVis);
 makePanel('boardReset',1.20,.24,-.36,-.53,.48,.17,()=> '✋ Reset board place',()=>'',railIdleVis);
 makePanel('mascot',1.78,1.32,-1.92,-.55,.78,.26,()=> '🍿 Hi! Pop in. Play free.',()=>'tap the mascot to say hi',null,scene);
+// Support panels on the side walls, clear of the board (no fake ads):
+// labelled sponsor space + small donate panel, trigger copies the email.
+makePanel('sponsor',-4.93,2.0,1.7,Math.PI/2,1.9,.95,
+ ()=> '📣 Sponsor space — your brand here',
+ ()=> 'Advertise in LuminaChess VR · popmashgames@gmail.com · point + trigger to copy',null,scene);
+makePanel('donate',4.93,2.0,1.7,-Math.PI/2,1.9,.95,
+ ()=> '❤️ Support PopMash — donations keep games free',
+ ()=> 'Donations can be sent to popmashgames@gmail.com · point + trigger to copy',null,scene);
 const SETTING_DEFS=[['guide','🧭 Guide lines'],['arrows','➡ Arrows / lines'],['confirm','✔ Confirm move'],
  ['premove','⚡ Premove'],['highlight','✨ Highlight last move'],['sound','🔔 Sound'],['music','🎵 Music'],['eval','📊 Engine eval']];
 SETTING_DEFS.forEach(([key,label],i)=>{
@@ -1710,6 +1719,13 @@ function activatePanel(id){const now=performance.now();
     setStatus('Play '+sanBase(m)+'? Point at Yes or No');}
    else attemptMove(m,'promo');}}
  else if(id==='mascot')greetMascot();
+ else if(id==='donate'||id==='sponsor'){
+  const email='popmashgames@gmail.com';
+  const done=()=>setStatus('❤️ Email copied ✓ Thank you! '+email);
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+   navigator.clipboard.writeText(email).then(done,
+    ()=>setStatus('Copy this email: '+email));
+  else setStatus('Copy this email: '+email);}
  else if(id.startsWith('set:'))toggleSetting(id.slice(4));}
 function placeMenu(){const camPos=camera.getWorldPosition(new THREE.Vector3());
  const fwd=camera.getWorldDirection(new THREE.Vector3());fwd.y=0;
@@ -2393,6 +2409,13 @@ nameInput.value=playerName==='You'?'':playerName;
 nameInput.addEventListener('change',()=>{playerName=nameInput.value.trim()||'You';
  saveJSON('luminachess-vr-name',playerName);drawNameBar();
  setStatus('Name set to '+playerName+' — shown above the board with your Elo');});
+const donateBtn=document.getElementById('donateCopy');
+if(donateBtn)donateBtn.onclick=()=>{const email='popmashgames@gmail.com';
+ const done=()=>{donateBtn.textContent='❤️ Email copied ✓ Thank you!';};
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(email).then(done,
+   ()=>{donateBtn.textContent='❤️ '+email;});
+ else donateBtn.textContent='❤️ '+email;};
 const enterBtn=document.getElementById('enter');
 if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{
  enterBtn.disabled=!ok;}).catch(()=>{});}
