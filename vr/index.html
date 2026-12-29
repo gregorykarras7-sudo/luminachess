@@ -60,13 +60,14 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <button id="dailyBtn" class="alt">📅 Daily puzzle</button>
 <button id="themeBtn" class="alt">🎨 Theme</button>
 </div>
+<div class="row"><label>📐 Board tilt <button id="tiltDownBtn" class="alt" aria-label="Less tilt">−</button><input type="range" id="tiltRange" min="0" max="20" step="1" aria-label="Board tilt toward you in degrees"><button id="tiltUpBtn" class="alt" aria-label="More tilt">+</button><span id="tiltVal"></span></label></div>
 <div class="row">
 <label>⇔ Board distance <button id="distNearBtn" class="alt" aria-label="Board nearer">−</button><input type="range" id="distRange" min="0.5" max="2.6" step="0.05" aria-label="Board distance in metres"><button id="distFarBtn" class="alt" aria-label="Board farther">+</button><span id="distVal"></span></label>
 </div>
 <div class="row"><button id="micTest" class="alt" type="button">🎙 Mic test</button><span id="micMeterWrap" aria-label="Microphone level"><span id="micMeter"></span></span><span id="micLevel" class="small">mic level 0%</span></div>
 <div id="micStatus" class="small">🎙 Run Mic test before entering VR to allow the microphone and check the level.</div>
 <div class="row"><button id="donateCopy" class="alt" type="button">❤️ Donate — copy popmashgames@gmail.com</button><span class="small">📣 Sponsor space available — your brand here: popmashgames@gmail.com</span></div>
-<div class="small">Quest: <b>float-select a piece</b> — point at it and <b>squeeze</b> (grip button), it floats up; point at a green square and <b>trigger-click to highlight it, click again to move</b> there; squeeze the piece again to cancel. <b>Manual grab:</b> hold the trigger near a piece (glove hand) or point + hold trigger — drag to a green square and release. The ray is angled down so your wrist stays comfortable. <b>Move closer / farther to place pieces:</b> while holding or point-selecting a piece, push either thumbstick forward to glide closer to the board, pull it back to glide farther — slow and clamped. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board theme, hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move once — it keeps listening like the original app: say “e2 to e4”, the bubble shows what it heard, the move plays, and it stays listening for your next move. Tap Speak move again to stop. Nothing is recorded. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix — run 🎙 Mic test before entering VR for permission + a live level meter (mic test only checks permission + level, nothing is recorded), and grabbing / point-clicking pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.9</div>
+<div class="small">Quest: <b>float-select a piece</b> — point at it and <b>squeeze</b> (grip button), it floats up; point at a green square and <b>trigger-click to highlight it, click again to move</b> there; squeeze the piece again to cancel. <b>Manual grab:</b> hold the trigger near a piece (glove hand) or point + hold trigger — drag to a green square and release. The ray is angled down so your wrist stays comfortable. <b>Move closer / farther to place pieces:</b> while holding or point-selecting a piece, push either thumbstick forward to glide closer to the board, pull it back to glide farther — slow and clamped. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, and <b>📐 Tilt − / +</b> angles the board toward you (8° by default) — all remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board theme, hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move once — it keeps listening like the original app: say “e2 to e4”, the bubble shows what it heard, the move plays, and it stays listening for your next move. Tap Speak move again to stop. Nothing is recorded. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix — run 🎙 Mic test before entering VR for permission + a live level meter (mic test only checks permission + level, nothing is recorded), and grabbing / point-clicking pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.1.0</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -74,7 +75,7 @@ const statusEl=document.getElementById('status');
 const VAL={p:100,n:320,b:330,r:500,q:900,k:20000};
 let board,turn,castle,ep,half,selected=null,legalCache=[],over=false,player='w',thinking=false;
 let grabs=[null,null],mouseGrab=null,pieceMeshes={},hoverSquare=null;
-let pointClick=null; // {r,f} piece floated by squeeze-select (v3.0.9)
+let pointClick=null; // {r,f} piece floated by squeeze-select (v3.1.0)
 let armedSquare=null; // {r,f,at} highlighted target awaiting confirm click
 let mode='play',lessonIdx=0,puzzleIdx=0,scriptStep=0,scriptComplete=false,puzzleHint=false,scriptBusy=false;
 let history=[],snapshots=[],lastMove=null,reviewIndex=null,liveState=null;
@@ -120,11 +121,11 @@ playerName=playerName.slice(0,24);
 let playerElo=loadJSON('luminachess-vr-elo',1000);
 if(!isFinite(playerElo))playerElo=1000;
 playerElo=Math.max(100,Math.min(3000,Math.round(playerElo)));
-let placement=Object.assign({x:0,y:0,z:0,rot:0,scale:1},loadJSON('luminachess-vr-placement',{}));
+let placement=Object.assign({x:0,y:0,z:0,rot:0,scale:1,tiltDeg:8},loadJSON('luminachess-vr-placement',{})); // default: board angled slightly toward you
 {const cl=(v,lo,hi,d)=>isFinite(v)?Math.max(lo,Math.min(hi,v)):d;
  placement.x=cl(placement.x,-1.3,1.3,0);placement.y=cl(placement.y,-.5,.7,0);
  placement.z=cl(placement.z,-1.1,1.1,0);placement.rot=cl(placement.rot,-Math.PI*2,Math.PI*2,0);
- placement.scale=cl(placement.scale,.6,1.8,1);}
+ placement.scale=cl(placement.scale,.6,1.8,1);placement.tiltDeg=cl(placement.tiltDeg,0,20,8);}
 let settingsOpen=false,historyOpen=false,menuOpen=false;
 // Locomotion + menu preferences, remembered per device.
 const loco=Object.assign({mode:'smooth',snap:true,fly:true,boardAdjust:false},
@@ -887,7 +888,15 @@ function clearModal(group,halfH){if(!group||!group.visible)return;
  group.position.y=Math.max(group.position.y,pieceTop+.06+halfH);}
 function applyPlacement(){setupGroup.position.set(PIVOT.x+placement.x,PIVOT.y+placement.y,PIVOT.z+placement.z);
  setupGroup.rotation.y=placement.rot;setupGroup.scale.setScalar(placement.scale);
+ // Tilt board toward user (far edge up, near edge kept at table height).
+ if(typeof boardGroup!=='undefined'){const rad=placement.tiltDeg*Math.PI/180;
+  boardGroup.rotation.x=rad;boardGroup.position.y=.92+.45*Math.sin(rad);}
  layoutPanels();}
+function boardTiltDeg(){return placement.tiltDeg;}
+function setBoardTilt(deg){placement.tiltDeg=Math.round(clampNum(deg,0,20));
+ applyPlacement();savePlacement();drawPanels();
+ setStatus('📐 Board tilt '+placement.tiltDeg+'° toward you — remembered on this device');}
+function adjustBoardTilt(dir){setBoardTilt(boardTiltDeg()+dir*2);}
 function savePlacement(){saveJSON('luminachess-vr-placement',placement);}
 // ---- Board height + distance (v3.0.0): fine 5 cm steps, value in metres,
 // stored inside the same remembered placement, so handle drags, board-adjust
@@ -1178,6 +1187,8 @@ makePanel('confirmNo',.34,.20,-.56,-.15,.56,.20,()=> '✕ No, cancel',()=>'or sa
    ['distNear',()=> '⇔ Nearer −'],
    ['distInfo',()=> '⇔ Distance '+boardDistanceM().toFixed(2)+' m'],
    ['distFar',()=> '⇔ Farther +'],
+   ['tiltDown',()=> '📐 Tilt −'],['tiltInfo',()=> '📐 Tilt '+boardTiltDeg()+'°'],
+   ['tiltUp',()=> '📐 Tilt +'],
    ['boardAdjust',()=> '🎛 Board sticks: '+onOff(loco.boardAdjust)],
    ['scaleDown',()=> '📏 Board size −'],['scaleUp',()=> '📏 Board size +'],
    ['boardReset',()=> '✋ Reset board place'],
@@ -1366,7 +1377,10 @@ function drawPanels(){menuGroup.visible=menuOpen;
  if(hr){hr.value=boardHeightM();
   document.getElementById('heightVal').textContent=boardHeightM().toFixed(2)+' m';}
  if(dr){dr.value=clampNum(boardDistanceM(),DIST_MIN,DIST_MAX);
-  document.getElementById('distVal').textContent=boardDistanceM().toFixed(2)+' m';}}
+  document.getElementById('distVal').textContent=boardDistanceM().toFixed(2)+' m';}
+ const tr=document.getElementById('tiltRange');
+ if(tr){tr.value=boardTiltDeg();
+  document.getElementById('tiltVal').textContent=boardTiltDeg()+'°';}}
 // Help plaque: a low lectern in front of the table (layoutPanels keeps
 // it outside the table radius) — wrapped lines, nothing clipped.
 (function(){const c=document.createElement('canvas');c.width=1280;c.height=440;
@@ -1527,7 +1541,7 @@ const overlayGroup=new THREE.Group();boardGroup.add(overlayGroup);
 const hoverRing=new THREE.Mesh(new THREE.RingGeometry(.044,.054,28),
  new THREE.MeshBasicMaterial({color:0xfacc15,side:THREE.DoubleSide,transparent:true,opacity:.95}));
 hoverRing.rotation.x=-Math.PI/2;hoverRing.position.y=.015;hoverRing.visible=false;boardGroup.add(hoverRing);
-// Big full-square hover / armed-target highlight (v3.0.9) so the exact
+// Big full-square hover / armed-target highlight (v3.1.0) so the exact
 // square under the ray is unmistakable before you confirm.
 const hoverGlow=new THREE.Mesh(new THREE.PlaneGeometry(SQ*.97,SQ*.97),
  new THREE.MeshBasicMaterial({color:0xfacc15,side:THREE.DoubleSide,transparent:true,opacity:.45}));
@@ -1628,7 +1642,7 @@ function tapSquare(r,f,confirm){if(!canGrabPiece())return;
   setStatus('Selection cancelled — your move');return;}
  if(selected){const m=legalCache.find(x=>x.tr===r&&x.tf===f);
   if(m){
-   // Highlight-confirm (v3.0.9): first click arms + big-highlights
+   // Highlight-confirm (v3.1.0): first click arms + big-highlights
    // the square and names it; second click on the same square moves.
    if(confirm&&!(armedSquare&&armedSquare.r===r&&armedSquare.f===f
      &&performance.now()-armedSquare.at<6000)){
@@ -1719,13 +1733,13 @@ function releaseGrab(grab){if(!grab)return;
  setStatus('Returned to '+sqName(grab.r,grab.f)+' — your move');
  haptic(grab.ctl,.35,120);}
 const raycaster=new THREE.Raycaster(),tempM=new THREE.Matrix4();
-// Comfortable ray (v3.0.9): angled 18° down from the controller so a
+// Comfortable ray (v3.1.0): angled 18° down from the controller so a
 // neutral wrist points at the board — no bending the wrist down.
 const RAY_TILT=.32;
 function rayFromController(ctl){tempM.identity().extractRotation(ctl.matrixWorld);
  return new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
   new THREE.Vector3(0,-Math.sin(RAY_TILT),-Math.cos(RAY_TILT)).applyMatrix4(tempM));}
-// Board-plane targeting (v3.0.9): project the ray onto the board top
+// Board-plane targeting (v3.1.0): project the ray onto the board top
 // and snap to the nearest square centre, instead of trusting which
 // tall piece mesh the ray clips first (depth-perception misclicks).
 function boardSquareFromRay(ray){
@@ -1801,6 +1815,9 @@ function activatePanel(id){const now=performance.now();
  else if(id==='distFar')adjustBoardDistance(1);
  else if(id==='distInfo')setStatus('⇔ Board distance '+boardDistanceM().toFixed(2)
   +' m from you — Nearer / Farther slide it in 5 cm steps, remembered on this device');
+ else if(id==='tiltDown')adjustBoardTilt(-1);
+ else if(id==='tiltUp')adjustBoardTilt(1);
+ else if(id==='tiltInfo')setStatus('📐 Board tilt '+boardTiltDeg()+'° toward you — Tilt − / + adjust in 2° steps, remembered');
  else if(id==='scaleDown')scaleBoard(.9);
  else if(id==='scaleUp')scaleBoard(1.1);
  else if(id==='histPrev')reviewStep(-1);
@@ -1984,7 +2001,7 @@ function answerConfirm(yes){if(!pendingConfirm)return;
  const m=pendingConfirm;pendingConfirm=null;drawPanels();
  if(yes)attemptMove(m,'confirm');
  else{clearPointClick(true);selected=null;legalCache=[];drawHints();setStatus('Move cancelled — your move');}}
-function resetPlacement(){placement={x:0,y:0,z:0,rot:0,scale:1};
+function resetPlacement(){placement={x:0,y:0,z:0,rot:0,scale:1,tiltDeg:8};
  applyPlacement();savePlacement();drawPanels();
  setStatus('Board placement reset — ↕ height '+boardHeightM().toFixed(2)
   +' m, ⇔ distance '+boardDistanceM().toFixed(2)+' m');}
@@ -2081,7 +2098,7 @@ function controllerPress(ctl,i,source){ensureAudio();
   if(!anyGrab()||boardDrag){startBoardDrag(i,ctl,source);return;}}
  const panel=panelAt(ray,ctlPos);
  if(panel){activatePanel(panel);haptic(ctl,.5,50);return;}
- // Squeeze = float-select (v3.0.9): point at a piece and squeeze,
+ // Squeeze = float-select (v3.1.0): point at a piece and squeeze,
  // it floats up; trigger-click a green square to highlight it,
  // click again to move. Squeeze the piece again to cancel, squeeze
  // another piece to switch. Trigger = manual grab and move.
@@ -2405,7 +2422,7 @@ function updateControllerGrabsAndHover(dt){
    else if(!(selected&&hover[0]===selected[0]&&hover[1]===selected[1]))
     setStatus('👉 Pointing at '+sqName(hover[0],hover[1])+' — not a legal square for '+sqName(selected[0],selected[1]));}}
  else if(!mouseGrab){hoverRing.visible=false;hoverGlow.visible=false;lastHoverKey='';}
- // Floated piece bobs gently so it reads as selected (v3.0.9).
+ // Floated piece bobs gently so it reads as selected (v3.1.0).
  if(pointClickActive()&&!anyGrab()){
   const m=pieceMeshes[pointClick.r+','+pointClick.f];
   if(m)m.position.y=.14+Math.sin(performance.now()*.004)*.018;}
@@ -2804,6 +2821,9 @@ document.getElementById('distNearBtn').onclick=()=>adjustBoardDistance(-1);
 document.getElementById('distFarBtn').onclick=()=>adjustBoardDistance(1);
 document.getElementById('heightRange').oninput=e=>setBoardHeight(parseFloat(e.target.value));
 document.getElementById('distRange').oninput=e=>setBoardDistance(parseFloat(e.target.value));
+document.getElementById('tiltRange').oninput=e=>setBoardTilt(parseFloat(e.target.value));
+document.getElementById('tiltDownBtn').onclick=()=>adjustBoardTilt(-1);
+document.getElementById('tiltUpBtn').onclick=()=>adjustBoardTilt(1);
 document.getElementById('menuBtn').onclick=()=>toggleMenu();
 document.getElementById('locoBtn').onclick=()=>cycleLoco();
 document.getElementById('resetPosBtn').onclick=()=>resetPosition();
