@@ -606,7 +606,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.7.4 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.7.5 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -833,7 +833,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.7.4</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.7.5</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -3985,9 +3985,15 @@ function activateLessonContinuation(manual, silent) {
     clearHandsOnPrompt();
     updateBotTierButtons(); // Bot Mode + status bar show Casual bot took over
     const diffLabel = botTierLabel(cont.difficulty);
-    if (!silent) narrate((handingOff ? 'Lesson done — Learn Bot hands off. ' : 'Lesson done — ') + (state.turn === cont.playerColor
-        ? `Your move, keep playing! The Casual bot (${diffLabel}) has taken over as your opponent. You are ${cont.playerColor === 'w' ? 'White' : 'Black'}.`
-        : `The Casual bot (${diffLabel}) has taken over as your opponent and moves ${cont.aiColor === 'w' ? 'White' : 'Black'} from here, then it's your turn.`));
+    // Narrator explains the handoff (Gregory Dec 28): end of lesson,
+    // Casual bot takes over as opponent from the lesson position.
+    narrate(silent
+        ? `That's the end of the lesson — the Casual bot (${diffLabel}) has taken over as your opponent from here.`
+        : `That's the end of the lesson${cont.studyName ? ' — ' + cont.studyName : ''}. ` +
+          (handingOff ? 'Learn Bot hands off here: ' : '') +
+          (state.turn === cont.playerColor
+            ? `the Casual bot (${diffLabel}) has taken over as your opponent. Your move — keep playing from the lesson position. You are ${cont.playerColor === 'w' ? 'White' : 'Black'}.`
+            : `the Casual bot (${diffLabel}) has taken over as your opponent and moves ${cont.aiColor === 'w' ? 'White' : 'Black'} from here, then it's your turn.`));
     renderAll();
     maybeTriggerAI();
     if (lessonHandsOn && state.turn === cont.playerColor) scheduleHandsOnPrompt();
@@ -8324,7 +8330,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.7.4';
+const APP_VERSION = 'v2.7.5';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -10664,7 +10670,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.7.4 -->
+<!-- PopMash Support & Suggest popup v2.7.5 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -10692,7 +10698,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.7.4', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.7.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
