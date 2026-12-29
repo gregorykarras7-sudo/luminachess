@@ -3,9 +3,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>LuminaChess</title>
 <meta property="og:title" content="LuminaChess">
-<meta property="og:description" content="Play LuminaChess in immersive VR — grab pieces, bot tiers, lessons, puzzles, narrator and voice.">
+<meta property="og:description" content="Play LuminaChess in immersive VR — grab pieces, bot tiers, lessons and puzzles. Narrator and voice coming soon.">
 <meta property="og:image" content="https://luminachess.pages.dev/og-card.png">
-<meta name="description" content="Play LuminaChess in immersive VR — grab pieces, bot tiers, lessons, puzzles, narrator and voice.">
+<meta name="description" content="Play LuminaChess in immersive VR — grab pieces, bot tiers, lessons and puzzles. Narrator and voice coming soon.">
 <link rel="icon" href="../icon-192.png">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#070826;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -32,15 +32,15 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <div id="status">Loading board…</div>
 <div class="row">
 <button id="enter" disabled>🥽 Enter VR</button>
-<button id="voice" class="alt">🎙 Voice move</button>
+<button id="voice" class="alt" disabled title="Coming soon">🎙 Voice move: Coming soon</button>
 <button id="modeBtn" class="alt">Mode: Play</button>
 <button id="botBtn" class="alt">🤖 Bot 1000</button>
 <button id="nextBtn" class="alt">↻ New game</button>
 </div>
 <div class="row">
 <input id="playerName" maxlength="24" placeholder="Your name" aria-label="Your name">
-<button id="narratorBtn" class="alt">🔊 Narrator: ON</button>
-<button id="voiceBtn" class="alt">🎙 Voice: ON</button>
+<button id="narratorBtn" class="alt" disabled title="Coming soon">🔊 Narrator: Coming soon</button>
+<button id="voiceBtn" class="alt" disabled title="Coming soon">🎙 Voice: Coming soon</button>
 <button id="boardMinus" class="alt">Board −</button>
 <button id="boardPlus" class="alt">Board +</button>
 <button id="boardReset" class="alt">Reset board place</button>
@@ -64,10 +64,10 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <div class="row">
 <label>⇔ Board distance <button id="distNearBtn" class="alt" aria-label="Board nearer">−</button><input type="range" id="distRange" min="0.5" max="2.6" step="0.05" aria-label="Board distance in metres"><button id="distFarBtn" class="alt" aria-label="Board farther">+</button><span id="distVal"></span></label>
 </div>
-<div class="row"><button id="micTest" class="alt" type="button">🎙 Mic test</button><span id="micMeterWrap" aria-label="Microphone level"><span id="micMeter"></span></span><span id="micLevel" class="small">mic level 0%</span></div>
-<div id="micStatus" class="small">🎙 Run Mic test before entering VR to allow the microphone and check the level.</div>
+<div class="row"><button id="micTest" class="alt" type="button" disabled title="Coming soon">🎙 Mic test: Coming soon</button><span id="micMeterWrap" aria-label="Microphone level"><span id="micMeter"></span></span><span id="micLevel" class="small">mic level 0%</span></div>
+<div id="micStatus" class="small">🎙 Voice moves and 🔊 narrator in VR are Coming soon — grab or point-click pieces meanwhile.</div>
 <div class="row"><button id="donateCopy" class="alt" type="button">❤️ Donate — copy popmashgames@gmail.com</button><span class="small">📣 Sponsor space available — your brand here: popmashgames@gmail.com</span></div>
-<div class="small">Quest: <b>float-select a piece</b> — point at it and <b>squeeze</b> (grip button), it floats up; point at a green square and <b>trigger-click to highlight it, click again to move</b> there; squeeze the piece again to cancel. <b>Manual grab:</b> hold the trigger near a piece (glove hand) or point + hold trigger — drag to a green square and release. The ray is angled down so your wrist stays comfortable. <b>Move closer / farther to place pieces:</b> while holding or point-selecting a piece, push either thumbstick forward to glide closer to the board, pull it back to glide farther — slow and clamped. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, and <b>📐 Tilt − / +</b> angles the board toward you (8° by default) — all remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board style (Sleek Modern, Carbon Glass, Neon Noir, Marble Luxe, Rose Gold, Emerald Velvet, Arctic Ice, Sunset Circuit, Classic, Wood, Ocean, Midnight, High-contrast), hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move once — it keeps listening like the original app: say “e2 to e4”, the bubble shows what it heard, the move plays, and it stays listening for your next move. Tap Speak move again to stop. Nothing is recorded. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix — run 🎙 Mic test before entering VR for permission + a live level meter (mic test only checks permission + level, nothing is recorded), and grabbing / point-clicking pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.1.7</div>
+<div class="small">Quest: <b>float-select a piece</b> — point at it and <b>squeeze</b> (grip button), it floats up; point at a green square and <b>trigger-click to highlight it, click again to move</b> there; squeeze the piece again to cancel. <b>Manual grab:</b> hold the trigger near a piece (glove hand) or point + hold trigger — drag to a green square and release. The ray is angled down so your wrist stays comfortable. <b>Move closer / farther to place pieces:</b> while holding or point-selecting a piece, push either thumbstick forward to glide closer to the board, pull it back to glide farther — slow and clamped. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, and <b>📐 Tilt − / +</b> angles the board toward you (8° by default) — all remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board style (Sleek Modern, Carbon Glass, Neon Noir, Marble Luxe, Rose Gold, Emerald Velvet, Arctic Ice, Sunset Circuit, Classic, Wood, Ocean, Midnight, High-contrast), hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. 🎙 Voice moves and 🔊 narrator in VR are <b>Coming soon</b> — grabbing / point-clicking pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.1.8</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -86,7 +86,8 @@ let gameGen=0; // invalidates stale bot/script timers after reset/resign/undo
 function loadSetting(key){try{return localStorage.getItem(key)!=='off';}catch(e){return true;}}
 function loadJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v==null?fallback:v;}catch(e){return fallback;}}
 function saveJSON(key,v){try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}}
-let narratorOn=loadSetting('luminachess-vr-narrator'),voiceOn=loadSetting('luminachess-vr-voice');
+const VOICE_NARRATOR_COMING_SOON=true; // v3.1.8: VR narrator/voice labelled Coming soon, toggles disabled (code kept)
+let narratorOn=!VOICE_NARRATOR_COMING_SOON&&loadSetting('luminachess-vr-narrator'),voiceOn=!VOICE_NARRATOR_COMING_SOON&&loadSetting('luminachess-vr-voice');
 let micTestOn=false,micLevelPct=0; // mic test state (menu labels)
 function saveSetting(key,on){try{localStorage.setItem(key,on?'on':'off');}catch(e){}}
 const settings=Object.assign({guide:false,arrows:true,confirm:false,premove:true,highlight:true,sound:true,music:false,eval:false,coords:true,theme:'sleek',pieceSize:1,rated:true,clock:0,selfPlay:false,hands:true,glove:'teal',filterPiece:''},
@@ -1086,9 +1087,9 @@ function makePanel(id,x,y,z,ry,w,h,label,sub,visible,parent){const c=document.cr
  const panel={id,mesh,canvas:c,tex,label,sub,visible};panels.push(panel);
  if(!parent)arcPanels[id]=panel;return panel;}
 const onOff=v=>v?'ON':'OFF';
-makePanel('narrator',-.68,.46,-.66,.31,.62,.18,()=> '🔊 Narrator: '+onOff(narratorOn),()=>'point + trigger to toggle');
-makePanel('speak',0,.46,-.66,0,.62,.18,()=>listening?'🎙 Listening… tap to stop':'🎙 Speak move',()=>'point + trigger, then talk');
-makePanel('voice',.68,.46,-.66,-.31,.62,.18,()=> '🎙 Voice: '+onOff(voiceOn),()=>'point + trigger to toggle');
+makePanel('narrator',-.68,.46,-.66,.31,.62,.18,()=> '🔊 Narrator: Coming soon',()=>'coming soon');
+makePanel('speak',0,.46,-.66,0,.62,.18,()=>'🎙 Speak move: Coming soon',()=>'coming soon');
+makePanel('voice',.68,.46,-.66,-.31,.62,.18,()=> '🎙 Voice: Coming soon',()=>'coming soon');
 // Side arc, collapsible with the ◀ Tools toggle (remembered). Left:
 // play controls; right: recenter / help / reset, replaced in place by
 // the settings or history panels while either is open.
@@ -1150,7 +1151,7 @@ makePanel('confirmNo',.34,.20,-.56,-.15,.56,.20,()=> '✕ No, cancel',()=>'or sa
  title.position.set(-.02,.58,.001);menuGroup.add(title);
  const CATS=[['play','▶ Play'],['lessons','📖 Lessons / Puzzles'],
   ['settings','⚙ Settings'],['pieces','♟ Pieces / Hands'],
-  ['voice','🎙 Voice / Narrator'],
+  ['voice','🎙 Voice / Narrator · Coming soon'],
   ['board','✋ Board placement'],['help','❓ Help'],['history','📜 History']];
  CATS.forEach(([cat,label],i)=>{
   makePanel('cat:'+cat,-.68,.40-i*.105,0,0,.44,.10,
@@ -1159,7 +1160,7 @@ makePanel('confirmNo',.34,.20,-.56,-.15,.56,.20,()=> '✕ No, cancel',()=>'or sa
   play:[['next',()=>mode==='play'?'↻ New game':mode==='lesson'?'📖 Next lesson':'🧩 Next puzzle'],
    ['bot',()=> '🤖 Bot '+botTier+' · '+TIER_NAMES[botTier]],
    ['mode',()=> '🎮 Mode: '+(mode==='play'?'▶ Play':mode==='lesson'?'📖 Lesson':'🧩 Puzzle')],
-   ['speak',()=>listening?'🎙 Listening… tap to stop':'🎙 Speak move'],
+   ['speak',()=>'🎙 Speak move: Coming soon'],
    ['hint',()=> '💡 Hint'],['undo',()=> '↩ Undo'],
    ['resign',()=> '🏳️ Resign'],['drawOffer',()=> '½ Offer draw'],
    ['ratedToggle',()=> '♟️ '+(settings.rated?'Rated':'Non-rated')],
@@ -1193,11 +1194,11 @@ makePanel('confirmNo',.34,.20,-.56,-.15,.56,.20,()=> '✕ No, cancel',()=>'or sa
    ['coordsToggle',()=> '🔢 Coordinates: '+onOff(settings.coords)],
    ['handsToggle',()=> '🧤 Virtual hands: '+onOff(settings.hands)],
    ['gloveCycle',()=> '🧤 Gloves: '+GLOVES[settings.glove][0]]],
-  voice:[['narrator',()=> '🔊 Narrator: '+onOff(narratorOn)],
-   ['voice',()=> '🎙 Voice: '+onOff(voiceOn)],
-   ['speak',()=>listening?'🎙 Listening… tap to stop':'🎙 Speak move'],
-   ['micTest',()=>micTestOn?('🎙 Mic level '+micLevelPct+'% — tap to stop'):'🎙 Mic test (level meter)'],
-   ['micInfo',()=> '🎙 Voice not working? Mic help']],
+  voice:[['narrator',()=> '🔊 Narrator: Coming soon'],
+   ['voice',()=> '🎙 Voice: Coming soon'],
+   ['speak',()=>'🎙 Speak move: Coming soon'],
+   ['micTest',()=> '🎙 Mic test: Coming soon'],
+   ['micInfo',()=> '🎙 Voice / Narrator: Coming soon']],
   board:[['heightDown',()=> '↕ Height −'],
    ['heightInfo',()=> '↕ Height '+boardHeightM().toFixed(2)+' m'],
    ['heightUp',()=> '↕ Height +'],
@@ -1215,7 +1216,7 @@ makePanel('confirmNo',.34,.20,-.56,-.15,.56,.20,()=> '✕ No, cancel',()=>'or sa
    ['resetPos',()=> '⌂ Reset position'],
    ['recenter',()=> '🎯 Recenter']],
   help:[['tutStart',()=> '🎓 Start tutorial'],
-   ['speak',()=>listening?'🎙 Listening… tap to stop':'🎙 Speak move']],
+   ['speak',()=>'🎙 Speak move: Coming soon']],
   history:[['history',()=> '📜 Move list '+(historyOpen?'▾':'▸')],
    ['histPrev',()=> '◀ Previous move'],['histNext',()=> 'Next move ▶'],
    ['histExit',()=> '✕ Exit review'],
@@ -1242,7 +1243,7 @@ makePanel('confirmNo',.34,.20,-.56,-.15,.56,.20,()=> '✕ No, cancel',()=>'or sa
   menuHelp.position.set(.22,.14,.001);menuHelp.visible=false;menuGroup.add(menuHelp);})();
  // Footer essentials: always reachable while the menu is open.
  makePanel('speak',-.2,-.32,0,0,.4,.115,
-  ()=>listening?'🎙 Listening… tap to stop':'🎙 Speak move',()=>'',()=>menuOpen,menuGroup);
+  ()=>'🎙 Speak move: Coming soon',()=>'',()=>menuOpen,menuGroup);
  makePanel('resetPos',.22,-.32,0,0,.4,.115,
   ()=> '⌂ Reset position',()=>'',()=>menuOpen,menuGroup);
  makePanel('menuClose',.64,-.32,0,0,.4,.115,
@@ -1268,13 +1269,13 @@ const tutorialGroup=new THREE.Group();tutorialGroup.visible=false;scene.add(tuto
 let tutorialOpen=false,tutorialStep=0,tutorialBacking=null;
 let tutorialDone=loadJSON('luminachess-vr-tutorial',false);
 const TUTORIAL=[
- ['👋 Welcome to LuminaChess VR','You are in a chess room with a board in front of you. This short tour shows grabbing pieces, voice moves, menus, lessons and moving around. Tap Next, or Skip if you already know.'],
+ ['👋 Welcome to LuminaChess VR','You are in a chess room with a board in front of you. This short tour shows grabbing pieces, menus, lessons and moving around. Tap Next, or Skip if you already know.'],
  ['✋ Grab and drop pieces','Your virtual glove hands track the controllers — fingers curl as you squeeze. Point at one of your white pieces and squeeze the grip button — it floats up selected. Point at a green square and trigger-click to highlight it (the square glows and is named), then click again to move there. Squeeze the piece again to cancel. Or manually grab: hold the trigger near a piece and it sits in your glove hand, or point + hold trigger and drag. Drag to a green square and release to drop it; release anywhere else and it returns home. The pointing ray is angled down, so keep your wrist relaxed — no bending it down at the board. While you hold or point-select a piece, push either thumbstick forward to glide closer to the board or pull it back to glide farther, so far pieces are easy to place. In the menu under ♟ Pieces / Hands you can change piece style, shape, fill and size, board style, glove colour, or turn the hands off.'],
- ['🎙 Voice moves','Tap 🎙 Speak move once — it keeps listening — then say a move like “e2 to e4”, “knight f3” or “castle kingside”. A listening bubble above the board shows what it hears, chess commands only. Voice needs Quest Browser Dec 2026 or newer and microphone permission allowed for this site before entering VR — if it cannot listen, the bubble tells you what to fix. Turn voice or the narrator on and off in the menu under Voice / Narrator. If voice will not start, run 🎙 Mic test before entering VR: it asks for microphone permission where you can see the prompt and shows a live level meter, so you can tell a blocked mic from a browser with no speech recognition. Speak move keeps listening after each move, like the original app — tap it again to stop. Nothing is recorded. Grabbing or point-clicking pieces always works.'],
+ ['🎙 Voice / Narrator — Coming soon','Voice moves and the narrator in VR are Coming soon, so their toggles are disabled for now. Grab a piece with your glove hand, squeeze-select it, or point-click a green square to move.'],
  ['☰ Menus and settings','Press X, Y, A or B, point at the ☰ Menu panel, or point at the ☰ on your wrist. Tap Play, Lessons, Settings, Voice, Board, Help or History to expand that category, tap again to collapse it. Holding the Meta button is the Quest system menu and recenter, not this app — use the 🎯 Recenter button here to face the board again, or hold Y or B for one second. The big red 🚪 Exit VR button in the menu footer ends VR cleanly, and 🍿 Exit to PopMash VR hub takes you to the arcade. Side panels sit in an arc around the board; ◀ Hide tools tucks them away.'],
  ['📖 Lessons, puzzles and the bot','In Lessons / Puzzles there are 71 guided lessons (55 openings and 16 mate patterns), 58 mate puzzles, a daily puzzle and endgame practice — follow the yellow arrow. In Play, pick a bot tier from 400 to 1900, rated or non-rated, a clock if you like, or play yourself on both sides. Hint, Undo, Resign and Draw live in the Play menu, and your game resumes where you left it.'],
  ['🚶 Move the board, move yourself','Grab the glowing handle on the front edge to move the board; two hands scale and rotate it. Or open ☰ Menu, tap ✋ Board placement: ↕ Height − and + raise or lower the board, and ⇔ Nearer and Farther slide it toward or away from you, in small 5 centimetre steps with the value shown in metres — remembered on this device. Left thumbstick walks and floats you around the room, right stick flicks to snap-turn and pushes up or down to fly. While holding or point-selecting a piece, either thumbstick forward or back instead glides you closer to or farther from the board, slowly and clamped at a comfortable distance.'],
- ['✔ You are ready','The status panel above the board always tells you the next step. Your move — squeeze-select a white piece, or tap 🎙 Speak move. Reopen this tour any time from ❓ Help / Tutorial.']];
+ ['✔ You are ready','The status panel above the board always tells you the next step. Your move — squeeze-select a white piece. Reopen this tour any time from ❓ Help / Tutorial.']];
 const tutCanvas=document.createElement('canvas');tutCanvas.width=1024;tutCanvas.height=560;
 const tutTex=new THREE.CanvasTexture(tutCanvas);tutTex.colorSpace=THREE.SRGBColorSpace;
 (function(){tutorialBacking=new THREE.Mesh(new THREE.PlaneGeometry(1.34,1.02),
@@ -1325,8 +1326,8 @@ function endTutorial(skipped){tutorialOpen=false;tutorialDone=true;
  saveJSON('luminachess-vr-tutorial',true);drawPanels();
  if(window.speechSynthesis)speechSynthesis.cancel();
  setStatus((skipped?'Tutorial skipped. ':'Tutorial complete 🎉 ')
-  +'Your move — squeeze-select a white piece, or tap 🎙 Speak move. ❓ Help / Tutorial reopens the tour.');
- speak('Your move. Grab a white piece, or tap Speak move.');}
+  +'Your move — squeeze-select a white piece. ❓ Help / Tutorial reopens the tour.');
+ }
 let historyKey='';
 function drawHistory(){const key=history.length+'|'+reviewIndex+'|'+historyOpen;
  if(key===historyKey){historyPanel.visible=historyOpen;return;}
@@ -1382,8 +1383,9 @@ function drawPanels(){menuGroup.visible=menuOpen;
   if(sub)drawFittedText(x,sub,W/2,H*.78,W-56,H*.34,34,'600','#a7f3d0',2);
   panel.tex.needsUpdate=true;}
  drawHistory();drawNameBar();
- document.getElementById('narratorBtn').textContent='🔊 Narrator: '+onOff(narratorOn);
- document.getElementById('voiceBtn').textContent='🎙 Voice: '+onOff(voiceOn);
+ const nb=document.getElementById('narratorBtn'),vb=document.getElementById('voiceBtn');
+ nb.textContent='🔊 Narrator: Coming soon';nb.disabled=true;
+ vb.textContent='🎙 Voice: Coming soon';vb.disabled=true;
  document.getElementById('modeBtn').textContent='Mode: '+(mode==='play'?'Play':mode==='lesson'?'Lesson':'Puzzle');
  document.getElementById('botBtn').textContent='🤖 Bot '+botTier;
  document.getElementById('nextBtn').textContent=mode==='play'?'↻ New game':mode==='lesson'?'📖 Next lesson':'🧩 Next puzzle';
@@ -1868,7 +1870,8 @@ function toggleSetting(key){settings[key]=!settings[key];
  drawPanels();drawOverlays();
  const label=(SETTING_DEFS.find(d=>d[0]===key)||[])[1]||key;
  setStatus(label+': '+onOff(settings[key]));}
-function activatePanel(id){const now=performance.now();
+function activatePanel(id){if(VOICE_NARRATOR_COMING_SOON&&['narrator','voice','speak','micTest','micInfo'].includes(id)){setStatus('🎙 Voice / 🔊 Narrator in VR: Coming soon — grab or point-click a piece to move');return;}
+ const now=performance.now();
  if(now-panelCooldown<350)return;panelCooldown=now;
  ensureAudio();
  if(id==='narrator'){narratorOn=!narratorOn;saveSetting('luminachess-vr-narrator',narratorOn);
@@ -2629,6 +2632,7 @@ function stopListening(){voiceStopWanted=true;voiceSession=false;
 function voiceErrorBubble(text){drawVoiceBubble(text,'error',5200);
  setStatus(text);}
 function startListening(){
+ if(VOICE_NARRATOR_COMING_SOON){setStatus('🎙 Voice in VR: Coming soon');return;}
  if(!voiceOn){setStatus('Voice is OFF — tap the Voice panel to turn it on');
   drawVoiceBubble('🎙 Voice is OFF — tap Voice: OFF to turn it on','error',3600);return;}
  if(!SR){voiceErrorBubble(voiceFallbackText());setMicStatus(voiceFallbackText());speak('Voice recognition is not available in this browser.');return;}
@@ -2867,6 +2871,7 @@ function stopMicStream(){
  if(btn)btn.textContent='🎙 Mic test';
  drawPanels();}
 async function toggleMicTest(){
+ if(VOICE_NARRATOR_COMING_SOON){setStatus('🎙 Mic test: Coming soon');return;}
  if(micTestOn){const peak=micPeak;stopMicStream();
   const m='🎙 Mic test stopped. Peak level '+peak+'%. '
    +(peak>3?'Your mic works — if Speak move still fails, speech '
@@ -2909,10 +2914,7 @@ async function toggleMicTest(){
    drawPanels();}
   if(now-micStartedAt>10000)toggleMicTest();
  },100);}
-setMicStatus(micDiagText());
-micPermissionState().then(state=>{
- if(state==='granted')startListening.micOk=true;
- setMicStatus(micDiagText()+' Mic permission: '+state+'.');});
+setMicStatus('🎙 Voice moves and 🔊 narrator in VR are Coming soon — grab or point-click pieces meanwhile.');
 
 document.getElementById('voice').onclick=()=>startListening();
 document.getElementById('narratorBtn').onclick=()=>activatePanel('narrator');
@@ -2968,7 +2970,7 @@ enterBtn.onclick=async()=>{ensureAudio();primeTTS();if(narratorOn)speak('Welcome
   else if(!history.length)greetMascot();
   else setStatus('🎯 Back in VR — '+(turn===player?'your move':'bot thinking…')
    +'. ☰ Menu for Exit VR / Exit to PopMash VR hub');
-  drawVoiceBubble('🎙 Tap Speak move, then say e2 to e4','listening',9000);},700);
+  drawVoiceBubble('🎙 Voice / 🔊 Narrator: Coming soon','heard',5000);},700);
  if(settings.music)setMusic(true);
  s.addEventListener('end',()=>{rig.position.y=RIG_HOME.y;
   document.getElementById('ui').style.display='flex';});}
