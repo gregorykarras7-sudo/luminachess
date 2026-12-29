@@ -606,7 +606,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.6.8 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.6.9 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -829,7 +829,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.6.8</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.6.9</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -939,7 +939,7 @@
                 <summary class="text-amber-300">🎓 Lessons</summary>
                 <div class="set-body">
                     <div class="rated-lock-note hidden text-[11px] font-extrabold text-rose-200 bg-rose-500/15 border border-rose-500/50 rounded-full px-2 py-0.5">🔒 Lesson mode locked — rated friend game in progress</div>
-                    <div class="set-row"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="set-desc">Watch, or move pieces yourself. 🤖 Learn Bot in the lesson banner makes the exact lesson move for you.</span></div>
+                    <div class="set-row"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="set-desc">Watch, or move pieces yourself. 🤖 Learn Bot toggle in the lesson banner: ON turns the AI bot off and plays the exact expected lesson move for you.</span></div>
                     <div class="set-row"><button id="setStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button><span class="set-desc">Auto-play speed.</span></div>
                     <div class="set-row"><button id="setStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button><span class="set-desc">Opponent reply plays itself.</span></div>
                 </div>
@@ -1028,7 +1028,7 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button id="btnPlayStudyStep" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">▶ Play Step</button>
-                        <button id="btnLearnBot" title="Learn Bot makes the exact move this lesson is teaching, so you can watch and learn. It only ever plays that lesson move." class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">🤖 Learn Bot</button>
+                        <button id="btnLearnBot" title="Learn Bot toggle: ON turns the AI bot off and plays the exact expected lesson move, then auto-plays the lesson side's expected reply after your moves. It only ever plays that lesson move." aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">🤖 Learn Bot: OFF</button>
                         <button id="btnAutoPlayStudy" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Play Study</button>
                         <button id="btnUndoRetry" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">↺ Undo &amp; Retry</button>
                         <button id="btnStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button>
@@ -1627,6 +1627,8 @@ let aiTimer = null;
 let puzzleTimer = null;
 let handsOnTimer = null;
 let lessonHandsOn = false;
+let learnBotOn = false; // Learn Bot toggle: ON = AI bot off, expected lesson moves auto-play
+try { learnBotOn = localStorage.getItem('luminachess_learn_bot') === 'true'; } catch (_) {}
 try { lessonHandsOn = localStorage.getItem('luminachess_hands_on') === 'true'; } catch (_) {}
 let handsOnPromptUCI = null;
 let handsOnPromptKey = '';
@@ -2506,6 +2508,53 @@ function pauseAutoPlayForExploration() {
 // next solution move of a mating-pattern lesson. It never uses the
 // off-book suggested-move fallback, never plays another book line, and
 // never guesses: off the lesson line it explains and plays nothing.
+function updateLearnBotButton() {
+    const btn = document.getElementById('btnLearnBot');
+    if (!btn) return;
+    btn.textContent = `🤖 Learn Bot: ${learnBotOn ? 'ON' : 'OFF'}`;
+    btn.setAttribute('aria-pressed', learnBotOn ? 'true' : 'false');
+    btn.style.outline = learnBotOn ? '2px solid #34d399' : '';
+    btn.style.outlineOffset = learnBotOn ? '1px' : '';
+}
+// Learn Bot toggle (Gregory Dec 28): ON automatically turns the AI bot
+// OFF (mutually exclusive — picking a bot tier turns Learn Bot off, and
+// vice versa, so a rated bot game is never hijacked) and plays the
+// expected lesson move right away; after your moves the lesson side's
+// expected reply auto-plays (maybeAutoStudyReply, strict on-book only).
+function setLearnBotOn(on, silent) {
+    on = !!on;
+    if (on && online) {
+        narrate('Learn Bot works inside a lesson — leave the online room first.');
+        updateLearnBotButton();
+        return false;
+    }
+    learnBotOn = on;
+    try { localStorage.setItem('luminachess_learn_bot', on ? 'true' : 'false'); } catch (_) {}
+    updateLearnBotButton();
+    if (!on) {
+        cancelStudyAutoReply();
+        if (!silent) narrate('Learn Bot off. The AI bot stays off — pick a bot in Bot Mode if you want one.');
+        renderStudyCoach();
+        return true;
+    }
+    // AI bot OFF, immediately and completely.
+    cancelAITimer();
+    cancelLessonContinue();
+    if (lessonContinuation && lessonContinuation.phase === 'playing') clearLessonContinuation();
+    if (gameMode && gameMode.startsWith('ai-')) {
+        gameMode = 'human';
+        lbGameRated = false; // lesson play never moves Elo
+        const sel = document.getElementById('gameModeSelect');
+        if (sel) sel.value = 'human';
+    }
+    updateBotTierButtons();
+    persistResumeState();
+    if (!silent) narrate('Learn Bot on — AI bot off. Playing the expected lesson move.');
+    const played = learnBotLessonMove();
+    if (!played) maybeAutoStudyReply(); // e.g. waiting on a retry choice: reply still armed
+    renderStudyCoach();
+    return true;
+}
 function learnBotLessonMove() {
     if (online) {
         narrate('Learn Bot works inside a lesson — leave the online room first.');
@@ -3820,7 +3869,7 @@ function maybeAutoStudyReply() {
     cancelStudyAutoReply();
     if (handsOnChoice) return; // wait for retry / keep-exploring choice
     if (lessonContinuation) return; // continuation AI handles replies
-    if (!activeStudy || !learningMode || autoPlayTimer || autoPlayStepInProgress || !studyAutoReply) return;
+    if (!activeStudy || (!learningMode && !learnBotOn) || autoPlayTimer || autoPlayStepInProgress || (!studyAutoReply && !learnBotOn)) return;
     if (modeState !== 'game') return;
     if (gameMode !== 'human' && state.turn === 'b') return; // vs-AI: the AI moves Black
     if (viewIndex !== moveHistoryUCI.length) return; // reviewing history
@@ -3828,6 +3877,10 @@ function maybeAutoStudyReply() {
     const guidance = getLearningGuidance();
     if (!guidance) return; // study complete or game over
     const nextUCI = guidance.uci;
+    // Learn Bot is strict: only the exact expected lesson move auto-plays.
+    if (learnBotOn && !(viewIndex < activeStudy.moves.length &&
+        moveHistoryUCI.every((m, i) => uciMatches(m, activeStudy.moves[i])) &&
+        uciMatches(nextUCI, activeStudy.moves[viewIndex]))) return;
     const initial = viewIndex === 0;
     studyAutoTimer = scheduleAfterNarration(lastSpokenText, () => {
         studyAutoTimer = null;
@@ -3859,7 +3912,7 @@ function maybeScheduleLessonContinuation() {
                 lessonContinueTimer = null;
                 if (activeStudy !== study || !lessonContinuation ||
                     lessonContinuation.phase !== 'waiting' || !isStudyComplete()) return;
-                activateLessonContinuation(false);
+                if (!learnBotOn) activateLessonContinuation(false); // Learn ON: AI stays off
             });
             lessonContinueTimer.onReschedule = t => { lessonContinueTimer = t; };
         }
@@ -3881,7 +3934,7 @@ function maybeScheduleLessonContinuation() {
             lessonContinueTimer = null;
             if (activeStudy !== study || !lessonContinuation ||
                 lessonContinuation.phase !== 'waiting' || !isStudyComplete()) return;
-            activateLessonContinuation(false);
+            if (!learnBotOn) activateLessonContinuation(false); // Learn ON: AI stays off
         });
         lessonContinueTimer.onReschedule = t => { lessonContinueTimer = t; };
     }
@@ -3890,6 +3943,7 @@ function maybeScheduleLessonContinuation() {
 function activateLessonContinuation(manual, silent) {
     const cont = lessonContinuation;
     if (!cont || cont.phase === 'playing') return;
+    if (manual && learnBotOn) setLearnBotOn(false, true); // vs-AI and Learn Bot are mutually exclusive
     cancelLessonContinue();
     if (lessonEndIsFinal()) {
         cont.phase = 'complete';
@@ -4356,6 +4410,7 @@ function renderStudyCoach() {
         const inStudyLesson = modeState === 'game' && activeStudy && !isStudyComplete() &&
             !(lessonContinuation && (lessonContinuation.phase === 'playing' || lessonContinuation.phase === 'complete'));
         learnBotBtn.classList.toggle('hidden', !(inPatternLesson || inStudyLesson));
+        updateLearnBotButton();
     }
     const retryBtn = document.getElementById('btnHandsOnRetry');
     if (retryBtn) retryBtn.classList.toggle('hidden', !handsOnChoice);
@@ -4724,7 +4779,7 @@ function drawPieceLines(legalMoves) {
 }
 
 function maybeTriggerAI() {
-    if (online) return;
+    if (online || learnBotOn) return; // Learn Bot ON = AI bot OFF
     if (handsOnChoice) return; // wait for retry / keep-exploring choice
     if (modeState !== 'game' || autoPlayTimer || autoPlayStepInProgress) return;
     if (lessonContinuation && lessonContinuation.phase !== 'playing') return;
@@ -8226,7 +8281,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.6.8';
+const APP_VERSION = 'v2.6.9';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9844,7 +9899,7 @@ function init() {
     document.getElementById('gameModeSelect').addEventListener('change', e => {
         if (online) { e.target.value = 'human'; narrate('Online game in progress — leave the room to change modes.'); return; }
         gameMode = e.target.value;
-        if (gameMode.startsWith('ai-')) { lbGameRated = ratedGames; persistBotDifficulty(gameMode); } else updateBotTierButtons();
+        if (gameMode.startsWith('ai-')) { if (learnBotOn) setLearnBotOn(false, true); lbGameRated = ratedGames; persistBotDifficulty(gameMode); } else updateBotTierButtons();
         if (lessonContinuation && lessonContinuation.phase === 'playing') {
             if (gameMode === 'human') clearLessonContinuation();
             else lessonContinuation.difficulty = gameMode;
@@ -9862,6 +9917,7 @@ function init() {
         btn.addEventListener('click', () => {
             if (online) { narrate('Online game in progress — leave the room to play a bot.'); return; }
             gameMode = 'ai-' + btn.dataset.botElo;
+            if (learnBotOn) setLearnBotOn(false, true);
             lbGameRated = ratedGames;
             persistBotDifficulty(gameMode);
             const sel = document.getElementById('gameModeSelect');
@@ -9994,7 +10050,7 @@ function init() {
         const m = legal.find(mv => uciMatches(moveUCI(mv), uci));
         if (m) executeMove(m, legal);
     });
-    document.getElementById('btnLearnBot').addEventListener('click', () => learnBotLessonMove());
+    document.getElementById('btnLearnBot').addEventListener('click', () => setLearnBotOn(!learnBotOn));
     document.getElementById('btnAutoPlayStudy').addEventListener('click', () => {
         if (autoPlayTimer || handsOnAutoPlay) { stopAutoPlay(); renderStudyCoach(); return; }
         startAutoPlayStudy();
@@ -10571,7 +10627,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.6.8 -->
+<!-- PopMash Support & Suggest popup v2.6.9 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -10599,7 +10655,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.6.8', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.6.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
