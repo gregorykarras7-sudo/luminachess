@@ -21,6 +21,9 @@ label{font-weight:700;font-size:14px;color:#cbd5e1;display:flex;gap:6px;align-it
 input[type=range]{width:130px;padding:0;accent-color:#34d399}
 input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px;padding:9px 14px;font-size:15px;width:150px;text-align:center}
 .small{font-size:12px;color:#94a3b8;max-width:820px;line-height:1.5}
+#micMeterWrap{display:inline-block;width:170px;height:16px;border:2px solid #facc15;border-radius:999px;overflow:hidden;background:#0f172a;vertical-align:middle}
+#micMeter{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);transition:width .08s linear}
+#micStatus{color:#fde68a;font-weight:700}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head><body>
@@ -60,8 +63,10 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <div class="row">
 <label>⇔ Board distance <button id="distNearBtn" class="alt" aria-label="Board nearer">−</button><input type="range" id="distRange" min="0.5" max="2.6" step="0.05" aria-label="Board distance in metres"><button id="distFarBtn" class="alt" aria-label="Board farther">+</button><span id="distVal"></span></label>
 </div>
+<div class="row"><button id="micTest" class="alt" type="button">🎙 Mic test</button><button id="ptt" class="alt" type="button">⏺ Hold to talk (test only)</button><span id="micMeterWrap" aria-label="Microphone level"><span id="micMeter"></span></span><span id="micLevel" class="small">mic level 0%</span><button id="pttPlay" class="alt" type="button" hidden>▶ Play test recording</button><button id="pttDelete" class="alt" type="button" hidden>🗑 Delete recording</button></div>
+<div id="micStatus" class="small">🎙 Run Mic test before entering VR to allow the microphone and check the level.</div>
 <div class="row"><button id="donateCopy" class="alt" type="button">❤️ Donate — copy popmashgames@gmail.com</button><span class="small">📣 Sponsor space available — your brand here: popmashgames@gmail.com</span></div>
-<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it (glove hand), or point at it and hold the trigger — drag to a green square and release. <b>Point-click from a distance:</b> click a piece with the trigger to select it, then point at a green square and click again to place it; click the piece again to cancel. <b>Move closer / farther to place pieces:</b> while holding or point-selecting a piece, push either thumbstick forward to glide closer to the board, pull it back to glide farther — slow and clamped. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board theme, hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move and say “e2 to e4” — a listening bubble shows what it hears. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix, and grabbing pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.5</div>
+<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it (glove hand), or point at it and hold the trigger — drag to a green square and release. <b>Point-click from a distance:</b> click a piece with the trigger to select it, then point at a green square and click again to place it; click the piece again to cancel. <b>Move closer / farther to place pieces:</b> while holding or point-selecting a piece, push either thumbstick forward to glide closer to the board, pull it back to glide farther — slow and clamped. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. <b>Virtual glove hands</b> track your controllers and fingers curl as you grab — the piece sits in your hand. ☰ Menu → ♟ Pieces / Hands: piece style (Classic, Neon Glow, Royal Gold, Minimal, Bold Pop, Sunset, Frost), shape (Default, Classic, Modern, Sci-Fi Mech, Egyptian, Ice), fill, size, board theme, hands on/off and glove colour, all remembered. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Tap 🎙 Speak move and say “e2 to e4” — a listening bubble shows what it hears. Voice needs Quest Browser Dec 2026 or newer (older builds have no speech recognition) and mic permission allowed for this site before entering VR; if voice is unavailable the bubble says exactly what to fix — run 🎙 Mic test before entering VR for permission + a live level meter (hold-to-talk test records locally only, never transcribed or sent), and grabbing / point-clicking pieces always works. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.6</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -80,6 +85,7 @@ function loadSetting(key){try{return localStorage.getItem(key)!=='off';}catch(e)
 function loadJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v==null?fallback:v;}catch(e){return fallback;}}
 function saveJSON(key,v){try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}}
 let narratorOn=loadSetting('luminachess-vr-narrator'),voiceOn=loadSetting('luminachess-vr-voice');
+let micTestOn=false,micLevelPct=0,pttOn=false,pttSecs=0; // mic fallback state (menu labels)
 function saveSetting(key,on){try{localStorage.setItem(key,on?'on':'off');}catch(e){}}
 const settings=Object.assign({guide:false,arrows:true,confirm:false,premove:true,highlight:true,sound:true,music:false,eval:false,coords:true,theme:'classic',pieceSize:1,rated:true,clock:0,selfPlay:false,hands:true,glove:'teal',filterPiece:''},
  loadJSON('luminachess-vr-settings',{}));
@@ -1162,7 +1168,11 @@ makePanel('confirmNo',.34,.20,-.56,-.15,.56,.20,()=> '✕ No, cancel',()=>'or sa
    ['gloveCycle',()=> '🧤 Gloves: '+GLOVES[settings.glove][0]]],
   voice:[['narrator',()=> '🔊 Narrator: '+onOff(narratorOn)],
    ['voice',()=> '🎙 Voice: '+onOff(voiceOn)],
-   ['speak',()=>listening?'🎙 Listening…':'🎙 Speak move']],
+   ['speak',()=>listening?'🎙 Listening…':'🎙 Speak move'],
+   ['micTest',()=>micTestOn?('🎙 Mic level '+micLevelPct+'% — tap to stop'):'🎙 Mic test (level meter)'],
+   ['pttToggle',()=>pttOn?'⏺ Recording test… tap to stop':(pttSecs?'⏺ Hold-to-talk test ('+pttSecs+'s saved on device)':'⏺ Hold-to-talk test (no transcription)')],
+   ['pttPlay',()=>pttSecs?'▶ Play test recording':'▶ No test recording yet'],
+   ['micInfo',()=> '🎙 Voice not working? Mic help']],
   board:[['heightDown',()=> '↕ Height −'],
    ['heightInfo',()=> '↕ Height '+boardHeightM().toFixed(2)+' m'],
    ['heightUp',()=> '↕ Height +'],
@@ -1233,7 +1243,7 @@ let tutorialDone=loadJSON('luminachess-vr-tutorial',false);
 const TUTORIAL=[
  ['👋 Welcome to LuminaChess VR','You are in a chess room with a board in front of you. This short tour shows grabbing pieces, voice moves, menus, lessons and moving around. Tap Next, or Skip if you already know.'],
  ['✋ Grab and drop pieces','Your virtual glove hands track the controllers — fingers curl as you squeeze. Squeeze or hold the trigger near one of your white pieces and it sits in your hand, or point at it and hold the trigger. Drag it to a green square and release to drop it. Release anywhere else and it returns home. Or point-click from a distance: click a piece with the trigger to select it, then point at a green square and click again to place it — click the piece again to cancel. While you hold or point-select a piece, push either thumbstick forward to glide closer to the board or pull it back to glide farther, so far pieces are easy to place. In the menu under ♟ Pieces / Hands you can change piece style, shape, fill and size, board theme, glove colour, or turn the hands off.'],
- ['🎙 Voice moves','Tap 🎙 Speak move, then say a move like “e2 to e4”, “knight f3” or “castle kingside”. A listening bubble above the board shows what it hears, chess commands only. Voice needs Quest Browser Dec 2026 or newer and microphone permission allowed for this site before entering VR — if it cannot listen, the bubble tells you what to fix. Turn voice or the narrator on and off in the menu under Voice / Narrator.'],
+ ['🎙 Voice moves','Tap 🎙 Speak move, then say a move like “e2 to e4”, “knight f3” or “castle kingside”. A listening bubble above the board shows what it hears, chess commands only. Voice needs Quest Browser Dec 2026 or newer and microphone permission allowed for this site before entering VR — if it cannot listen, the bubble tells you what to fix. Turn voice or the narrator on and off in the menu under Voice / Narrator. If voice will not start, run 🎙 Mic test before entering VR: it asks for microphone permission where you can see the prompt and shows a live level meter, so you can tell a blocked mic from a browser with no speech recognition. The hold-to-talk test only records on this device for playback — it does not transcribe and nothing is sent anywhere. Grabbing or point-clicking pieces always works.'],
  ['☰ Menus and settings','Press X, Y, A or B, point at the ☰ Menu panel, or point at the ☰ on your wrist. Tap Play, Lessons, Settings, Voice, Board, Help or History to expand that category, tap again to collapse it. Holding the Meta button is the Quest system menu and recenter, not this app — use the 🎯 Recenter button here to face the board again, or hold Y or B for one second. The big red 🚪 Exit VR button in the menu footer ends VR cleanly, and 🍿 Exit to PopMash VR hub takes you to the arcade. Side panels sit in an arc around the board; ◀ Hide tools tucks them away.'],
  ['📖 Lessons, puzzles and the bot','In Lessons / Puzzles there are 71 guided lessons (55 openings and 16 mate patterns), 58 mate puzzles, a daily puzzle and endgame practice — follow the yellow arrow. In Play, pick a bot tier from 400 to 1900, rated or non-rated, a clock if you like, or play yourself on both sides. Hint, Undo, Resign and Draw live in the Play menu, and your game resumes where you left it.'],
  ['🚶 Move the board, move yourself','Grab the glowing handle on the front edge to move the board; two hands scale and rotate it. Or open ☰ Menu, tap ✋ Board placement: ↕ Height − and + raise or lower the board, and ⇔ Nearer and Farther slide it toward or away from you, in small 5 centimetre steps with the value shown in metres — remembered on this device. Left thumbstick walks and floats you around the room, right stick flicks to snap-turn and pushes up or down to fly. While holding or point-selecting a piece, either thumbstick forward or back instead glides you closer to or farther from the board, slowly and clamped at a comfortable distance.'],
@@ -1730,6 +1740,10 @@ function activatePanel(id){const now=performance.now();
   if(!voiceOn)stopListening();
   drawPanels();setStatus('Voice '+(voiceOn?'ON — tap Speak move to talk':'OFF'));}
  else if(id==='speak')startListening();
+ else if(id==='micTest')toggleMicTest();
+ else if(id==='pttToggle')pttOn?stopPtt():startPtt();
+ else if(id==='pttPlay')playPtt();
+ else if(id==='micInfo'){const m=micDiagText();setStatus(m);drawVoiceBubble(m,'error',7000);setMicStatus(m);}
  else if(id==='mode'){if(mode==='play')startLesson(lessonIdx);
   else if(mode==='lesson')startPuzzle(puzzleIdx);else reset(true);}
  else if(id==='bot'){const i=BOT_TIERS.indexOf(botTier);
@@ -2425,11 +2439,13 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let recognizer=null,voiceRetries=0,voiceStopWanted=false,voiceLang='en-CA';
 let voiceStartTimer=null,voiceGotResult=false;
 function voiceFallbackText(){
- return '🎙 Voice recognition is not available in this browser. '
-  +'Update Quest Browser (Dec 2026 or newer adds speech recognition), '
-  +'allow microphone for this site in the browser before entering VR, '
-  +'then tap 🎙 Speak move again. Grabbing pieces with your glove '
-  +'hands always works.';}
+ return '🎙 Voice recognition is not available in this browser — '
+  +'there is no speech-to-text here, so voice moves cannot work yet. '
+  +'Update Quest Browser (the Dec 14, 2026 Chromium 158 build added '
+  +'the Web Speech Recognition API; an OS update alone may not update '
+  +'the Browser app), run 🎙 Mic test before entering VR to allow the '
+  +'microphone, then tap 🎙 Speak move again. Controller play always '
+  +'works: grab a piece with your glove hand, or point-click it.';}
 function stopListening(){voiceStopWanted=true;
  clearTimeout(voiceStartTimer);
  if(recognizer){try{recognizer.abort();}catch(e){}recognizer=null;}
@@ -2439,7 +2455,7 @@ function voiceErrorBubble(text){drawVoiceBubble(text,'error',5200);
 function startListening(){
  if(!voiceOn){setStatus('Voice is OFF — tap the Voice panel to turn it on');
   drawVoiceBubble('🎙 Voice is OFF — tap Voice: OFF to turn it on','error',3600);return;}
- if(!SR){voiceErrorBubble(voiceFallbackText());speak('Voice recognition is not available in this browser.');return;}
+ if(!SR){voiceErrorBubble(voiceFallbackText());setMicStatus(voiceFallbackText());speak('Voice recognition is not available in this browser.');return;}
  if(listening)return;
  if(thinking&&!(settings.premove&&mode==='play')){
   setStatus('Bot is thinking — one moment');return;}
@@ -2498,11 +2514,17 @@ function beginRecognition(){
   const err=e&&e.error;
   if(voiceStopWanted||err==='aborted')return;
   listening=false;recognizer=null;drawPanels();
-  if(err==='not-allowed'||err==='service-not-allowed'){
+  if(err==='not-allowed'){
    startListening.micOk=false;
-   voiceErrorBubble('🎙 Microphone permission needed. Exit VR, allow '
-    +'mic for this site in Quest Browser (and check headset mic '
-    +'mute), re-enter VR, then tap 🎙 Speak move.');}
+   voiceErrorBubble('🎙 Microphone permission needed. Exit VR, run '
+    +'🎙 Mic test and allow mic for this site in Quest Browser (check '
+    +'headset mic mute too), re-enter VR, then tap 🎙 Speak move.');}
+  else if(err==='service-not-allowed'){
+   voiceErrorBubble('🎙 This browser has a speech-recognition object '
+    +'but its recognition service refused (service-not-allowed) — '
+    +'often an older or still-rolling-out Quest Browser. Run 🎙 Mic '
+    +'test before VR: if the level moves, your mic is fine and the '
+    +'recognizer is the problem. Grab or point-click pieces meanwhile.');}
   else if(err==='audio-capture')
    voiceErrorBubble('🎙 No microphone found — check the headset mic '
     +'is not muted, then tap 🎙 Speak move again.');
@@ -2576,6 +2598,186 @@ function handleVoiceFinal(alts){
  if(chessAlt)drawVoiceBubble('🎙 heard: "'+displayVoiceText(chessAlt)+'"','heard',2200);
  else hideVoiceBubble();
  setStatus(over?'Game over — say “new game” or tap New game':'Your move');}
+
+// ---- Mic fallback: permission test, level meter, hold-to-talk test ----
+// Honest degradation when SpeechRecognition is absent or refuses:
+// getUserMedia can prove the mic + permission work and show a level,
+// and MediaRecorder can capture a short local test clip, but neither
+// transcribes. No audio is sent anywhere; the test clip lives only in
+// memory (blob URL) until deleted or the page reloads. Permission
+// prompts cannot be answered inside immersive VR, so in-VR tests only
+// run when permission is already granted; otherwise we say to exit VR
+// and run the test on the 2D page first.
+let micStream=null,micCtx=null,micAnalyser=null,micTimer=null,micPeak=0,micStartedAt=0;
+let pttRecorder=null,pttChunks=[],pttUrl=null,pttStartedAt=0,pttTimer=null;
+function micDiagText(){
+ const sr=!!SR,gum=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+ return '🎙 Speech recognition: '+(sr?'present in this browser':'NOT in this browser')
+  +' · Mic capture (getUserMedia): '+(gum?'available':'unavailable')
+  +' · Secure page: '+(window.isSecureContext?'yes':'no')
+  +'. Run 🎙 Mic test before entering VR to allow the mic and see the '
+  +'level. If the level moves but Speak move fails, the recognizer — '
+  +'not your mic — is unavailable; update Quest Browser itself '
+  +'(Dec 2026 / Chromium 158 or newer). Grab or point-click pieces '
+  +'with the controllers meanwhile.';}
+function setMicStatus(s){const el=document.getElementById('micStatus');
+ if(el)el.textContent=s;}
+function levelBars(pct){const n=Math.round(pct/10);
+ return '█'.repeat(n)+'░'.repeat(10-n);}
+function micErrorText(e){
+ const name=e&&e.name;
+ if(name==='NotAllowedError'||name==='SecurityError')
+  return '🎙 Microphone blocked. In Quest Browser (outside VR) open '
+   +'site settings for this page (lock / ⋮ menu) and allow Microphone, '
+   +'check the headset mic is not muted, then run Mic test again.';
+ if(name==='NotFoundError'||name==='OverconstrainedError')
+  return '🎙 No microphone found — check the headset mic is not muted, '
+   +'then run Mic test again.';
+ if(name==='NotReadableError')
+  return '🎙 Microphone is busy or unreadable — another app or Meta AI '
+   +'may be holding it. Close that, then run Mic test again.';
+ return '🎙 Microphone could not start ('+(name||'unknown')+'). Run '
+  +'Mic test outside VR and allow mic for this site.';}
+async function micPermissionState(){
+ try{if(navigator.permissions&&navigator.permissions.query){
+  const s=await navigator.permissions.query({name:'microphone'});
+  return s.state;}}catch(e){}
+ return 'unknown';}
+async function ensureMicAllowed(action){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  const m='🎙 Mic capture is not available in this browser, so no '
+   +'level test or recording is possible here. Controller play still '
+   +'works: grab or point-click pieces.';
+  setMicStatus(m);voiceErrorBubble(m);return false;}
+ if(renderer.xr.isPresenting&&!startListening.micOk){
+  const state=await micPermissionState();
+  if(state!=='granted'){
+   const m='🎙 Microphone permission is not granted yet, and the '
+    +'prompt cannot be answered inside VR. Exit VR, run 🎙 Mic test '
+    +'on the page and allow the mic, then re-enter VR.';
+   setMicStatus(m);voiceErrorBubble(m);setStatus(m);return false;}}
+ return true;}
+function stopMicStream(){
+ if(micTimer){clearInterval(micTimer);micTimer=null;}
+ if(micStream){micStream.getTracks().forEach(tr=>{try{tr.stop();}catch(e){}});micStream=null;}
+ if(micCtx){try{micCtx.close();}catch(e){}micCtx=null;}
+ micAnalyser=null;micTestOn=false;micLevelPct=0;
+ const meter=document.getElementById('micMeter');
+ if(meter)meter.style.width='0%';
+ const lvl=document.getElementById('micLevel');
+ if(lvl)lvl.textContent='mic level 0%';
+ const btn=document.getElementById('micTest');
+ if(btn)btn.textContent='🎙 Mic test';
+ drawPanels();}
+async function toggleMicTest(){
+ if(micTestOn){const peak=micPeak;stopMicStream();
+  const m='🎙 Mic test stopped. Peak level '+peak+'%. '
+   +(peak>3?'Your mic works — if Speak move still fails, speech '
+     +'recognition is the unavailable part.':'No sound was picked up — '
+     +'check headset mic mute and speak closer / louder.');
+  setMicStatus(m);drawVoiceBubble(m,peak>3?'heard':'error',5200);return;}
+ if(pttOn){setMicStatus('🎙 Stop the hold-to-talk test first.');return;}
+ if(!await ensureMicAllowed('test'))return;
+ setMicStatus('🎙 Asking for microphone permission — choose Allow, then speak…');
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia(
+   {audio:{echoCancellation:true,noiseSuppression:true}});}
+ catch(e){const m=micErrorText(e);setMicStatus(m);voiceErrorBubble(m);return;}
+ startListening.micOk=true;micStream=stream;micTestOn=true;micPeak=0;
+ micStartedAt=Date.now();
+ try{micCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(micCtx.state==='suspended')await micCtx.resume();
+  const src=micCtx.createMediaStreamSource(stream);
+  micAnalyser=micCtx.createAnalyser();micAnalyser.fftSize=512;
+  src.connect(micAnalyser);}catch(e){micAnalyser=null;}
+ const btn=document.getElementById('micTest');
+ if(btn)btn.textContent='⏹ Stop mic test';
+ setMicStatus('🎙 Mic allowed — speak now. Level meter is live; '
+  +'nothing is recorded or sent. Test stops itself after 10 seconds.');
+ drawPanels();
+ let lastBubble=0;
+ micTimer=setInterval(()=>{
+  let pct=0;
+  if(micAnalyser){const data=new Uint8Array(micAnalyser.fftSize);
+   micAnalyser.getByteTimeDomainData(data);
+   let sum=0;for(let i=0;i<data.length;i++){const v=(data[i]-128)/128;sum+=v*v;}
+   pct=Math.min(100,Math.round(Math.sqrt(sum/data.length)*320));}
+  micLevelPct=pct;if(pct>micPeak)micPeak=pct;
+  const meter=document.getElementById('micMeter');
+  if(meter)meter.style.width=pct+'%';
+  const lvl=document.getElementById('micLevel');
+  if(lvl)lvl.textContent='mic level '+pct+'% (peak '+micPeak+'%)';
+  const now=Date.now();
+  if(now-lastBubble>350){lastBubble=now;
+   drawVoiceBubble('🎙 Mic level '+levelBars(pct)+' '+pct+'% — speak now','hearing');
+   drawPanels();}
+  if(now-micStartedAt>10000)toggleMicTest();
+ },100);}
+async function startPtt(){
+ if(pttOn||micTestOn)return;
+ if(!await ensureMicAllowed('record'))return;
+ if(!window.MediaRecorder){
+  const m='🎙 Recording is not supported in this browser (no '
+   +'MediaRecorder), and there is no transcription fallback here. '
+   +'Use Mic test for the level, and controllers to play.';
+  setMicStatus(m);voiceErrorBubble(m);return;}
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+ catch(e){const m=micErrorText(e);setMicStatus(m);voiceErrorBubble(m);return;}
+ startListening.micOk=true;micStream=stream;pttChunks=[];pttOn=true;
+ pttStartedAt=Date.now();
+ try{pttRecorder=new MediaRecorder(stream);}catch(e){
+  stopMicStream();pttOn=false;
+  setMicStatus('🎙 Recording could not start in this browser.');return;}
+ pttRecorder.ondataavailable=e=>{if(e.data&&e.data.size)pttChunks.push(e.data);};
+ pttRecorder.onstop=()=>{
+  const secs=Math.max(1,Math.round((Date.now()-pttStartedAt)/1000));
+  if(pttUrl)URL.revokeObjectURL(pttUrl);
+  const blob=new Blob(pttChunks,{type:pttRecorder.mimeType||'audio/webm'});
+  pttUrl=URL.createObjectURL(blob);pttSecs=secs;pttOn=false;
+  if(micStream){micStream.getTracks().forEach(tr=>{try{tr.stop();}catch(e){}});micStream=null;}
+  const play=document.getElementById('pttPlay');
+  const del=document.getElementById('pttDelete');
+  if(play)play.hidden=false;if(del)del.hidden=false;
+  const m='⏺ Test recording saved on this device only ('+secs+'s, '
+   +Math.max(1,Math.round(blob.size/1024))+' KB). It was NOT '
+   +'transcribed and NOT sent anywhere — playback is local, Delete '
+   +'or reload clears it.';
+  setMicStatus(m);drawVoiceBubble(m,'heard',6000);drawPanels();};
+ pttRecorder.start();
+ const m='⏺ Recording test clip… speak, then release / tap stop. '
+  +'Local only — no transcription, nothing sent.';
+ setMicStatus(m);drawVoiceBubble(m,'listening');drawPanels();
+ clearTimeout(pttTimer);pttTimer=setTimeout(stopPtt,15000);}
+function stopPtt(){clearTimeout(pttTimer);
+ if(pttRecorder&&pttOn){try{pttRecorder.stop();}catch(e){pttOn=false;}}}
+function playPtt(){
+ if(!pttUrl){const m='▶ No test recording yet — hold ⏺ Hold to talk, '
+   +'speak, then release.';
+  setMicStatus(m);drawVoiceBubble(m,'error',4000);return;}
+ try{new Audio(pttUrl).play();
+  setMicStatus('▶ Playing your local test recording ('+pttSecs+'s).');}
+ catch(e){setMicStatus('▶ Playback failed in this browser.');}}
+function deletePtt(){
+ if(pttUrl)URL.revokeObjectURL(pttUrl);
+ pttUrl=null;pttChunks=[];pttSecs=0;
+ const play=document.getElementById('pttPlay');
+ const del=document.getElementById('pttDelete');
+ if(play)play.hidden=true;if(del)del.hidden=true;
+ setMicStatus('🗑 Test recording deleted. Nothing was sent anywhere.');
+ drawPanels();}
+document.getElementById('micTest').onclick=()=>toggleMicTest();
+const pttBtn=document.getElementById('ptt');
+pttBtn.addEventListener('pointerdown',e=>{e.preventDefault();startPtt();});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>
+ pttBtn.addEventListener(ev,()=>stopPtt()));
+document.getElementById('pttPlay').onclick=()=>playPtt();
+document.getElementById('pttDelete').onclick=()=>deletePtt();
+setMicStatus(micDiagText());
+micPermissionState().then(state=>{
+ if(state==='granted')startListening.micOk=true;
+ setMicStatus(micDiagText()+' Mic permission: '+state+'.');});
+
 document.getElementById('voice').onclick=()=>startListening();
 document.getElementById('narratorBtn').onclick=()=>activatePanel('narrator');
 document.getElementById('voiceBtn').onclick=()=>activatePanel('voice');
