@@ -300,8 +300,12 @@
         .review-class-badge.blunder { background:#dc2626; } .review-class-badge.inaccuracy { background:#ea580c; }
         .review-class-badge.good { background:#16a34a; } .review-class-badge.brilliant { background:#2563eb; }
         .sq-premove { box-shadow: inset 0 0 0 4px #f97316, inset 0 0 22px rgba(249,115,22,.55); }
-        .move-confirm { position:fixed; left:50%; bottom:18%; transform:translateX(-50%); z-index:9999; display:flex; align-items:center; gap:14px; background:rgba(15,23,42,.96); border:2px solid #f59e0b; border-radius:999px; padding:10px 14px; box-shadow:0 12px 40px rgba(0,0,0,.55); color:#fff; font-weight:800; }
-        .move-confirm button { width:52px; height:52px; border-radius:999px; font-size:26px; font-weight:900; color:#fff; }
+        /* Confirm bubble (v2.9.0, Gregory Dec 28): smaller, in flow
+           centered underneath the board — never covering it. */
+        #moveConfirmSlot { display:flex; justify-content:center; align-items:center; }
+        #moveConfirmSlot:empty { display:none; }
+        .move-confirm { display:flex; align-items:center; gap:8px; background:rgba(15,23,42,.96); border:1.5px solid #f59e0b; border-radius:999px; padding:4px 6px 4px 12px; box-shadow:0 6px 20px rgba(0,0,0,.45); color:#fff; font-weight:800; font-size:13px; line-height:1; }
+        .move-confirm button { width:34px; height:34px; border-radius:999px; font-size:18px; font-weight:900; color:#fff; display:flex; align-items:center; justify-content:center; }
         .premove-badge { position:absolute; top:2px; right:2px; z-index:20; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#f97316; color:#fff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; pointer-events:none; }
         .sq-check     { background-color: rgba(239, 68, 68, 0.72) !important; box-shadow: inset 0 0 24px #7f1d1d; }
         .sq-study-origin { box-shadow: inset 0 0 0 4px #fbbf24, inset 0 0 24px rgba(251, 191, 36, 0.55); }
@@ -607,7 +611,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.9 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.9.0 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -834,7 +838,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.8.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.9.0</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1000,6 +1004,7 @@
                 </div>
                 </div>
 
+                <div id="moveConfirmSlot" aria-live="polite"></div>
                 <div id="capturedBottom" class="flex items-center justify-between gap-2 px-1 text-lg leading-none min-h-[24px]"></div>
 
                 <!-- History Navigation Bar -->
@@ -3398,7 +3403,7 @@ function showMoveConfirm(fromSq, toSq, onConfirm, onCancel) {
     const no = document.createElement('button'); no.type='button'; no.textContent='✕'; no.title='Cancel move'; no.setAttribute('aria-label','Cancel move'); no.style.background='#dc2626';
     yes.addEventListener('click', () => { closeMoveConfirm(); onConfirm(); });
     no.addEventListener('click', () => { closeMoveConfirm(); if (onCancel) onCancel(); });
-    el.appendChild(yes); el.appendChild(no); document.body.appendChild(el);
+    el.appendChild(yes); el.appendChild(no); (document.getElementById('moveConfirmSlot') || document.body).appendChild(el);
     pendingMoveConfirm = { el, onConfirm, onCancel };
     yes.focus();
     // Narrator explains confirm-move only once per enable (Gregory Dec 28):
@@ -8735,7 +8740,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.8.9';
+const APP_VERSION = 'v2.9.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11072,7 +11077,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.8.9 -->
+<!-- PopMash Support & Suggest popup v2.9.0 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11100,7 +11105,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.8.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.9.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
