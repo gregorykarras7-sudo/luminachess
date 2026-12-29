@@ -606,7 +606,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.6.9 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v2.7.0 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -829,7 +829,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.6.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.7.0</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -939,7 +939,7 @@
                 <summary class="text-amber-300">🎓 Lessons</summary>
                 <div class="set-body">
                     <div class="rated-lock-note hidden text-[11px] font-extrabold text-rose-200 bg-rose-500/15 border border-rose-500/50 rounded-full px-2 py-0.5">🔒 Lesson mode locked — rated friend game in progress</div>
-                    <div class="set-row"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="set-desc">Watch, or move pieces yourself. 🤖 Learn Bot toggle in the lesson banner: ON turns the AI bot off and plays the exact expected lesson move for you.</span></div>
+                    <div class="set-row"><button id="setLessonMode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Lesson: Watch</button><span class="set-desc">Watch, or move pieces yourself. 🤖 Learn Bot toggle in the lesson banner: ON turns the AI bot off — you make your moves, the opponent auto-plays the expected lesson move.</span></div>
                     <div class="set-row"><button id="setStudyPace" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Pace: Normal</button><span class="set-desc">Auto-play speed.</span></div>
                     <div class="set-row"><button id="setStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button><span class="set-desc">Opponent reply plays itself.</span></div>
                 </div>
@@ -1028,7 +1028,7 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button id="btnPlayStudyStep" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">▶ Play Step</button>
-                        <button id="btnLearnBot" title="Learn Bot toggle: ON turns the AI bot off and plays the exact expected lesson move, then auto-plays the lesson side's expected reply after your moves. It only ever plays that lesson move." aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">🤖 Learn Bot: OFF</button>
+                        <button id="btnLearnBot" title="Learn Bot toggle: ON turns the AI bot off. You make your own moves; the opponent auto-plays the exact expected lesson move." aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">🤖 Learn Bot: OFF</button>
                         <button id="btnAutoPlayStudy" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Play Study</button>
                         <button id="btnUndoRetry" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">↺ Undo &amp; Retry</button>
                         <button id="btnStudyAutoToggle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40 transition">Auto-Reply: ON</button>
@@ -2409,7 +2409,7 @@ function handsOnHint() {
 // In a pattern, the defender's forced replies play themselves (paced),
 // then the next mating move is prompted.
 function schedulePatternDefense() {
-    if (!lessonHandsOn || modeState !== 'pattern' || !currentPattern) return false;
+    if ((!lessonHandsOn && !learnBotOn) || modeState !== 'pattern' || !currentPattern) return false;
     if (currentPattern.ply >= currentPattern.puzzle.solution.length) return false;
     if (state.turn === currentPattern.attacker) return false;
     clearHandsOnPrompt();
@@ -2549,11 +2549,22 @@ function setLearnBotOn(on, silent) {
     }
     updateBotTierButtons();
     persistResumeState();
-    if (!silent) narrate('Learn Bot on — AI bot off. Playing the expected lesson move.');
-    const played = learnBotLessonMove();
-    if (!played) maybeAutoStudyReply(); // e.g. waiting on a retry choice: reply still armed
+    if (!silent) narrate('Learn Bot on — AI bot off. You make your moves; the opponent plays the expected lesson move.');
+    maybeLearnBotOpponentMove(); // opponent side only — your move stays yours
     renderStudyCoach();
     return true;
+}
+// Learn Bot sides (Gregory Dec 28): player side is MANUAL, opponent
+// side auto-plays the expected lesson move. Toggling ON on your turn
+// plays nothing for you; on the opponent's turn it arms their reply.
+function maybeLearnBotOpponentMove() {
+    if (!learnBotOn || online) return false;
+    if (modeState === 'pattern' && currentPattern) return schedulePatternDefense();
+    if (modeState === 'game' && activeStudy && state.turn !== studySide) {
+        maybeAutoStudyReply();
+        return true;
+    }
+    return false; // your turn: you move
 }
 function learnBotLessonMove() {
     if (online) {
@@ -3325,7 +3336,11 @@ function handleSquareClick(sqName, legalMoves) {
             if (modeState === 'puzzle') { handlePuzzleMove(match); return; }
             if (modeState === 'endgame') { handleEndgameMove(match); return; }
             if (modeState === 'pattern') {
-                if (!lessonHandsOn) {
+                if (learnBotOn && currentPattern && state.turn !== currentPattern.attacker) {
+                    narrate('Learn Bot plays the opponent move — your move comes next.');
+                    return;
+                }
+                if (!lessonHandsOn && !learnBotOn) {
                     narrate('Use Play Step or Auto-Play to walk the pattern, or Try it to find the mate yourself. Or switch the lesson to Hands-On and move the pieces yourself.');
                     return;
                 }
@@ -3339,6 +3354,11 @@ function handleSquareClick(sqName, legalMoves) {
                     `Retry the highlighted move, or keep exploring?`);
                 renderAll();
                 pulseHandsOnHighlight();
+                return;
+            }
+            if (learnBotOn && activeStudy && state.turn !== studySide) {
+                narrate('Learn Bot plays the opponent move — your move comes next.');
+                selectedSq = null; renderBoard();
                 return;
             }
             const handsOnTarget = lessonHandsOn ? currentHandsOnTarget() : null;
@@ -7143,9 +7163,9 @@ function patternStep() {
             difficulty: savedBotDifficulty(), phase: 'complete' };
         renderAll();
     }
-    if (lessonHandsOn && !done) {
+    if ((lessonHandsOn || learnBotOn) && !done) {
         // Defense replies itself; your mating moves wait for your tap.
-        if (!schedulePatternDefense()) scheduleHandsOnPrompt();
+        if (!schedulePatternDefense() && lessonHandsOn) scheduleHandsOnPrompt();
     }
     return !done;
 }
@@ -8281,7 +8301,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.6.9';
+const APP_VERSION = 'v2.7.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -10627,7 +10647,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.6.9 -->
+<!-- PopMash Support & Suggest popup v2.7.0 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -10655,7 +10675,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.6.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.7.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
