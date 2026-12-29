@@ -607,7 +607,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.2 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.3 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -834,7 +834,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.8.2</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.8.3</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -5300,19 +5300,31 @@ function setupVoice() {
             if (!alts.length) continue;
             if (!result.isFinal) {
                 // Gregory starts a real chess command over the narrator:
-                // pause the narrator so it stops talking over him. Interim
-                // words never touch the pill or trigger feedback, and the
+                // pause the narrator so it stops talking over him. Only
+                // programmed interim commands touch the pill, and the
                 // narrator's own echo never pauses it.
                 // Scan every alternative, not just the first guess: a
                 // file/rank mishear in alt[0] ("sea tree") must not hide
                 // the chess-shaped reading in a later alternative.
+                // Hearing text is for programmed chess commands only
+                // (v2.8.3): confidence is just a tie-break and must
+                // never make ordinary speech chess-shaped — adding it
+                // to the score let everything said speed across the
+                // pill. Non-chess speech never writes the pill; it
+                // only clears a stale "hearing:" label.
                 const interimBest = alts
-                    .map((alt, j) => ({ alt, score: voiceAltScore(alt, false) + confs[j] }))
-                    .filter(x => x.score > 0 && !isVoiceEcho(x.alt))
+                    .map((alt, j) => {
+                        const chessScore = voiceAltScore(alt, false);
+                        return { alt, chessScore, score: chessScore + confs[j] };
+                    })
+                    .filter(x => x.chessScore > 0 &&
+                        isProgrammedVoiceCommand(x.alt) && !isVoiceEcho(x.alt))
                     .sort((a, b) => b.score - a.score)[0];
+                const trI = document.getElementById('voiceTranscript');
                 if (interimBest) {
-                    const trI = document.getElementById('voiceTranscript');
                     if (trI) trI.textContent = 'hearing: "' + displayVoiceText(interimBest.alt) + '"';
+                } else if (trI && trI.textContent.indexOf('hearing:') === 0) {
+                    trI.textContent = '';
                 }
                 if (voiceInterruptNarrator && isSpeaking() && !voiceNarratorPaused && interimBest) {
                     try { window.speechSynthesis.pause(); } catch (_) {}
@@ -5343,7 +5355,14 @@ function setupVoice() {
                 if (rank[outcome.status] > rank[best.status]) best = outcome;
                 if (best.status === 'acted') break;
             }
-            if (best.status === 'ignored' || best.status === 'unknown') return;
+            if (best.status === 'ignored' || best.status === 'unknown') {
+                // Ignored speech shows nothing — clear any stale
+                // interim "hearing:" label it left behind.
+                const tr0 = document.getElementById('voiceTranscript');
+                if (tr0 && tr0.textContent.indexOf('hearing:') === 0)
+                    tr0.textContent = '';
+                return;
+            }
             voiceHeardUntil = Date.now() + 1400; // green "heard" light
             renderIndicatorLights();
             clearTimeout(voiceHeardTimer);
@@ -5719,6 +5738,34 @@ function isVoiceChessCommand(text) {
         !tokens.some(t => VOICE_FILLER_WORDS[t] && t !== 'please'))
         return nonChess.length === 0 && tokens.length <= 3;
     return true;
+}
+// Programmed commands only, for interim hearing text (v2.8.3).
+// Stricter than isVoiceChessCommand: every word must be a chess /
+// command word, so a sentence that merely mentions a piece or a
+// square never displays (or pauses the narrator) while it is
+// being said. Final commands keep the looser gate.
+function isProgrammedVoiceCommand(text) {
+    const clean = String(text || '').trim().toLowerCase()
+        .replace(/[-\u2013\u2014]/g, ' ').replace(/[.,!?;:'"]/g, ' ')
+        .replace(/\s+/g, ' ').trim();
+    if (!clean) return false;
+    if (pendingPromotion)
+        return /^(?:promote (?:to )?)?(queen|rook|bishop|knight|night|nite)$/.test(clean) ||
+            /^(cancel|no|nope)$/.test(clean);
+    if (pendingMoveConfirm)
+        return /^(yes|yeah|yep|confirm|confirmed|do it|move it|ok|okay|yes do it|no|nope|cancel|stop|never mind)$/.test(clean);
+    if (/^(undo|take back|go back|back|undo that|undo move|next|forward|go forward|next move|reset|reset board|reset the board|reset game|reset the game|reset chess board|restart|restart board|restart game|restart the game|new game|start new game|start a new game|start over|flip|flip board|flip the board|help|what can i say|voice help|deselect|unselect|clear selection|cancel selection)$/.test(clean))
+        return true;
+    if (!isVoiceChessCommand(text)) return false;
+    const tokens = clean.split(/\s+/).filter(Boolean);
+    return tokens.every(t =>
+        VOICE_FILLER_WORDS[t] || VOICE_PIECE_WORDS[t] || VOICE_CAPTURE_WORDS[t] ||
+        VOICE_FILE_WORDS[t] || VOICE_RANK_WORDS[t] ||
+        /^[a-h][1-8]$/.test(t) || /^[a-h][1-8][a-h][1-8]$/.test(t) ||
+        /^(ay|eh|bee|see|sea|dee|ee|ef|eff|gee|aitch|haitch|aych)[1-8]$/.test(t) ||
+        /^[a-h]x[a-h][1-8]$/.test(t) || /^[kqrbn]$/.test(t) ||
+        /^[kqrbn][a-h]?x?[a-h][1-8]$/.test(t) || /^[1-8]$/.test(t) ||
+        /^(castle|castling|kingside|queenside|side|long|short|o|oh|zero|back)$/.test(t));
 }
 function resolveVoiceMove(parsed, raw) {
     const premove = premoveOpponentTurn();
@@ -8664,7 +8711,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.8.2';
+const APP_VERSION = 'v2.8.3';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11012,7 +11059,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.8.2 -->
+<!-- PopMash Support & Suggest popup v2.8.3 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11040,7 +11087,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.8.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.8.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
