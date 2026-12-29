@@ -60,7 +60,7 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <div class="row">
 <label>⇔ Board distance <button id="distNearBtn" class="alt" aria-label="Board nearer">−</button><input type="range" id="distRange" min="0.5" max="2.6" step="0.05" aria-label="Board distance in metres"><button id="distFarBtn" class="alt" aria-label="Board farther">+</button><span id="distVal"></span></label>
 </div>
-<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Say “e2 to e4” with Voice. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.0</div>
+<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Play menu has Hint, Undo, Resign, Draw, Rated/Non-rated, Play yourself and a clock; Lessons/Puzzles holds 71 lessons, 58 puzzles, a daily puzzle and endgames; your Play game resumes on return. In ☰ Menu → ✋ Board placement, <b>↕ Height − / +</b> raises / lowers the board and <b>⇔ Nearer / Farther</b> slides it toward / away from you in 5 cm steps, values shown in metres and remembered on this device. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. Holding the Meta button is the Quest system menu/recenter, not this app — use 🎯 Recenter (or hold squeeze, thumbstick or Y/B for 1 second) to face the board again. Panels sit in an arc around the board, clear of the table — ◀ Tools hides / shows the side panels. The ☰ Menu footer has a big red <b>🚪 Exit VR</b> button (ends VR cleanly) and <b>🍿 Exit to PopMash VR hub</b>. Say “e2 to e4” with Voice. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v3.0.1</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -694,8 +694,90 @@ const PIVOT=new THREE.Vector3(0,.92,-.95);
 const setupGroup=new THREE.Group();scene.add(setupGroup);
 const setupInner=new THREE.Group();setupInner.position.copy(PIVOT).multiplyScalar(-1);
 setupGroup.add(setupInner);
+// ---- Panel arc (v3.0.1): every in-world bubble/panel lives in panelGroup,
+// board-locked but UNSCALED, so scaling / raising / sliding the board can
+// never pull a panel into the table, board or pieces, or shrink its text.
+// layoutPanels() re-slots the arc on every placement change (height,
+// distance, scale, rotate, handle drag, recenter, reset): side columns
+// step outward as the board grows, the top stack lifts over taller
+// pieces, confirm/promotion stay behind the board, the help plaque stays
+// in front of the table (hidden when it would end up behind you), and an
+// open menu/tutorial is lifted clear of the pieces. Slots are board-
+// relative metres: +z toward the player, y above the board surface.
+// Default view: panels 2.0-2.3 m from your head, side columns at about
+// 30 and 44 degrees, every bottom edge above the table top.
+const panelGroup=new THREE.Group();scene.add(panelGroup);
+const arcPanels={};let panelsReady=false,helpPlaque=null;
+let railOpen=loadJSON('luminachess-vr-rail',true);
+function layoutPanels(){if(!panelsReady)return;
+ const scale=placement.scale,boardY=PIVOT.y+placement.y;
+ const dist=boardDistanceM();
+ // Follow the board, but only part-way in height so extreme board
+ // heights do not push panels into the ceiling or floor.
+ const yComp=clampNum((PIVOT.y-boardY)*.3,-.14,.14);
+ // Slide the arc part-way toward / away from you so a nearer or farther
+ // board keeps panels at a readable distance, not in your face.
+ const zShift=clampNum(dist-1.5,-.4,.85);
+ const front=new THREE.Vector3(Math.sin(placement.rot),0,Math.cos(placement.rot));
+ panelGroup.position.set(setupGroup.position.x+front.x*zShift,
+  boardY+yComp,setupGroup.position.z+front.z*zShift);
+ panelGroup.rotation.set(0,placement.rot,0);
+ const lift=Math.max(0,.26*(scale-1));       // top stack over big pieces
+ const out=.5*Math.max(0,scale-1);           // side columns clear big table
+ const face=(mesh,x,y,z)=>{mesh.position.set(x,y,z);
+  mesh.rotation.set(clampNum((y-.45)*.18,-.05,.12),Math.atan2(-x,1.5-z),0);};
+ // Status / name-Elo / voice row, stacked above and behind the board.
+ face(statusPanel,0,1.04+lift-yComp,-.74);
+ face(namePanel,0,.70+lift-yComp,-.68);
+ const voiceY=.46+lift-yComp;
+ if(arcPanels.narrator)face(arcPanels.narrator.mesh,-.68,voiceY,-.66);
+ if(arcPanels.speak)face(arcPanels.speak.mesh,0,voiceY,-.66);
+ if(arcPanels.voice)face(arcPanels.voice.mesh,.68,voiceY,-.66);
+ // Side arc: inner column about 30 degrees, outer about 44 degrees,
+ // three rows, all bottoms above the table top.
+ const slots={mode:[-1.20,.78,-.36],bot:[-1.20,.51,-.36],next:[-1.20,.24,-.36],
+  menuToggle:[-1.48,.78,-.02],settings:[-1.48,.51,-.02],history:[-1.48,.24,-.02],
+  recenter:[1.20,.78,-.36],tutStart:[1.20,.51,-.36],boardReset:[1.20,.24,-.36],
+  railToggle:[-1.18,1.00,-.42],
+  histPrev:[1.20,.78,-.36],histNext:[1.20,.51,-.36],histExit:[1.20,.24,-.36]};
+ const setSlots=[[1.20,.88,-.36],[1.20,.64,-.36],[1.20,.40,-.36],[1.20,.16,-.36],
+  [1.48,.78,-.02],[1.48,.51,-.02],[1.48,.24,-.02],
+  [1.62,.78,.48],[1.62,.51,.48],[1.62,.24,.48]];
+ ['set:guide','set:arrows','set:confirm','set:premove','set:highlight',
+  'set:sound','set:music','set:eval','scaleDown','scaleUp']
+  .forEach((id,i)=>{slots[id]=setSlots[i];});
+ for(const id of Object.keys(slots)){const panel=arcPanels[id];if(!panel)continue;
+  const[x,y,z]=slots[id];
+  face(panel.mesh,Math.sign(x)*(Math.abs(x)+out),y,z);}
+ // History list on the right arc, clear of its step controls.
+ face(historyPanel,1.52+out,.40,.22);
+ // Confirm / promotion: behind the board (never over the pieces) and
+ // exempt from the arc slide, so a far board cannot drag them onto it.
+ const cz=-Math.max(.56,.50*scale+.20)-zShift;
+ const cy=Math.max(.20,.24*scale)-yComp;
+ if(arcPanels.confirmYes)face(arcPanels.confirmYes.mesh,-.34,cy,cz);
+ if(arcPanels.confirmNo)face(arcPanels.confirmNo.mesh,.34,cy,cz);
+ ['promo:q','promo:r','promo:b','promo:n'].forEach((id,i)=>{
+  if(arcPanels[id])face(arcPanels[id].mesh,-.57+i*.38,cy,cz);});
+ // Help plaque: a low lectern in front of the table, outside its radius
+ // at any board size; hidden when that spot would be behind / under you
+ // (the same help is in the menu and tutorial).
+ if(helpPlaque){const pz=.72*scale+.26;
+  helpPlaque.visible=pz<=dist-.35;
+  helpPlaque.position.set(0,-.42-yComp,pz-zShift);
+  helpPlaque.rotation.set(-.65,0,0);}
+ // An open menu / tutorial must never sink into the board or pieces
+ // when the board is raised or slid under it: lift, never lower.
+ clearModal(menuGroup,.71);clearModal(tutorialGroup,.51);}
+function clearModal(group,halfH){if(!group||!group.visible)return;
+ const boardPos=setupGroup.position;
+ const dx=group.position.x-boardPos.x,dz=group.position.z-boardPos.z;
+ if(Math.hypot(dx,dz)>1.35*placement.scale+.75)return;
+ const pieceTop=boardPos.y+.20*placement.scale*settings.pieceSize;
+ group.position.y=Math.max(group.position.y,pieceTop+.06+halfH);}
 function applyPlacement(){setupGroup.position.set(PIVOT.x+placement.x,PIVOT.y+placement.y,PIVOT.z+placement.z);
- setupGroup.rotation.y=placement.rot;setupGroup.scale.setScalar(placement.scale);}
+ setupGroup.rotation.y=placement.rot;setupGroup.scale.setScalar(placement.scale);
+ layoutPanels();}
 function savePlacement(){saveJSON('luminachess-vr-placement',placement);}
 // ---- Board height + distance (v3.0.0): fine 5 cm steps, value in metres,
 // stored inside the same remembered placement, so handle drags, board-adjust
@@ -765,8 +847,8 @@ const sign=new THREE.Group();
  sign.position.set(0,3.02,-4.72);scene.add(sign);})();
 const statusCanvas=document.createElement('canvas');statusCanvas.width=1024;statusCanvas.height=208;
 const statusTex=new THREE.CanvasTexture(statusCanvas);statusTex.colorSpace=THREE.SRGBColorSpace;
-const statusPanel=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.365),new THREE.MeshBasicMaterial({map:statusTex,transparent:true}));
-statusPanel.position.set(0,2.02,-1.55);setupInner.add(statusPanel);
+const statusPanel=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.34),new THREE.MeshBasicMaterial({map:statusTex,transparent:true}));
+statusPanel.position.set(0,1.04,-.74);panelGroup.add(statusPanel);
 function setStatus(s){statusEl.textContent=s;const x=statusCanvas.getContext('2d');
  x.clearRect(0,0,1024,208);x.fillStyle='rgba(6,20,32,.9)';x.beginPath();
  if(x.roundRect)x.roundRect(6,6,1012,196,36);else x.rect(6,6,1012,196);x.fill();
@@ -775,8 +857,8 @@ function setStatus(s){statusEl.textContent=s;const x=statusCanvas.getContext('2d
  statusTex.needsUpdate=true;}
 const nameCanvas=document.createElement('canvas');nameCanvas.width=1024;nameCanvas.height=128;
 const nameTex=new THREE.CanvasTexture(nameCanvas);nameTex.colorSpace=THREE.SRGBColorSpace;
-const namePanel=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.2),new THREE.MeshBasicMaterial({map:nameTex,transparent:true}));
-namePanel.position.set(0,1.74,-1.5);setupInner.add(namePanel);
+const namePanel=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.2),new THREE.MeshBasicMaterial({map:nameTex,transparent:true}));
+namePanel.position.set(0,.70,-.68);panelGroup.add(namePanel);
 const fmtClock=ms=>{const t=Math.max(0,Math.ceil(ms/1000));
  return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 function drawNameBar(){const x=nameCanvas.getContext('2d');
@@ -814,61 +896,69 @@ function makePanel(id,x,y,z,ry,w,h,label,sub,visible,parent){const c=document.cr
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
   new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
- mesh.position.set(x,y,z);mesh.rotation.y=ry;mesh.userData.panel=id;(parent||setupInner).add(mesh);
- const panel={id,mesh,canvas:c,tex,label,sub,visible};panels.push(panel);return panel;}
+ mesh.position.set(x,y,z);mesh.rotation.y=ry;mesh.userData.panel=id;(parent||panelGroup).add(mesh);
+ const panel={id,mesh,canvas:c,tex,label,sub,visible};panels.push(panel);
+ if(!parent)arcPanels[id]=panel;return panel;}
 const onOff=v=>v?'ON':'OFF';
-makePanel('narrator',-.68,1.47,-1.32,.3,.6,.19,()=> '🔊 Narrator: '+onOff(narratorOn),()=>'point + trigger to toggle');
-makePanel('speak',0,1.47,-1.42,0,.6,.19,()=>listening?'🎙 Listening…':'🎙 Speak move',()=>'point + trigger, then talk');
-makePanel('voice',.68,1.47,-1.32,-.3,.6,.19,()=> '🎙 Voice: '+onOff(voiceOn),()=>'point + trigger to toggle');
-makePanel('mode',-.92,1.82,-.98,.58,.56,.17,()=> '🎮 Mode: '+(mode==='play'?'▶ Play':mode==='lesson'?'📖 Lesson':'🧩 Puzzle'),()=>'tap: Play → Lesson → Puzzle');
-makePanel('bot',-.92,1.62,-.98,.58,.56,.17,()=> '🤖 Bot '+botTier+' · '+TIER_NAMES[botTier],()=>'tap: next tier 400–1900');
-makePanel('next',-.92,1.42,-.98,.58,.56,.17,
+makePanel('narrator',-.68,.46,-.66,.31,.62,.18,()=> '🔊 Narrator: '+onOff(narratorOn),()=>'point + trigger to toggle');
+makePanel('speak',0,.46,-.66,0,.62,.18,()=>listening?'🎙 Listening…':'🎙 Speak move',()=>'point + trigger, then talk');
+makePanel('voice',.68,.46,-.66,-.31,.62,.18,()=> '🎙 Voice: '+onOff(voiceOn),()=>'point + trigger to toggle');
+// Side arc, collapsible with the ◀ Tools toggle (remembered). Left:
+// play controls; right: recenter / help / reset, replaced in place by
+// the settings or history panels while either is open.
+const railVis=()=>railOpen;
+const railIdleVis=()=>railOpen&&!settingsOpen&&!historyOpen;
+makePanel('railToggle',-1.18,1.00,-.42,.5,.48,.13,
+ ()=>railOpen?'◀ Hide tools':'▶ Show tools',()=>'',null);
+makePanel('mode',-1.20,.78,-.36,.53,.48,.17,()=> '🎮 Mode: '+(mode==='play'?'▶ Play':mode==='lesson'?'📖 Lesson':'🧩 Puzzle'),()=>'',railVis);
+makePanel('bot',-1.20,.51,-.36,.53,.48,.17,()=> '🤖 Bot '+botTier+' · '+TIER_NAMES[botTier],()=>'',railVis);
+makePanel('next',-1.20,.24,-.36,.53,.48,.17,
  ()=>mode==='play'?'↻ New game':mode==='lesson'?('📖 '+LESSONS[lessonIdx].title+' ▸'):('🧩 '+PUZZLES[puzzleIdx].title+' ▸'),
- ()=>mode==='play'?'start a fresh game':'tap: next '+(mode==='lesson'?'lesson':'puzzle'));
-makePanel('settings',-.92,1.22,-.98,.58,.56,.17,()=> '⚙ Settings '+(settingsOpen?'▾':'▸'),()=>'guide, arrows, confirm, premove…');
-makePanel('history',-.92,1.02,-.98,.58,.56,.17,()=> '📜 History '+(historyOpen?'▾':'▸'),()=>'move list + step review');
-makePanel('boardReset',-.92,.82,-.98,.58,.56,.17,()=> '✋ Reset board place',()=>'drag the glowing handle to move it');
-makePanel('menuToggle',-.92,.62,-.98,.58,.56,.17,()=> '☰ Menu',()=>'all settings · movement · X/Y/A/B');
-makePanel('tutStart',-.92,.42,-.98,.58,.56,.17,()=> '❓ Help / Tutorial',()=>'step-by-step how-to, any time');
-makePanel('recenter',-.92,.22,-.98,.58,.56,.17,()=> '🎯 Recenter',()=>'face the board again · hold Y/B 1s');
-makePanel('mascot',2.05,1.18,-2.15,-.45,.72,.24,()=> '🍿 Hi! Pop in. Play free.',()=>'tap the mascot to say hi',null,scene);
+ ()=>'',railVis);
+makePanel('menuToggle',-1.48,.78,-.02,.77,.48,.17,()=> '☰ Menu',()=>'',railVis);
+makePanel('settings',-1.48,.51,-.02,.77,.48,.17,()=> '⚙ Settings '+(settingsOpen?'▾':'▸'),()=>'',railVis);
+makePanel('history',-1.48,.24,-.02,.77,.48,.17,()=> '📜 History '+(historyOpen?'▾':'▸'),()=>'',railVis);
+makePanel('recenter',1.20,.78,-.36,-.53,.48,.17,()=> '🎯 Recenter',()=>'',railIdleVis);
+makePanel('tutStart',1.20,.51,-.36,-.53,.48,.17,()=> '❓ Help / Tutorial',()=>'',railIdleVis);
+makePanel('boardReset',1.20,.24,-.36,-.53,.48,.17,()=> '✋ Reset board place',()=>'',railIdleVis);
+makePanel('mascot',1.78,1.32,-1.92,-.55,.78,.26,()=> '🍿 Hi! Pop in. Play free.',()=>'tap the mascot to say hi',null,scene);
 const SETTING_DEFS=[['guide','🧭 Guide lines'],['arrows','➡ Arrows / lines'],['confirm','✔ Confirm move'],
  ['premove','⚡ Premove'],['highlight','✨ Highlight last move'],['sound','🔔 Sound'],['music','🎵 Music'],['eval','📊 Engine eval']];
 SETTING_DEFS.forEach(([key,label],i)=>{
- makePanel('set:'+key,.92,1.88-i*.185,-.98,-.58,.56,.16,
-  ()=>label+': '+onOff(settings[key]),()=>'point + trigger to toggle',
+ makePanel('set:'+key,1.20,.88-i*.24,-.36,-.53,.48,.16,
+  ()=>label+': '+onOff(settings[key]),()=>'',
   ()=>settingsOpen&&!historyOpen);});
-makePanel('scaleDown',.92,1.88-7*.185,-.98,-.58,.56,.16,()=> '📏 Board size −',()=>'smaller board',()=>settingsOpen&&!historyOpen);
-makePanel('scaleUp',.92,1.88-8*.185,-.98,-.58,.56,.16,()=> '📏 Board size +',()=>'bigger board',()=>settingsOpen&&!historyOpen);
-makePanel('histPrev',.92,1.88,-.98,-.58,.56,.16,()=> '◀ Previous move',()=>'step back through the game',()=>historyOpen);
-makePanel('histNext',.92,1.695,-.98,-.58,.56,.16,()=> 'Next move ▶',()=>'step forward / back to live',()=>historyOpen);
-makePanel('histExit',.92,1.51,-.98,-.58,.56,.16,()=> '✕ Exit review',()=>'return to the live position',()=>historyOpen);
+makePanel('scaleDown',1.62,.51,.48,-1.01,.48,.16,()=> '📏 Board size −',()=>'',()=>settingsOpen&&!historyOpen);
+makePanel('scaleUp',1.62,.24,.48,-1.01,.48,.16,()=> '📏 Board size +',()=>'',()=>settingsOpen&&!historyOpen);
+makePanel('histPrev',1.20,.78,-.36,-.53,.48,.17,()=> '◀ Previous move',()=>'',()=>historyOpen);
+makePanel('histNext',1.20,.51,-.36,-.53,.48,.17,()=> 'Next move ▶',()=>'',()=>historyOpen);
+makePanel('histExit',1.20,.24,-.36,-.53,.48,.17,()=> '✕ Exit review',()=>'',()=>historyOpen);
 const historyCanvas=document.createElement('canvas');historyCanvas.width=640;historyCanvas.height=760;
 const historyTex=new THREE.CanvasTexture(historyCanvas);historyTex.colorSpace=THREE.SRGBColorSpace;
-const historyPanel=new THREE.Mesh(new THREE.PlaneGeometry(.62,.74),
+const historyPanel=new THREE.Mesh(new THREE.PlaneGeometry(.62,.78),
  new THREE.MeshBasicMaterial({map:historyTex,transparent:true,side:THREE.DoubleSide}));
-historyPanel.position.set(.92,1.02,-.98);historyPanel.rotation.y=-.58;
-historyPanel.userData.panel='historyList';setupInner.add(historyPanel);
-makePanel('confirmYes',-.3,1.14,-1.18,.16,.5,.19,()=> '✔ Yes, play it',()=>'or say “yes”',()=>!!pendingConfirm);
-makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or say “no”',()=>!!pendingConfirm);
+historyPanel.position.set(1.52,.40,.22);historyPanel.rotation.y=-.85;
+historyPanel.userData.panel='historyList';panelGroup.add(historyPanel);
+makePanel('confirmYes',-.34,.20,-.56,.15,.56,.20,()=> '✔ Yes, play it',()=>'or say “yes”',()=>!!pendingConfirm);
+makePanel('confirmNo',.34,.20,-.56,-.15,.56,.20,()=> '✕ No, cancel',()=>'or say “no”',()=>!!pendingConfirm);
 [['promo:q','♛ Queen'],['promo:r','♜ Rook'],['promo:b','♝ Bishop'],['promo:n','♞ Knight']]
- .forEach(([id,label],i)=>makePanel(id,-.48+i*.32,1.14,-1.18,(1.5-i)*.1,.3,.19,
+ .forEach(([id,label],i)=>makePanel(id,-.57+i*.38,.20,-.56,(1.5-i)*.09,.34,.20,
   ()=>label,()=>'promote to this piece',()=>!!pendingPromo));
 // ---- ☰ In-world menu: collapsible categories, spawned in front of
 // the player (world-locked). Tap a category to expand it, tap again to
 // collapse. Speak + Close stay in the footer, Yes/No appear there too
 // while a confirm is pending, so essentials are always reachable. ----
-(function(){const backing=new THREE.Mesh(new THREE.PlaneGeometry(1.92,1.24),
+(function(){const backing=new THREE.Mesh(new THREE.PlaneGeometry(1.92,1.42),
   new THREE.MeshBasicMaterial({color:0x061420,transparent:true,opacity:.94,side:THREE.DoubleSide}));
- backing.position.set(-.02,.06,-.015);backing.userData.panel='menuBg';
+ backing.position.set(-.02,-.02,-.015);backing.userData.panel='menuBg';
  menuBacking=backing;menuGroup.add(backing);
- const title=textPanel('☰ LuminaChess Menu',.95,.15,'#fde68a');
- title.position.set(-.02,.56,.001);menuGroup.add(title);
+ const title=textPanel('☰ LuminaChess Menu',.95,.14,'#fde68a');
+ title.position.set(-.02,.58,.001);menuGroup.add(title);
  const CATS=[['play','▶ Play'],['lessons','📖 Lessons / Puzzles'],
   ['settings','⚙ Settings'],['voice','🎙 Voice / Narrator'],
   ['board','✋ Board placement'],['help','❓ Help'],['history','📜 History']];
  CATS.forEach(([cat,label],i)=>{
-  makePanel('cat:'+cat,-.68,.36-i*.122,0,0,.44,.11,
+  makePanel('cat:'+cat,-.68,.40-i*.11,0,0,.44,.10,
    ()=>label+' '+(menuCat===cat?'▾':'▸'),()=>'',()=>menuOpen,menuGroup);});
  const ITEMS={
   play:[['next',()=>mode==='play'?'↻ New game':mode==='lesson'?'📖 Next lesson':'🧩 Next puzzle'],
@@ -929,7 +1019,7 @@ makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or sa
   ITEMS[cat].forEach(([id,label],i)=>{
    const col=i%3,row=Math.floor(i/3);
    const tight=cat==='board'||cat==='play';
-   const y=cat==='help'?-.18:tight?.38-row*.115:.36-row*.14;
+   const y=cat==='help'?-.18:tight?.38-row*.105:.36-row*.125;
    makePanel(id,-.2+col*.42,y,0,0,.4,tight?.105:.125,label,()=>'',
     ()=>menuOpen&&menuCat===cat,menuGroup);});}
  // Help text fills the right pane when Help is expanded.
@@ -939,26 +1029,33 @@ makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or sa
    512,78,960,150,44,'800','#fef9c3',3);
   drawFittedText(x,'Move: left stick walks / floats, right stick flicks to snap-turn, ▲▼ flies. Teleport: left stick forward, point at floor, release.',
    512,218,960,150,40,'600','#ecfdf5',3);
-  drawFittedText(x,'☰ Menu → ✋ Board placement: ↕ Height −/+ and ⇔ Nearer/Farther move the board in 5 cm steps, values in metres, remembered. Meta button hold = Quest system — 🎯 Recenter (or hold Y/B 1s) faces the board.',
+  drawFittedText(x,'☰ Menu → ✋ Board placement: ↕ Height −/+ and ⇔ Nearer/Farther move the board in 5 cm steps, values in metres, remembered. Meta button hold = Quest system — 🎯 Recenter (or hold Y/B 1s) faces the board. Big red 🚪 Exit VR in the menu footer ends VR; 🍿 Exit to PopMash VR hub leaves for the arcade.',
    512,358,960,150,40,'600','#a7f3d0',3);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   menuHelp=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.56),
    new THREE.MeshBasicMaterial({map:tex,transparent:true}));
-  menuHelp.position.set(.22,.16,.001);menuHelp.visible=false;menuGroup.add(menuHelp);})();
+  menuHelp.position.set(.22,.14,.001);menuHelp.visible=false;menuGroup.add(menuHelp);})();
  // Footer essentials: always reachable while the menu is open.
- makePanel('speak',-.2,-.38,0,0,.4,.125,
+ makePanel('speak',-.2,-.32,0,0,.4,.115,
   ()=>listening?'🎙 Listening…':'🎙 Speak move',()=>'',()=>menuOpen,menuGroup);
- makePanel('resetPos',.22,-.38,0,0,.4,.125,
+ makePanel('resetPos',.22,-.32,0,0,.4,.115,
   ()=> '⌂ Reset position',()=>'',()=>menuOpen,menuGroup);
- makePanel('menuClose',.64,-.38,0,0,.4,.125,
+ makePanel('menuClose',.64,-.32,0,0,.4,.115,
   ()=> '✕ Close menu',()=>'',()=>menuOpen,menuGroup);
  // Confirm Yes/No inside the menu too, so the menu never hides them.
- makePanel('confirmYes',.01,-.235,.002,0,.4,.125,
+ makePanel('confirmYes',.01,-.17,.002,0,.4,.115,
   ()=> '✔ Yes, play it',()=>'',()=>menuOpen&&!!pendingConfirm,menuGroup);
- makePanel('confirmNo',.43,-.235,.002,0,.4,.125,
+ makePanel('confirmNo',.43,-.17,.002,0,.4,.115,
   ()=> '✕ No, cancel',()=>'',()=>menuOpen&&!!pendingConfirm,menuGroup);
- const hint=textPanel('Tap a category to expand / collapse · X Y A B or wrist ☰ closes',1.6,.085,'#a7f3d0');
- hint.position.set(-.02,-.5,.001);menuGroup.add(hint);})();
+ // Big, unmissable exit row: end VR here, or leave for the PopMash
+ // VR hub. Distinct labels and colours so neither is tapped by mistake
+ // for Close menu.
+ makePanel('exitVR',-.42,-.50,0,0,.78,.16,
+  ()=> '🚪 Exit VR',()=>'',()=>menuOpen,menuGroup);
+ makePanel('exitHub',.42,-.50,0,0,.78,.16,
+  ()=> '🍿 Exit to PopMash VR hub',()=>'',()=>menuOpen,menuGroup);
+ const hint=textPanel('Tap a category to expand / collapse · X Y A B or wrist ☰ closes',1.6,.07,'#a7f3d0');
+ hint.position.set(-.02,-.65,.001);menuGroup.add(hint);})();
 // ---- 🎓 Intro tutorial: step-by-step, Next / Back / Skip, narrator
 // speaks each step, remembered once finished or skipped, reopenable
 // from ❓ Help / Tutorial any time. ----
@@ -969,7 +1066,7 @@ const TUTORIAL=[
  ['👋 Welcome to LuminaChess VR','You are in a chess room with a board in front of you. This short tour shows grabbing pieces, voice moves, menus, lessons and moving around. Tap Next, or Skip if you already know.'],
  ['✋ Grab and drop pieces','Squeeze or hold the trigger near one of your white pieces, or point at it and hold the trigger. Drag it to a green square and release to drop it. Release anywhere else and it returns home. A quick tap-tap also works.'],
  ['🎙 Voice moves','Tap 🎙 Speak move, then say a move like “e2 to e4”, “knight f3” or “castle kingside”. Turn voice or the narrator on and off in the menu under Voice / Narrator.'],
- ['☰ Menus and settings','Press X, Y, A or B, point at the ☰ Menu panel, or point at the ☰ on your wrist. Tap Play, Lessons, Settings, Voice, Board, Help or History to expand that category, tap again to collapse it. Holding the Meta button is the Quest system menu and recenter, not this app — use the 🎯 Recenter button here to face the board again, or hold Y or B for one second.'],
+ ['☰ Menus and settings','Press X, Y, A or B, point at the ☰ Menu panel, or point at the ☰ on your wrist. Tap Play, Lessons, Settings, Voice, Board, Help or History to expand that category, tap again to collapse it. Holding the Meta button is the Quest system menu and recenter, not this app — use the 🎯 Recenter button here to face the board again, or hold Y or B for one second. The big red 🚪 Exit VR button in the menu footer ends VR cleanly, and 🍿 Exit to PopMash VR hub takes you to the arcade. Side panels sit in an arc around the board; ◀ Hide tools tucks them away.'],
  ['📖 Lessons, puzzles and the bot','In Lessons / Puzzles there are 71 guided lessons (55 openings and 16 mate patterns), 58 mate puzzles, a daily puzzle and endgame practice — follow the yellow arrow. In Play, pick a bot tier from 400 to 1900, rated or non-rated, a clock if you like, or play yourself on both sides. Hint, Undo, Resign and Draw live in the Play menu, and your game resumes where you left it.'],
  ['🚶 Move the board, move yourself','Grab the glowing handle on the front edge to move the board; two hands scale and rotate it. Or open ☰ Menu, tap ✋ Board placement: ↕ Height − and + raise or lower the board, and ⇔ Nearer and Farther slide it toward or away from you, in small 5 centimetre steps with the value shown in metres — remembered on this device. Left thumbstick walks and floats you around the room, right stick flicks to snap-turn and pushes up or down to fly.'],
  ['✔ You are ready','The status panel above the board always tells you the next step. Your move — grab a white piece, or tap 🎙 Speak move. Reopen this tour any time from ❓ Help / Tutorial.']];
@@ -1003,11 +1100,13 @@ function drawTutorial(){const x=tutCanvas.getContext('2d');
 function placeTutorial(){const camPos=camera.getWorldPosition(new THREE.Vector3());
  const fwd=camera.getWorldDirection(new THREE.Vector3());fwd.y=0;
  if(fwd.lengthSq()<.001)fwd.set(0,0,-1);fwd.normalize();
- tutorialGroup.position.copy(camPos).add(fwd.multiplyScalar(1.25));
- tutorialGroup.position.y=Math.max(.85,Math.min(3,camPos.y-.05));
+ tutorialGroup.position.copy(camPos).add(fwd.multiplyScalar(1.6));
+ tutorialGroup.position.y=Math.max(.95,Math.min(2.6,camPos.y+.20));
  tutorialGroup.position.x=Math.max(-4.2,Math.min(4.2,tutorialGroup.position.x));
  tutorialGroup.position.z=Math.max(-4.2,Math.min(3.2,tutorialGroup.position.z));
- tutorialGroup.lookAt(camPos.x,tutorialGroup.position.y,camPos.z);}
+ tutorialGroup.lookAt(camPos.x,tutorialGroup.position.y,camPos.z);
+ tutorialGroup.visible=true;clearModal(tutorialGroup,.51);
+ tutorialGroup.visible=tutorialOpen;}
 function showTutorialStep(){drawTutorial();drawPanels();
  const[title,body]=TUTORIAL[tutorialStep];
  setStatus('🎓 Tutorial '+(tutorialStep+1)+'/'+TUTORIAL.length+': '+title
@@ -1059,9 +1158,13 @@ function drawPanels(){menuGroup.visible=menuOpen;
   if(!panel.mesh.visible)continue;
   const x=panel.canvas.getContext('2d'),W=panel.canvas.width,H=panel.canvas.height;
   const label=panel.label(),isOff=/: OFF$/.test(label);
-  x.clearRect(0,0,W,H);x.fillStyle=isOff?'rgba(30,32,48,.94)':'rgba(6,52,40,.94)';x.beginPath();
+  const isExit=label.includes('Exit VR'),isHub=label.includes('PopMash VR hub');
+  x.clearRect(0,0,W,H);
+  x.fillStyle=isExit?'rgba(96,12,20,.97)':isHub?'rgba(46,16,101,.97)'
+   :isOff?'rgba(30,32,48,.94)':'rgba(6,52,40,.94)';x.beginPath();
   if(x.roundRect)x.roundRect(6,6,W-12,H-12,40);else x.rect(6,6,W-12,H-12);x.fill();
-  x.strokeStyle=isOff?'#64748b':'#34d399';x.lineWidth=7;x.stroke();
+  x.strokeStyle=isExit?'#f87171':isHub?'#a78bfa':isOff?'#64748b':'#34d399';
+  x.lineWidth=isExit||isHub?10:7;x.stroke();
   const sub=panel.sub?panel.sub():'';
   drawFittedText(x,label,W/2,sub?H*.36:H/2,W-56,sub?H*.58:H*.86,56,'800','#ecfdf5',2);
   if(sub)drawFittedText(x,sub,W/2,H*.78,W-56,H*.34,34,'600','#a7f3d0',2);
@@ -1080,7 +1183,8 @@ function drawPanels(){menuGroup.visible=menuOpen;
   document.getElementById('heightVal').textContent=boardHeightM().toFixed(2)+' m';}
  if(dr){dr.value=clampNum(boardDistanceM(),DIST_MIN,DIST_MAX);
   document.getElementById('distVal').textContent=boardDistanceM().toFixed(2)+' m';}}
-// Help plaque in front of the table — wrapped lines, nothing clipped.
+// Help plaque: a low lectern in front of the table (layoutPanels keeps
+// it outside the table radius) — wrapped lines, nothing clipped.
 (function(){const c=document.createElement('canvas');c.width=1280;c.height=440;
  const x=c.getContext('2d');x.fillStyle='rgba(6,20,32,.92)';x.beginPath();
  if(x.roundRect)x.roundRect(6,6,1268,428,40);else x.rect(6,6,1268,428);x.fill();
@@ -1090,15 +1194,19 @@ function drawPanels(){menuGroup.visible=menuOpen;
  drawFittedText(x,'Left stick moves you, right stick snap-turns / flies. ☰ Menu → ✋ Board placement: ↕ Height −/+ and ⇔ Nearer/Farther adjust the board in 5 cm steps. Or grab the glowing handle to move it.',
   640,330,1180,170,44,'600','#a7f3d0',3);
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
- const plaque=new THREE.Mesh(new THREE.PlaneGeometry(1.34,.46),
+ const plaque=new THREE.Mesh(new THREE.PlaneGeometry(1.10,.38),
   new THREE.MeshBasicMaterial({map:tex,transparent:true}));
- plaque.position.set(0,.6,-.38);plaque.rotation.x=-.55;setupInner.add(plaque);})();
+ plaque.position.set(0,-.42,.98);plaque.rotation.x=-.65;panelGroup.add(plaque);
+ helpPlaque=plaque;})();
+// All arc panels exist now: layout can run on every placement change.
+panelsReady=true;layoutPanels();
 const SQ=.105,boardGroup=new THREE.Group();boardGroup.position.set(0,.92,-.95);setupInner.add(boardGroup);
 const table=new THREE.Mesh(new THREE.CylinderGeometry(.72,.6,.9,32),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.5,metalness:.3}));
 table.position.set(0,.45,-.95);setupInner.add(table);
 const frame=new THREE.Mesh(new THREE.BoxGeometry(SQ*8+.09,.045,SQ*8+.09),new THREE.MeshStandardMaterial({color:0x78350f,roughness:.45}));
 frame.position.y=-.024;boardGroup.add(frame);
-// Glowing board-placement handle on the front edge.
+// Glowing board-placement handle, just in front of the table (clear of
+// its cylinder at any board scale, since both scale together).
 const handle=new THREE.Group();
 const handleBar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.52,16),
  new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0x92600a,roughness:.35}));
@@ -1106,9 +1214,9 @@ handleBar.rotation.z=Math.PI/2;handleBar.userData.handle=true;handle.add(handleB
 [-.26,.26].forEach(dx=>{const knob=new THREE.Mesh(new THREE.SphereGeometry(.037,16,12),
   new THREE.MeshStandardMaterial({color:0x34d399,emissive:0x065f46,roughness:.35}));
  knob.position.x=dx;knob.userData.handle=true;handle.add(knob);});
-handle.position.set(0,.8,-.4);setupInner.add(handle);
+handle.position.set(0,.8,-.15);setupInner.add(handle);
 const handleLabel=textPanel('✋ move board',.34,.085,'#fde68a');
-handleLabel.position.set(0,.885,-.4);handleLabel.rotation.x=-.35;setupInner.add(handleLabel);
+handleLabel.position.set(0,.885,-.15);handleLabel.rotation.x=-.35;setupInner.add(handleLabel);
 const lightMat=new THREE.MeshStandardMaterial({color:0xf5e6c8,roughness:.55});
 const darkMat=new THREE.MeshStandardMaterial({color:0x0f766e,roughness:.55});
 const BOARD_THEMES={classic:['Classic',0xf5e6c8,0x0f766e,0x78350f],
@@ -1123,7 +1231,7 @@ function cycleTheme(){const keys=Object.keys(BOARD_THEMES);
  setStatus('🎨 Board theme: '+BOARD_THEMES[settings.theme][0]+' — remembered');}
 function cyclePieceSize(){const sizes=[.85,1,1.15];
  settings.pieceSize=sizes[(sizes.indexOf(settings.pieceSize)+1)%sizes.length];
- saveJSON('luminachess-vr-settings',settings);syncPieces();drawPanels();
+ saveJSON('luminachess-vr-settings',settings);syncPieces();layoutPanels();drawPanels();
  setStatus('♟ Piece size '+Math.round(settings.pieceSize*100)+'% — remembered');}
 const squareMeshes=[];
 for(let r=0;r<8;r++)for(let f=0;f<8;f++){const m=new THREE.Mesh(new THREE.BoxGeometry(SQ,.02,SQ),(r+f)%2?darkMat:lightMat);
@@ -1365,6 +1473,12 @@ function activatePanel(id){const now=performance.now();
  else if(id==='tutBack'){if(tutorialStep>0){tutorialStep--;showTutorialStep();}
   else setStatus('🎓 First step — tap Next ▶ to continue or ⏭ Skip tutorial');}
  else if(id==='tutSkip')endTutorial(true);
+ else if(id==='railToggle'){railOpen=!railOpen;
+  saveJSON('luminachess-vr-rail',railOpen);drawPanels();playSound('grab');
+  setStatus(railOpen?'▶ Side tools shown — panels arc around the board, clear of the table'
+   :'◀ Side tools hidden — tap ▶ Show tools, or press X / Y / A / B for the ☰ Menu');}
+ else if(id==='exitVR')exitVR();
+ else if(id==='exitHub')exitToHub();
  else if(id==='menuToggle')toggleMenu();
  else if(id==='menuClose'){if(menuOpen)toggleMenu();}
  else if(id==='locoMode')cycleLoco();
@@ -1411,15 +1525,30 @@ function activatePanel(id){const now=performance.now();
 function placeMenu(){const camPos=camera.getWorldPosition(new THREE.Vector3());
  const fwd=camera.getWorldDirection(new THREE.Vector3());fwd.y=0;
  if(fwd.lengthSq()<.001)fwd.set(0,0,-1);fwd.normalize();
- menuGroup.position.copy(camPos).add(fwd.multiplyScalar(1.18));
- menuGroup.position.y=Math.max(.75,Math.min(3.1,camPos.y-.08));
+ menuGroup.position.copy(camPos).add(fwd.multiplyScalar(1.65));
+ menuGroup.position.y=Math.max(1.0,Math.min(2.7,camPos.y+.30));
  menuGroup.position.x=Math.max(-4.3,Math.min(4.3,menuGroup.position.x));
  menuGroup.position.z=Math.max(-4.3,Math.min(3.3,menuGroup.position.z));
- menuGroup.lookAt(camPos.x,menuGroup.position.y,camPos.z);}
+ menuGroup.lookAt(camPos.x,menuGroup.position.y,camPos.z);
+ menuGroup.visible=true;clearModal(menuGroup,.71);
+ menuGroup.visible=menuOpen;}
 function toggleMenu(){menuOpen=!menuOpen;if(menuOpen)tutorialOpen=false;
  if(menuOpen)placeMenu();
  drawPanels();playSound('grab');
  setStatus(menuOpen?'☰ Menu open — tap Play, Lessons, Settings, Voice, Board, Help or History to expand it. X / Y / A / B closes':'Menu closed');}
+function exitVR(){menuOpen=false;drawPanels();
+ const session=renderer.xr.getSession&&renderer.xr.getSession();
+ setStatus('🚪 Exiting VR — your game is saved and resumes when you return');
+ if(session)session.end().catch(()=>{});
+ document.getElementById('ui').style.display='flex';}
+function exitToHub(){menuOpen=false;drawPanels();
+ setStatus('🍿 Leaving for the PopMash VR hub…');
+ const session=renderer.xr.getSession&&renderer.xr.getSession();
+ const go=()=>{location.href='https://popmash.pages.dev/vr/';};
+ if(!session){go();return;}
+ // End XR cleanly first, but never hang on it.
+ Promise.race([session.end().catch(()=>{}),
+  new Promise(r=>setTimeout(r,800))]).then(go);}
 function cycleLoco(){const modes=['smooth','teleport','off'];
  loco.mode=modes[(modes.indexOf(loco.mode)+1)%modes.length];saveLoco();drawPanels();
  setStatus(loco.mode==='smooth'?'🚶 Smooth move — left stick walks / floats, right stick turns + flies'
@@ -1433,7 +1562,8 @@ function greetMascot(){mascotHopAt=performance.now();playSound('win');
  speak('Hi! Pop in. Play free. Welcome to LuminaChess.');}
 function recenter(){const boardPos=setupGroup.getWorldPosition(new THREE.Vector3());
  const front=new THREE.Vector3(Math.sin(placement.rot),0,Math.cos(placement.rot));
- const target=boardPos.clone().addScaledVector(front,1.18);
+ const keepDist=clampNum(boardDistanceM(),.9,1.75);
+ const target=boardPos.clone().addScaledVector(front,keepDist);
  const camPos=camera.getWorldPosition(new THREE.Vector3());
  const fwd=camera.getWorldDirection(new THREE.Vector3());
  const headYaw=Math.atan2(-fwd.x,-fwd.z);
@@ -1446,12 +1576,18 @@ function recenter(){const boardPos=setupGroup.getWorldPosition(new THREE.Vector3
  rig.position.y=RIG_HOME.y;clampRig();
  [0,1].forEach(i=>haptic(renderer.xr.getController(i),.85,90));
  playSound('drop');
+ layoutPanels();
+ if(menuOpen)placeMenu();
+ if(tutorialOpen)placeTutorial();
  drawPanels();
  setStatus('🎯 Recentered — you are facing the board (⇔ distance '
   +boardDistanceM().toFixed(2)+' m). Your move — grab a white piece');}
 const RIG_HOME={x:0,y:1.55,z:.55};
 function resetPosition(){rig.position.set(RIG_HOME.x,RIG_HOME.y,RIG_HOME.z);
  rig.rotation.set(0,0,0);yaw=0;pitch=-.32;
+ layoutPanels();
+ if(menuOpen)placeMenu();
+ if(tutorialOpen)placeTutorial();
  setStatus('⌂ Position reset — back in front of the board');playSound('drop');}
 function answerConfirm(yes){if(!pendingConfirm)return;
  const m=pendingConfirm;pendingConfirm=null;drawPanels();
