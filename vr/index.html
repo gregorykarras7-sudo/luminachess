@@ -36,9 +36,13 @@ input{background:#0f172a;color:#fff;border:2px solid #334155;border-radius:999px
 <button id="boardMinus" class="alt">Board −</button>
 <button id="boardPlus" class="alt">Board +</button>
 <button id="boardReset" class="alt">Reset board place</button>
+<button id="menuBtn" class="alt">☰ Menu</button>
+<button id="locoBtn" class="alt">🚶 Move: Smooth</button>
+<button id="resetPosBtn" class="alt">⌂ Reset position</button>
+<button id="tutBtn" class="alt">🎓 Tutorial</button>
 <a class="btn alt" href="../">← LuminaChess</a>
 </div>
-<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release to drop it. Quick tap-tap works too. Point at panels for Mode (Play / Lesson / Puzzle), bot tier 400–1900, settings, history and toggles. <b>Move the board:</b> grab the glowing handle on the front edge and drag; two hands on the handle scale + rotate; thumbstick rotates / raises it. Say “e2 to e4”, “knight f3” or “castle kingside” with Voice. No headset? Drag pieces, drag the handle to move the board, mouse-wheel scales it, [ ] rotate. · v2.9.6</div>
+<div class="small">Quest: <b>grab a piece</b> — squeeze or hold the trigger near it, or point at it and hold the trigger — drag to a green square and release. <b>Move around the room:</b> left thumbstick walks / floats (headset-relative), right thumbstick flick ◀ ▶ snap-turns, ▲ ▼ flies up / down. Teleport mode: push the left stick forward, point at the floor, release the stick to jump there. <b>☰ Menu:</b> press X / Y / A / B, point at the ☰ Menu panel or your wrist ☰ — collapsible Play, Lessons/Puzzles, Settings, Voice/Narrator, Board placement, Help and History categories; tap one to expand / collapse it. Board-adjust mode (in the menu, or click the right stick) gives the thumbsticks back to rotating / raising the board; click the left stick to reset your position. The Quest menu button itself is system-reserved, so it opens the Quest system menu, not this one. Say “e2 to e4” with Voice. No headset? WASD moves, Q / E fly down / up, M menu, R reset position, drag pieces, mouse-wheel scales the board, [ ] rotate it. · v2.9.7</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -60,7 +64,12 @@ let botTier=loadJSON('luminachess-vr-bot-tier',1000);
 let playerName=loadJSON('luminachess-vr-name','You');
 let playerElo=loadJSON('luminachess-vr-elo',1000);
 let placement=Object.assign({x:0,y:0,z:0,rot:0,scale:1},loadJSON('luminachess-vr-placement',{}));
-let settingsOpen=false,historyOpen=false;
+let settingsOpen=false,historyOpen=false,menuOpen=false;
+// Locomotion + menu preferences, remembered per device.
+const loco=Object.assign({mode:'smooth',snap:true,fly:true,boardAdjust:false},
+ loadJSON('luminachess-vr-loco',{}));
+function saveLoco(){saveJSON('luminachess-vr-loco',loco);}
+const locoLabel=()=>loco.mode==='smooth'?'Smooth':loco.mode==='teleport'?'Teleport':'Off';
 const START_ROWS=['br bn bb bq bk bb bn br','bp bp bp bp bp bp bp bp','. . . . . . . .','. . . . . . . .',
  '. . . . . . . .','. . . . . . . .','wp wp wp wp wp wp wp wp','wr wn wb wq wk wb wn wr'];
 function snapshot(){return{board:board.map(r=>r.slice()),turn,castle:Object.assign({},castle),
@@ -394,17 +403,106 @@ function startPuzzle(i){mode='puzzle';puzzleIdx=((i%PUZZLES.length)+PUZZLES.leng
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;
 document.body.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x070826);scene.fog=new THREE.Fog(0x070826,7,22);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x070826);scene.fog=new THREE.Fog(0x0b1026,11,28);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,100);
 const rig=new THREE.Group();rig.position.set(0,1.55,.55);rig.add(camera);scene.add(rig);
 scene.add(new THREE.HemisphereLight(0xffffff,0x223355,1.7));
 const glow=new THREE.PointLight(0x34d399,26,18);glow.position.set(0,3.2,-1.5);scene.add(glow);
 const glow2=new THREE.PointLight(0xfacc15,14,14);glow2.position.set(-2.4,2.2,-2);scene.add(glow2);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(8,64),new THREE.MeshStandardMaterial({color:0x0d1533,roughness:.4,metalness:.2}));
-floor.rotation.x=-Math.PI/2;scene.add(floor);
-const grid=new THREE.PolarGridHelper(8,16,8,64,0x0ea5a4,0x334155);grid.position.y=.01;scene.add(grid);
-const wall=new THREE.Mesh(new THREE.CylinderGeometry(8,8,5,48,1,true),new THREE.MeshStandardMaterial({color:0x0a1030,side:THREE.BackSide}));
-wall.position.y=2.5;scene.add(wall);
+// ---- Proper room: plank floor, rug, panelled walls, windows, ceiling ----
+function canvasTexture(w,h,draw,rx,ry){const c=document.createElement('canvas');
+ c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);return t;}
+const ROOM={w:10,d:9,h:3.6,cz:-.5}; // x -5..5, z -5..4
+const floorTex=canvasTexture(512,512,(x,w,h)=>{x.fillStyle='#5b3a22';x.fillRect(0,0,w,h);
+ for(let r=0;r<8;r++){x.fillStyle=['#6b4527','#5f3d23','#654126','#57381f'][r%4];
+  x.fillRect(0,r*64,w,62);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,r*64+62,w,2);
+  x.fillRect(((r*197)%512),r*64,3,62);
+  x.strokeStyle='rgba(0,0,0,.12)';for(let i=0;i<5;i++){x.beginPath();
+   x.moveTo(0,r*64+10+i*12);x.bezierCurveTo(170,r*64+6+i*12,340,r*64+16+i*12,512,r*64+10+i*12);x.stroke();}}},5,5);
+const roomFloor=new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w,ROOM.d),
+ new THREE.MeshStandardMaterial({map:floorTex,roughness:.65,metalness:.05}));
+roomFloor.rotation.x=-Math.PI/2;roomFloor.position.set(0,0,ROOM.cz);scene.add(roomFloor);
+const rug=new THREE.Mesh(new THREE.CircleGeometry(1.95,48),
+ new THREE.MeshStandardMaterial({color:0x0b3b3a,roughness:.95}));
+rug.rotation.x=-Math.PI/2;rug.position.set(0,.012,-.95);scene.add(rug);
+const rugRing=new THREE.Mesh(new THREE.RingGeometry(1.78,1.95,48),
+ new THREE.MeshStandardMaterial({color:0xb98a2f,roughness:.8,side:THREE.DoubleSide}));
+rugRing.rotation.x=-Math.PI/2;rugRing.position.set(0,.016,-.95);scene.add(rugRing);
+const wallTex=canvasTexture(512,512,(x,w,h)=>{x.fillStyle='#232c4e';x.fillRect(0,0,w,h);
+ x.fillStyle='rgba(255,255,255,.045)';
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.beginPath();
+  x.arc(i*64+32,j*64+32,5,0,7);x.fill();}
+ x.fillStyle='rgba(0,0,0,.18)';for(let i=0;i<=4;i++)x.fillRect(i*128,0,3,h);},6,2);
+const wallMat=new THREE.MeshStandardMaterial({map:wallTex,roughness:.92});
+const wainsMat=new THREE.MeshStandardMaterial({color:0x2e2118,roughness:.7});
+const trimMat=new THREE.MeshStandardMaterial({color:0xb98a2f,roughness:.45,metalness:.35});
+function roomWall(w,px,pz,ry){const g=new THREE.Group();
+ const upper=new THREE.Mesh(new THREE.PlaneGeometry(w,ROOM.h),wallMat);
+ upper.position.y=ROOM.h/2;g.add(upper);
+ const lower=new THREE.Mesh(new THREE.PlaneGeometry(w,1.08),wainsMat);
+ lower.position.set(0,.54,.012);g.add(lower);
+ const rail=new THREE.Mesh(new THREE.BoxGeometry(w,.05,.035),trimMat);
+ rail.position.set(0,1.1,.02);g.add(rail);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(w,.14,.03),wainsMat);
+ base.position.set(0,.07,.018);g.add(base);
+ g.position.set(px,0,pz);g.rotation.y=ry;scene.add(g);return g;}
+roomWall(ROOM.w,0,-5,0);roomWall(ROOM.w,0,4,Math.PI);
+roomWall(ROOM.d,-5,ROOM.cz,Math.PI/2);roomWall(ROOM.d,5,ROOM.cz,-Math.PI/2);
+const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w,ROOM.d),
+ new THREE.MeshStandardMaterial({color:0x1a2138,roughness:.95}));
+ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,ROOM.h,ROOM.cz);scene.add(ceiling);
+for(let i=-2;i<=2;i++){const beam=new THREE.Mesh(new THREE.BoxGeometry(ROOM.w,.14,.2),wainsMat);
+ beam.position.set(0,ROOM.h-.07,ROOM.cz+i*1.8);scene.add(beam);}
+[-2.6,2.6].forEach(px=>{const panelLight=new THREE.Mesh(new THREE.BoxGeometry(1.5,.05,.6),
+  new THREE.MeshStandardMaterial({color:0xfff2cf,emissive:0xffdf9e,emissiveIntensity:1.6}));
+ panelLight.position.set(px,ROOM.h-.1,-2.4);scene.add(panelLight);});
+// Night windows on the far wall.
+const nightTex=canvasTexture(256,320,(x,w,h)=>{const gr=x.createLinearGradient(0,0,0,h);
+ gr.addColorStop(0,'#0a1440');gr.addColorStop(1,'#1d3a6e');
+ x.fillStyle=gr;x.fillRect(0,0,w,h);x.fillStyle='#fff';
+ for(let i=0;i<70;i++)x.fillRect((i*73)%w,(i*131)%h,2,2);
+ x.fillStyle='#fde68a';x.beginPath();x.arc(190,64,30,0,7);x.fill();
+ x.fillStyle='#132a5c';x.beginPath();x.arc(176,54,26,0,7);x.fill();});
+[-3.3,3.3].forEach(px=>{const g=new THREE.Group();
+ const glass=new THREE.Mesh(new THREE.PlaneGeometry(1.35,1.75),
+  new THREE.MeshBasicMaterial({map:nightTex}));g.add(glass);
+ const frameMat=wainsMat;
+ [[0,.9,1.5,.09],[0,-.9,1.5,.09],[-.72,0,.09,1.9],[.72,0,.09,1.9],[0,0,.05,1.75],[0,0,1.35,.05]]
+ .forEach(([fx,fy,fw,fh])=>{const bar=new THREE.Mesh(new THREE.BoxGeometry(fw,fh,.06),frameMat);
+  bar.position.set(fx,fy,.02);g.add(bar);});
+ g.position.set(px,2.05,-4.97);scene.add(g);});
+// Framed knight posters on the side walls.
+const posterTex=canvasTexture(256,340,(x,w,h)=>{x.fillStyle='#0d1533';x.fillRect(0,0,w,h);
+ x.strokeStyle='#b98a2f';x.lineWidth=8;x.strokeRect(10,10,w-20,h-20);
+ x.fillStyle='#a7f3d0';x.textAlign='center';x.font='150px system-ui';
+ x.fillText('♞',w/2,205);x.font='800 30px system-ui';x.fillStyle='#fde68a';
+ x.fillText('LUMINACHESS',w/2,292);});
+[[-4.96,Math.PI/2],[4.96,-Math.PI/2]].forEach(([px,ry])=>{
+ const poster=new THREE.Mesh(new THREE.PlaneGeometry(.95,1.26),
+  new THREE.MeshStandardMaterial({map:posterTex,roughness:.85}));
+ poster.position.set(px,2.05,-1.6);poster.rotation.y=ry;scene.add(poster);});
+// Low bookcases with book spines against the far wall.
+[-1.9,1.9].forEach(px=>{const g=new THREE.Group();
+ const shelf=new THREE.Mesh(new THREE.BoxGeometry(1.5,.95,.3),wainsMat);
+ shelf.position.y=.475;g.add(shelf);
+ const cols=[0x7f1d1d,0x065f46,0x1e3a8a,0xb45309,0x5b21b6,0x0f766e];
+ for(let row=0;row<2;row++)for(let i=0;i<11;i++){
+  const book=new THREE.Mesh(new THREE.BoxGeometry(.085,.3+((i*37+row*13)%10)*.012,.2),
+   new THREE.MeshStandardMaterial({color:cols[(i+row*3)%cols.length],roughness:.85}));
+  book.position.set(-.62+i*.125,.28+row*.44,.07);g.add(book);}
+ g.position.set(px,0,-4.8);scene.add(g);});
+// Pendant lamp over the board (the warm point light hangs here).
+(function(){const cord=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,ROOM.h-2.62,8),wainsMat);
+ cord.position.set(0,(ROOM.h+2.62)/2,-.95);scene.add(cord);
+ const shade=new THREE.Mesh(new THREE.ConeGeometry(.34,.3,28,1,true),
+  new THREE.MeshStandardMaterial({color:0x065f46,roughness:.4,metalness:.3,side:THREE.DoubleSide}));
+ shade.position.set(0,2.62,-.95);scene.add(shade);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),
+  new THREE.MeshBasicMaterial({color:0xffe9b0}));
+ bulb.position.set(0,2.5,-.95);scene.add(bulb);})();
+glow.position.set(0,2.42,-.95);
 // Whole chess setup lives in setupGroup so the board can be moved / rotated /
 // scaled as one piece. Pivot = board centre; children keep design coords.
 const PIVOT=new THREE.Vector3(0,.92,-.95);
@@ -465,18 +563,21 @@ function drawNameBar(){const x=nameCanvas.getContext('2d');
 // ---- In-world panels ----
 const panels=[];
 let listening=false;
-function makePanel(id,x,y,z,ry,w,h,label,sub,visible){const c=document.createElement('canvas');
+const menuGroup=new THREE.Group();menuGroup.visible=false;scene.add(menuGroup);
+let menuBacking=null,menuHelp=null;
+let menuCat=loadJSON('luminachess-vr-menu-cat','play');
+function makePanel(id,x,y,z,ry,w,h,label,sub,visible,parent){const c=document.createElement('canvas');
  c.width=640;c.height=Math.max(120,Math.round(640*h/w));
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
   new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
- mesh.position.set(x,y,z);mesh.rotation.y=ry;mesh.userData.panel=id;setupInner.add(mesh);
+ mesh.position.set(x,y,z);mesh.rotation.y=ry;mesh.userData.panel=id;(parent||setupInner).add(mesh);
  const panel={id,mesh,canvas:c,tex,label,sub,visible};panels.push(panel);return panel;}
 const onOff=v=>v?'ON':'OFF';
 makePanel('narrator',-.68,1.47,-1.32,.3,.6,.19,()=> '🔊 Narrator: '+onOff(narratorOn),()=>'point + trigger to toggle');
 makePanel('speak',0,1.47,-1.42,0,.6,.19,()=>listening?'🎙 Listening…':'🎙 Speak move',()=>'point + trigger, then talk');
 makePanel('voice',.68,1.47,-1.32,-.3,.6,.19,()=> '🎙 Voice: '+onOff(voiceOn),()=>'point + trigger to toggle');
-makePanel('mode',-.92,1.82,-.98,.58,.56,.17,()=> 'Mode: '+(mode==='play'?'▶ Play':mode==='lesson'?'📖 Lesson':'🧩 Puzzle'),()=>'tap: Play → Lesson → Puzzle');
+makePanel('mode',-.92,1.82,-.98,.58,.56,.17,()=> '🎮 Mode: '+(mode==='play'?'▶ Play':mode==='lesson'?'📖 Lesson':'🧩 Puzzle'),()=>'tap: Play → Lesson → Puzzle');
 makePanel('bot',-.92,1.62,-.98,.58,.56,.17,()=> '🤖 Bot '+botTier+' · '+TIER_NAMES[botTier],()=>'tap: next tier 400–1900');
 makePanel('next',-.92,1.42,-.98,.58,.56,.17,
  ()=>mode==='play'?'↻ New game':mode==='lesson'?('📖 '+LESSONS[lessonIdx].title+' ▸'):('🧩 '+PUZZLES[puzzleIdx].title+' ▸'),
@@ -484,14 +585,16 @@ makePanel('next',-.92,1.42,-.98,.58,.56,.17,
 makePanel('settings',-.92,1.22,-.98,.58,.56,.17,()=> '⚙ Settings '+(settingsOpen?'▾':'▸'),()=>'guide, arrows, confirm, premove…');
 makePanel('history',-.92,1.02,-.98,.58,.56,.17,()=> '📜 History '+(historyOpen?'▾':'▸'),()=>'move list + step review');
 makePanel('boardReset',-.92,.82,-.98,.58,.56,.17,()=> '✋ Reset board place',()=>'drag the glowing handle to move it');
+makePanel('menuToggle',-.92,.62,-.98,.58,.56,.17,()=> '☰ Menu',()=>'all settings · movement · X/Y/A/B');
+makePanel('tutStart',-.92,.42,-.98,.58,.56,.17,()=> '❓ Help / Tutorial',()=>'step-by-step how-to, any time');
 const SETTING_DEFS=[['guide','🧭 Guide lines'],['arrows','➡ Arrows / lines'],['confirm','✔ Confirm move'],
  ['premove','⚡ Premove'],['highlight','✨ Highlight last move'],['sound','🔔 Sound'],['music','🎵 Music']];
 SETTING_DEFS.forEach(([key,label],i)=>{
  makePanel('set:'+key,.92,1.88-i*.185,-.98,-.58,.56,.16,
   ()=>label+': '+onOff(settings[key]),()=>'point + trigger to toggle',
   ()=>settingsOpen&&!historyOpen);});
-makePanel('scaleDown',.92,1.88-7*.185,-.98,-.58,.56,.16,()=> 'Board size −',()=>'smaller board',()=>settingsOpen&&!historyOpen);
-makePanel('scaleUp',.92,1.88-8*.185,-.98,-.58,.56,.16,()=> 'Board size +',()=>'bigger board',()=>settingsOpen&&!historyOpen);
+makePanel('scaleDown',.92,1.88-7*.185,-.98,-.58,.56,.16,()=> '📏 Board size −',()=>'smaller board',()=>settingsOpen&&!historyOpen);
+makePanel('scaleUp',.92,1.88-8*.185,-.98,-.58,.56,.16,()=> '📏 Board size +',()=>'bigger board',()=>settingsOpen&&!historyOpen);
 makePanel('histPrev',.92,1.88,-.98,-.58,.56,.16,()=> '◀ Previous move',()=>'step back through the game',()=>historyOpen);
 makePanel('histNext',.92,1.695,-.98,-.58,.56,.16,()=> 'Next move ▶',()=>'step forward / back to live',()=>historyOpen);
 makePanel('histExit',.92,1.51,-.98,-.58,.56,.16,()=> '✕ Exit review',()=>'return to the live position',()=>historyOpen);
@@ -503,6 +606,156 @@ historyPanel.position.set(.92,1.02,-.98);historyPanel.rotation.y=-.58;
 historyPanel.userData.panel='historyList';setupInner.add(historyPanel);
 makePanel('confirmYes',-.3,1.14,-1.18,.16,.5,.19,()=> '✔ Yes, play it',()=>'or say “yes”',()=>!!pendingConfirm);
 makePanel('confirmNo',.3,1.14,-1.18,-.16,.5,.19,()=> '✕ No, cancel',()=>'or say “no”',()=>!!pendingConfirm);
+// ---- ☰ In-world menu: collapsible categories, spawned in front of
+// the player (world-locked). Tap a category to expand it, tap again to
+// collapse. Speak + Close stay in the footer, Yes/No appear there too
+// while a confirm is pending, so essentials are always reachable. ----
+(function(){const backing=new THREE.Mesh(new THREE.PlaneGeometry(1.92,1.24),
+  new THREE.MeshBasicMaterial({color:0x061420,transparent:true,opacity:.94,side:THREE.DoubleSide}));
+ backing.position.set(-.02,.06,-.015);backing.userData.panel='menuBg';
+ menuBacking=backing;menuGroup.add(backing);
+ const title=textPanel('☰ LuminaChess Menu',.95,.15,'#fde68a');
+ title.position.set(-.02,.56,.001);menuGroup.add(title);
+ const CATS=[['play','▶ Play'],['lessons','📖 Lessons / Puzzles'],
+  ['settings','⚙ Settings'],['voice','🎙 Voice / Narrator'],
+  ['board','✋ Board placement'],['help','❓ Help'],['history','📜 History']];
+ CATS.forEach(([cat,label],i)=>{
+  makePanel('cat:'+cat,-.68,.36-i*.122,0,0,.44,.11,
+   ()=>label+' '+(menuCat===cat?'▾':'▸'),()=>'',()=>menuOpen,menuGroup);});
+ const ITEMS={
+  play:[['next',()=>mode==='play'?'↻ New game':mode==='lesson'?'📖 Next lesson':'🧩 Next puzzle'],
+   ['bot',()=> '🤖 Bot '+botTier+' · '+TIER_NAMES[botTier]],
+   ['mode',()=> '🎮 Mode: '+(mode==='play'?'▶ Play':mode==='lesson'?'📖 Lesson':'🧩 Puzzle')],
+   ['speak',()=>listening?'🎙 Listening…':'🎙 Speak move'],
+   ['set:confirm',()=> '✔ Confirm: '+onOff(settings.confirm)],
+   ['set:premove',()=> '⚡ Premove: '+onOff(settings.premove)]],
+  lessons:[['lessonStart',()=> '📖 Start: '+LESSONS[lessonIdx].title],
+   ['lessonNext',()=> '📖 Next lesson ▸'],
+   ['puzzleStart',()=> '🧩 Start: '+PUZZLES[puzzleIdx].title],
+   ['puzzleNext',()=> '🧩 Next puzzle ▸'],
+   ['set:guide',()=> '🧭 Guide lines: '+onOff(settings.guide)],
+   ['mode',()=> '🎮 Mode: '+(mode==='play'?'▶ Play':mode==='lesson'?'📖 Lesson':'🧩 Puzzle')]],
+  settings:[['set:guide',()=> '🧭 Guide: '+onOff(settings.guide)],
+   ['set:arrows',()=> '➡ Arrows: '+onOff(settings.arrows)],
+   ['set:confirm',()=> '✔ Confirm: '+onOff(settings.confirm)],
+   ['set:premove',()=> '⚡ Premove: '+onOff(settings.premove)],
+   ['set:highlight',()=> '✨ Highlight: '+onOff(settings.highlight)],
+   ['set:sound',()=> '🔔 Sound: '+onOff(settings.sound)],
+   ['set:music',()=> '🎵 Music: '+onOff(settings.music)],
+   ['settings',()=> '⚙ Side settings '+(settingsOpen?'▾':'▸')]],
+  voice:[['narrator',()=> '🔊 Narrator: '+onOff(narratorOn)],
+   ['voice',()=> '🎙 Voice: '+onOff(voiceOn)],
+   ['speak',()=>listening?'🎙 Listening…':'🎙 Speak move']],
+  board:[['boardAdjust',()=> '🎛 Board sticks: '+onOff(loco.boardAdjust)],
+   ['scaleDown',()=> '📏 Board size −'],['scaleUp',()=> '📏 Board size +'],
+   ['boardReset',()=> '✋ Reset board place'],
+   ['locoMode',()=> '🚶 Move: '+locoLabel()],
+   ['snapToggle',()=> '↪ Snap turn: '+onOff(loco.snap)],
+   ['flyToggle',()=> '🕊 Fly ▲▼: '+onOff(loco.fly)],
+   ['resetPos',()=> '⌂ Reset position']],
+  help:[['tutStart',()=> '🎓 Start tutorial'],
+   ['speak',()=>listening?'🎙 Listening…':'🎙 Speak move']],
+  history:[['history',()=> '📜 Move list '+(historyOpen?'▾':'▸')],
+   ['histPrev',()=> '◀ Previous move'],['histNext',()=> 'Next move ▶'],
+   ['histExit',()=> '✕ Exit review'],
+   ['histInfo',()=> 'Moves: '+history.length+(reviewIndex===null?' · live':' · reviewing')]]};
+ for(const cat of Object.keys(ITEMS)){
+  ITEMS[cat].forEach(([id,label],i)=>{
+   const col=i%3,row=Math.floor(i/3);
+   const y=cat==='help'?-.18:.36-row*.14;
+   makePanel(id,-.2+col*.42,y,0,0,.4,.125,label,()=>'',
+    ()=>menuOpen&&menuCat===cat,menuGroup);});}
+ // Help text fills the right pane when Help is expanded.
+ (function(){const c=document.createElement('canvas');c.width=1024;c.height=460;
+  const x=c.getContext('2d');
+  drawFittedText(x,'Grab a piece: squeeze / hold trigger near it, or point + hold trigger. Drag to a green square, release to drop.',
+   512,78,960,150,44,'800','#fef9c3',3);
+  drawFittedText(x,'Move: left stick walks / floats, right stick flicks to snap-turn, ▲▼ flies. Teleport: left stick forward, point at floor, release.',
+   512,218,960,150,40,'600','#ecfdf5',3);
+  drawFittedText(x,'☰ Menu: X / Y / A / B, wrist ☰ or the ☰ panel. Tap a category to expand / collapse it. Quest menu button = system menu.',
+   512,358,960,150,40,'600','#a7f3d0',3);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  menuHelp=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.56),
+   new THREE.MeshBasicMaterial({map:tex,transparent:true}));
+  menuHelp.position.set(.22,.16,.001);menuHelp.visible=false;menuGroup.add(menuHelp);})();
+ // Footer essentials: always reachable while the menu is open.
+ makePanel('speak',-.2,-.38,0,0,.4,.125,
+  ()=>listening?'🎙 Listening…':'🎙 Speak move',()=>'',()=>menuOpen,menuGroup);
+ makePanel('resetPos',.22,-.38,0,0,.4,.125,
+  ()=> '⌂ Reset position',()=>'',()=>menuOpen,menuGroup);
+ makePanel('menuClose',.64,-.38,0,0,.4,.125,
+  ()=> '✕ Close menu',()=>'',()=>menuOpen,menuGroup);
+ // Confirm Yes/No inside the menu too, so the menu never hides them.
+ makePanel('confirmYes',.01,-.235,.002,0,.4,.125,
+  ()=> '✔ Yes, play it',()=>'',()=>menuOpen&&!!pendingConfirm,menuGroup);
+ makePanel('confirmNo',.43,-.235,.002,0,.4,.125,
+  ()=> '✕ No, cancel',()=>'',()=>menuOpen&&!!pendingConfirm,menuGroup);
+ const hint=textPanel('Tap a category to expand / collapse · X Y A B or wrist ☰ closes',1.6,.085,'#a7f3d0');
+ hint.position.set(-.02,-.5,.001);menuGroup.add(hint);})();
+// ---- 🎓 Intro tutorial: step-by-step, Next / Back / Skip, narrator
+// speaks each step, remembered once finished or skipped, reopenable
+// from ❓ Help / Tutorial any time. ----
+const tutorialGroup=new THREE.Group();tutorialGroup.visible=false;scene.add(tutorialGroup);
+let tutorialOpen=false,tutorialStep=0,tutorialBacking=null;
+let tutorialDone=loadJSON('luminachess-vr-tutorial',false);
+const TUTORIAL=[
+ ['👋 Welcome to LuminaChess VR','You are in a chess room with a board in front of you. This short tour shows grabbing pieces, voice moves, menus, lessons and moving around. Tap Next, or Skip if you already know.'],
+ ['✋ Grab and drop pieces','Squeeze or hold the trigger near one of your white pieces, or point at it and hold the trigger. Drag it to a green square and release to drop it. Release anywhere else and it returns home. A quick tap-tap also works.'],
+ ['🎙 Voice moves','Tap 🎙 Speak move, then say a move like “e2 to e4”, “knight f3” or “castle kingside”. Turn voice or the narrator on and off in the menu under Voice / Narrator.'],
+ ['☰ Menus and settings','Press X, Y, A or B, point at the ☰ Menu panel, or point at the ☰ on your wrist. Tap Play, Lessons, Settings, Voice, Board, Help or History to expand that category, tap again to collapse it.'],
+ ['📖 Lessons, puzzles and the bot','In Lessons / Puzzles, start a guided opening lesson or a mate puzzle and follow the yellow arrow. In Play, pick a bot tier from 400 to 1900 — your Elo and name sit above the board.'],
+ ['🚶 Move the board, move yourself','Grab the glowing handle on the front edge to move the board; two hands scale and rotate it. Left thumbstick walks and floats you around the room, right stick flicks to snap-turn and pushes up or down to fly.'],
+ ['✔ You are ready','The status panel above the board always tells you the next step. Your move — grab a white piece, or tap 🎙 Speak move. Reopen this tour any time from ❓ Help / Tutorial.']];
+const tutCanvas=document.createElement('canvas');tutCanvas.width=1024;tutCanvas.height=560;
+const tutTex=new THREE.CanvasTexture(tutCanvas);tutTex.colorSpace=THREE.SRGBColorSpace;
+(function(){tutorialBacking=new THREE.Mesh(new THREE.PlaneGeometry(1.34,1.02),
+  new THREE.MeshBasicMaterial({color:0x061420,transparent:true,opacity:.96,side:THREE.DoubleSide}));
+ tutorialBacking.position.z=-.015;tutorialBacking.userData.panel='tutBg';
+ tutorialGroup.add(tutorialBacking);
+ const body=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.68),
+  new THREE.MeshBasicMaterial({map:tutTex,transparent:true}));
+ body.position.set(0,.13,.001);tutorialGroup.add(body);})();
+makePanel('tutBack',-.42,-.36,0,0,.36,.13,()=> '◀ Back',()=>'',
+ ()=>tutorialOpen,tutorialGroup);
+makePanel('tutSkip',0,-.36,0,0,.36,.13,()=> '⏭ Skip tutorial',()=>'',
+ ()=>tutorialOpen,tutorialGroup);
+makePanel('tutNext',.42,-.36,0,0,.36,.13,
+ ()=>tutorialStep>=TUTORIAL.length-1?'✔ Finish':'Next ▶',()=>'',
+ ()=>tutorialOpen,tutorialGroup);
+function drawTutorial(){const x=tutCanvas.getContext('2d');
+ x.clearRect(0,0,1024,560);
+ const[title,body]=TUTORIAL[tutorialStep];
+ drawFittedText(x,'🎓 Tutorial · step '+(tutorialStep+1)+' of '+TUTORIAL.length,
+  512,44,960,70,40,'800','#a7f3d0',1);
+ drawFittedText(x,title,512,128,960,110,58,'900','#fde68a',2);
+ drawFittedText(x,body,512,330,940,300,44,'600','#ecfdf5',6);
+ x.font='44px system-ui';x.textAlign='center';x.textBaseline='middle';
+ x.fillStyle='#facc15';
+ x.fillText(TUTORIAL.map((_,i)=>i===tutorialStep?'●':'○').join(' '),512,522);
+ tutTex.needsUpdate=true;}
+function placeTutorial(){const camPos=camera.getWorldPosition(new THREE.Vector3());
+ const fwd=camera.getWorldDirection(new THREE.Vector3());fwd.y=0;
+ if(fwd.lengthSq()<.001)fwd.set(0,0,-1);fwd.normalize();
+ tutorialGroup.position.copy(camPos).add(fwd.multiplyScalar(1.25));
+ tutorialGroup.position.y=Math.max(.85,Math.min(3,camPos.y-.05));
+ tutorialGroup.position.x=Math.max(-4.2,Math.min(4.2,tutorialGroup.position.x));
+ tutorialGroup.position.z=Math.max(-4.2,Math.min(3.2,tutorialGroup.position.z));
+ tutorialGroup.lookAt(camPos.x,tutorialGroup.position.y,camPos.z);}
+function showTutorialStep(){drawTutorial();drawPanels();
+ const[title,body]=TUTORIAL[tutorialStep];
+ setStatus('🎓 Tutorial '+(tutorialStep+1)+'/'+TUTORIAL.length+': '+title
+  +' — tap Next ▶, ◀ Back or ⏭ Skip');
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ speak(title+'. '+body);}
+function startTutorial(){tutorialOpen=true;tutorialStep=0;
+ if(menuOpen){menuOpen=false;}
+ placeTutorial();showTutorialStep();}
+function endTutorial(skipped){tutorialOpen=false;tutorialDone=true;
+ saveJSON('luminachess-vr-tutorial',true);drawPanels();
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ setStatus((skipped?'Tutorial skipped. ':'Tutorial complete 🎉 ')
+  +'Your move — grab a white piece, or tap 🎙 Speak move. ❓ Help / Tutorial reopens the tour.');
+ speak('Your move. Grab a white piece, or tap Speak move.');}
 function drawHistory(){const x=historyCanvas.getContext('2d');
  x.clearRect(0,0,640,760);x.fillStyle='rgba(6,20,32,.94)';x.beginPath();
  if(x.roundRect)x.roundRect(6,6,628,748,36);else x.rect(6,6,628,748);x.fill();
@@ -532,7 +785,9 @@ function drawHistory(){const x=historyCanvas.getContext('2d');
   +' · page '+(page+1)+'/'+pages,320,716);
  historyTex.needsUpdate=true;
  historyPanel.visible=historyOpen;}
-function drawPanels(){for(const panel of panels){
+function drawPanels(){menuGroup.visible=menuOpen;
+ if(menuHelp)menuHelp.visible=menuOpen&&menuCat==='help';
+ tutorialGroup.visible=tutorialOpen;for(const panel of panels){
   panel.mesh.visible=!panel.visible||panel.visible();
   if(!panel.mesh.visible)continue;
   const x=panel.canvas.getContext('2d'),W=panel.canvas.width,H=panel.canvas.height;
@@ -549,7 +804,9 @@ function drawPanels(){for(const panel of panels){
  document.getElementById('voiceBtn').textContent='🎙 Voice: '+onOff(voiceOn);
  document.getElementById('modeBtn').textContent='Mode: '+(mode==='play'?'Play':mode==='lesson'?'Lesson':'Puzzle');
  document.getElementById('botBtn').textContent='🤖 Bot '+botTier;
- document.getElementById('nextBtn').textContent=mode==='play'?'↻ New game':mode==='lesson'?'📖 Next lesson':'🧩 Next puzzle';}
+ document.getElementById('nextBtn').textContent=mode==='play'?'↻ New game':mode==='lesson'?'📖 Next lesson':'🧩 Next puzzle';
+ document.getElementById('locoBtn').textContent='🚶 Move: '+locoLabel();
+ document.getElementById('menuBtn').textContent=menuOpen?'☰ Close menu':'☰ Menu';}
 // Help plaque in front of the table — wrapped lines, nothing clipped.
 (function(){const c=document.createElement('canvas');c.width=1280;c.height=440;
  const x=c.getContext('2d');x.fillStyle='rgba(6,20,32,.92)';x.beginPath();
@@ -557,7 +814,7 @@ function drawPanels(){for(const panel of panels){
  x.strokeStyle='#facc15';x.lineWidth=6;x.stroke();
  drawFittedText(x,'Grab a piece: squeeze / hold trigger near it, or point at it and hold the trigger. Drag to a green square, release to drop. Release elsewhere and it returns home. Quick tap-tap also works.',
   640,118,1180,200,50,'800','#fef9c3',4);
- drawFittedText(x,'Grab the glowing handle below to move the board — two hands scale + rotate it. Panels: Mode, Bot tier, Settings, History.',
+ drawFittedText(x,'Left stick moves you, right stick snap-turns / flies. X / Y / A / B or ☰ Menu opens every setting. Grab the glowing handle to move the board.',
   640,330,1180,170,44,'600','#a7f3d0',3);
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
  const plaque=new THREE.Mesh(new THREE.PlaneGeometry(1.34,.46),
@@ -736,11 +993,13 @@ function firstHit(ray,objects){raycaster.ray.copy(ray);
  const hits=raycaster.intersectObjects(objects,true);
  return hits.length?hits[0]:null;}
 function visiblePanelMeshes(){const list=panels.filter(p=>p.mesh.visible).map(p=>p.mesh);
- if(historyOpen)list.push(historyPanel);return list;}
+ if(historyOpen)list.push(historyPanel);
+ if(menuOpen&&menuBacking)list.push(menuBacking);
+ if(tutorialOpen&&tutorialBacking)list.push(tutorialBacking);return list;}
 function panelAt(ray,ctlPos){const hit=firstHit(ray,visiblePanelMeshes());
  if(hit){const boardHit=firstHit(ray,[pieceGroup,...squareMeshes,handle]);
   if(!boardHit||hit.distance<boardHit.distance)return hit.object.userData.panel;}
- if(ctlPos)for(const p of panels){if(!p.mesh.visible)continue;
+ if(ctlPos)for(const p of panels){if(!p.mesh.visible||p.noNear)continue;
   if(ctlPos.distanceTo(p.mesh.getWorldPosition(new THREE.Vector3()))<.24)return p.id;}
  return null;}
 let panelCooldown=0;
@@ -780,7 +1039,57 @@ function activatePanel(id){const now=performance.now();
  else if(id==='histExit')exitReview();
  else if(id==='confirmYes')answerConfirm(true);
  else if(id==='confirmNo')answerConfirm(false);
+ else if(id.startsWith('cat:')){const cat=id.slice(4);
+  menuCat=menuCat===cat?null:cat;saveJSON('luminachess-vr-menu-cat',menuCat);
+  drawPanels();playSound('grab');
+  setStatus(menuCat?('☰ '+cat+' expanded — tap it again to collapse'):'☰ Category collapsed');}
+ else if(id==='lessonStart')startLesson(lessonIdx);
+ else if(id==='lessonNext')startLesson(lessonIdx+1);
+ else if(id==='puzzleStart')startPuzzle(puzzleIdx);
+ else if(id==='puzzleNext')startPuzzle(puzzleIdx+1);
+ else if(id==='histInfo')setStatus(history.length
+  ?('📜 '+history.length+' moves — ◀ ▶ step through, Exit review returns to live')
+  :'📜 No moves yet — history appears here as you play');
+ else if(id==='tutStart')startTutorial();
+ else if(id==='tutNext'){if(tutorialStep>=TUTORIAL.length-1)endTutorial(false);
+  else{tutorialStep++;showTutorialStep();}}
+ else if(id==='tutBack'){if(tutorialStep>0){tutorialStep--;showTutorialStep();}
+  else setStatus('🎓 First step — tap Next ▶ to continue or ⏭ Skip tutorial');}
+ else if(id==='tutSkip')endTutorial(true);
+ else if(id==='menuToggle')toggleMenu();
+ else if(id==='menuClose'){if(menuOpen)toggleMenu();}
+ else if(id==='locoMode')cycleLoco();
+ else if(id==='snapToggle'){loco.snap=!loco.snap;saveLoco();drawPanels();
+  setStatus('Snap turn '+onOff(loco.snap)+(loco.snap?' — flick right stick ◀ ▶':' — right stick turns smoothly'));}
+ else if(id==='flyToggle'){loco.fly=!loco.fly;saveLoco();drawPanels();
+  setStatus('Fly '+onOff(loco.fly)+(loco.fly?' — right stick ▲ ▼ floats up / down':' — height locked'));}
+ else if(id==='boardAdjust')toggleBoardAdjust();
+ else if(id==='resetPos')resetPosition();
  else if(id.startsWith('set:'))toggleSetting(id.slice(4));}
+function placeMenu(){const camPos=camera.getWorldPosition(new THREE.Vector3());
+ const fwd=camera.getWorldDirection(new THREE.Vector3());fwd.y=0;
+ if(fwd.lengthSq()<.001)fwd.set(0,0,-1);fwd.normalize();
+ menuGroup.position.copy(camPos).add(fwd.multiplyScalar(1.18));
+ menuGroup.position.y=Math.max(.75,Math.min(3.1,camPos.y-.08));
+ menuGroup.position.x=Math.max(-4.3,Math.min(4.3,menuGroup.position.x));
+ menuGroup.position.z=Math.max(-4.3,Math.min(3.3,menuGroup.position.z));
+ menuGroup.lookAt(camPos.x,menuGroup.position.y,camPos.z);}
+function toggleMenu(){menuOpen=!menuOpen;if(menuOpen)tutorialOpen=false;
+ if(menuOpen)placeMenu();
+ drawPanels();playSound('grab');
+ setStatus(menuOpen?'☰ Menu open — tap Play, Lessons, Settings, Voice, Board, Help or History to expand it. X / Y / A / B closes':'Menu closed');}
+function cycleLoco(){const modes=['smooth','teleport','off'];
+ loco.mode=modes[(modes.indexOf(loco.mode)+1)%modes.length];saveLoco();drawPanels();
+ setStatus(loco.mode==='smooth'?'🚶 Smooth move — left stick walks / floats, right stick turns + flies'
+  :loco.mode==='teleport'?'🌀 Teleport — push left stick forward, point at the floor, release the stick to jump there'
+  :'🚶 Movement off — thumbsticks will not move you (comfort). Board-adjust and reset still work');}
+function toggleBoardAdjust(){loco.boardAdjust=!loco.boardAdjust;saveLoco();drawPanels();
+ setStatus(loco.boardAdjust?'🎛 Board-adjust ON — thumbsticks rotate / raise the board; movement paused. Click right stick or use the menu to switch back'
+  :'🚶 Board-adjust OFF — thumbsticks move you again');}
+const RIG_HOME={x:0,y:1.55,z:.55};
+function resetPosition(){rig.position.set(RIG_HOME.x,RIG_HOME.y,RIG_HOME.z);
+ rig.rotation.set(0,0,0);yaw=0;pitch=-.32;
+ setStatus('⌂ Position reset — back in front of the board');playSound('drop');}
 function answerConfirm(yes){if(!pendingConfirm)return;
  const m=pendingConfirm;pendingConfirm=null;drawPanels();
  if(yes)attemptMove(m,'confirm');
@@ -887,6 +1196,9 @@ function controllerPress(ctl,i,source){ensureAudio();
   new THREE.LineBasicMaterial({color:0xfacc15}));ctl.add(line);
  const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),goldMat);dot.position.z=-.05;ctl.add(dot);
  ctl.addEventListener('connected',e=>{ctl.userData.inputSource=e.data;});
+ const wrist=makePanel('menuToggle',0,-.075,-.035,0,.105,.052,
+  ()=>'☰ Menu',()=>'',()=>renderer.xr.isPresenting,ctl);
+ wrist.mesh.rotation.x=-.95;wrist.noNear=true;
  ctl.addEventListener('selectstart',()=>controllerPress(ctl,i,'select'));
  ctl.addEventListener('selectend',()=>{if(endBoardDrag(i,'select'))return;
   const g=grabs[i];if(g&&g.source==='select'){finalizeGrab(g,ctl);releaseGrab(g);}});
@@ -910,20 +1222,112 @@ function finalizeGrab(g,ctl){
   if(pt){g.mesh.position.x=Math.max(-4.35*SQ,Math.min(4.35*SQ,pt.x));
    g.mesh.position.z=Math.max(-4.35*SQ,Math.min(4.35*SQ,pt.z));
    updateGrab(g,pt);}}}
-let thumbCooldown=0;
-function pollThumbsticks(){const now=performance.now();
- if(now-thumbCooldown<90)return;
- for(let i=0;i<2;i++){const ctl=renderer.xr.getController(i);
-  const src=ctl.userData.inputSource,gp=src&&src.gamepad;
-  if(!gp||!gp.axes||gp.axes.length<4)continue;
-  const ax=gp.axes[2],ay=gp.axes[3];
-  if(Math.abs(ax)>.65){placement.rot+=ax>0?.06:-.06;applyPlacement();savePlacement();
-   thumbCooldown=now;setStatus('Board rotated — thumbstick ◀ ▶ rotate, ▲ ▼ height');return;}
-  if(Math.abs(ay)>.65){placement.y=Math.max(-.5,Math.min(.7,placement.y+(ay<0?.04:-.04)));
-   applyPlacement();savePlacement();thumbCooldown=now;
-   setStatus('Board height adjusted — thumbstick ▲ ▼');return;}}}
-function updateControllerGrabsAndHover(){
- updateBoardDrag();pollThumbsticks();
+// ---- Locomotion: smooth move / teleport / fly / snap turn ----
+// Default: thumbsticks move the PLAYER. Board-adjust mode (menu toggle or
+// right-stick click) hands the sticks back to board rotate/height.
+// Face buttons X/Y/A/B (and the menu button if a headset ever exposes it)
+// toggle the ☰ menu — on Quest the menu button is system-reserved.
+const teleportMarker=new THREE.Mesh(new THREE.RingGeometry(.16,.22,36),
+ new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide,transparent:true,opacity:.95}));
+teleportMarker.rotation.x=-Math.PI/2;teleportMarker.position.y=.02;
+teleportMarker.visible=false;scene.add(teleportMarker);
+const teleportLineGeo=new THREE.BufferGeometry().setFromPoints(
+ [new THREE.Vector3(),new THREE.Vector3()]);
+const teleportLine=new THREE.Line(teleportLineGeo,
+ new THREE.LineBasicMaterial({color:0x22c55e,transparent:true,opacity:.7}));
+teleportLine.visible=false;scene.add(teleportLine);
+let teleportAim=null,snapReady=true,thumbCooldown=0,menuBtnCooldown=0;
+const prevButtons=[{},{}];
+function clampRig(){rig.position.x=Math.max(-4.35,Math.min(4.35,rig.position.x));
+ rig.position.z=Math.max(-4.35,Math.min(3.45,rig.position.z));
+ rig.position.y=Math.max(.3,Math.min(2.95,rig.position.y));}
+function turnRig(angle){const camPos=camera.getWorldPosition(new THREE.Vector3());
+ const off=rig.position.clone().sub(camPos);
+ off.applyAxisAngle(new THREE.Vector3(0,1,0),angle);
+ rig.position.set(camPos.x+off.x,rig.position.y,camPos.z+off.z);
+ rig.rotation.y+=angle;clampRig();}
+function stickOf(i){const ctl=renderer.xr.getController(i);
+ const src=ctl.userData.inputSource,gp=src&&src.gamepad;
+ if(!gp||!gp.axes||gp.axes.length<2)return null;
+ const ai=gp.axes.length>=4?2:0;
+ return{ctl,src,gp,ax:gp.axes[ai],ay:gp.axes[ai+1]};}
+function pollButtons(){const now=performance.now();
+ for(let i=0;i<2;i++){const st=stickOf(i);if(!st)continue;
+  const hand=st.src.handedness||(i===0?'left':'right');
+  (st.gp.buttons||[]).forEach((btn,bi)=>{const was=!!prevButtons[i][bi];
+   prevButtons[i][bi]=btn.pressed;
+   if(!btn.pressed||was)return;
+   if((bi===4||bi===5||bi===6)&&now-menuBtnCooldown>450){
+    menuBtnCooldown=now;toggleMenu();haptic(st.ctl,.5,50);}
+   else if(bi===3){ // thumbstick click
+    if(hand==='right')toggleBoardAdjust();else resetPosition();
+    haptic(st.ctl,.5,50);}});}}
+function pollThumbsticks(dt){pollButtons();
+ const now=performance.now();
+ const left=stickOf(0),right=stickOf(1);
+ const byHand=h=>{for(let i=0;i<2;i++){const st=stickOf(i);
+   if(st&&(st.src.handedness||(i===0?'left':'right'))===h)return st;}return null;};
+ const L=byHand('left')||left,R=byHand('right')||right;
+ if(loco.boardAdjust){ // sticks adjust the board (pre-v2.9.7 behaviour)
+  if(now-thumbCooldown<90)return;
+  for(const st of[L,R]){if(!st)continue;
+   if(Math.abs(st.ax)>.65){placement.rot+=st.ax>0?.06:-.06;applyPlacement();savePlacement();
+    thumbCooldown=now;setStatus('🎛 Board rotated — board-adjust mode (right-stick click to move you again)');return;}
+   if(Math.abs(st.ay)>.65){placement.y=Math.max(-.5,Math.min(.7,placement.y+(st.ay<0?.04:-.04)));
+    applyPlacement();savePlacement();thumbCooldown=now;
+    setStatus('🎛 Board height adjusted — board-adjust mode');return;}}
+  return;}
+ if(loco.mode==='off'||anyGrab()){teleportMarker.visible=false;teleportLine.visible=false;return;}
+ const dead=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82;
+ // Right stick: snap / smooth turn (X) + fly (Y).
+ if(R){if(loco.snap){
+   if(Math.abs(R.ax)<.3)snapReady=true;
+   else if(snapReady&&Math.abs(R.ax)>.7){snapReady=false;
+    turnRig(R.ax>0?-Math.PI/6:Math.PI/6);haptic(R.ctl,.4,40);}}
+  else if(Math.abs(dead(R.ax))>0)turnRig(-dead(R.ax)*1.1*dt);
+  if(loco.fly&&Math.abs(dead(R.ay))>0){
+   rig.position.y+=-dead(R.ay)*.85*dt;clampRig();}}
+ if(!L)return;
+ if(loco.mode==='teleport'){
+  if(!teleportAim&&L.ay<-.65)teleportAim={valid:false,point:null};
+  if(teleportAim){
+   if(L.ay>.65){teleportAim=null;teleportMarker.visible=false;teleportLine.visible=false;
+    setStatus('Teleport cancelled');return;}
+   const ray=rayFromController(L.ctl);
+   const pt=new THREE.Vector3();
+   const hit=ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.02),pt);
+   const camPos=camera.getWorldPosition(new THREE.Vector3());
+   teleportAim.valid=!!hit&&Math.abs(pt.x)<=4.35&&pt.z>=-4.35&&pt.z<=3.45
+    &&Math.hypot(pt.x-camPos.x,pt.z-camPos.z)<=6;
+   teleportAim.point=hit?pt.clone():null;
+   if(hit){teleportMarker.visible=true;teleportLine.visible=true;
+    teleportMarker.position.set(pt.x,.02,pt.z);
+    teleportMarker.material.color.set(teleportAim.valid?0x22c55e:0xef4444);
+    teleportLine.material.color.set(teleportAim.valid?0x22c55e:0xef4444);
+    const pos=teleportLineGeo.attributes.position;
+    pos.setXYZ(0,ray.origin.x,ray.origin.y,ray.origin.z);
+    pos.setXYZ(1,pt.x,.03,pt.z);pos.needsUpdate=true;}
+   else{teleportMarker.visible=false;teleportLine.visible=false;}
+   if(L.ay>-.3){const aim=teleportAim;teleportAim=null;
+    teleportMarker.visible=false;teleportLine.visible=false;
+    if(aim.valid&&aim.point){const cam=camera.getWorldPosition(new THREE.Vector3());
+     rig.position.x+=aim.point.x-cam.x;rig.position.z+=aim.point.z-cam.z;
+     clampRig();haptic(L.ctl,.7,70);playSound('drop');
+     setStatus('🌀 Teleported — left stick forward + point + release to jump again');}
+    else setStatus('Teleport cancelled — point at the floor inside the room');}
+  }
+  return;}
+ // Smooth move, headset-relative, on the floor plane (fly is separate).
+ const mx=dead(L.ax),mz=dead(L.ay);
+ if(mx||mz){const fwd=camera.getWorldDirection(new THREE.Vector3());fwd.y=0;
+  if(fwd.lengthSq()<.001)fwd.set(0,0,-1);fwd.normalize();
+  const rightV=new THREE.Vector3(-fwd.z,0,fwd.x);
+  const speed=1.45;
+  rig.position.addScaledVector(fwd,-mz*speed*dt);
+  rig.position.addScaledVector(rightV,mx*speed*dt);
+  clampRig();}}
+function updateControllerGrabsAndHover(dt){
+ updateBoardDrag();pollThumbsticks(dt||.016);
  let hover=null;
  for(let i=0;i<2;i++){const ctl=renderer.xr.getController(i),g=grabs[i];
   const ctlPos=new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld);
@@ -992,11 +1396,28 @@ addEventListener('pointercancel',()=>{if(mouseGrab)releaseGrab(mouseGrab);
  mouseBoardDrag=null;drag=null;});
 addEventListener('wheel',e=>{if(e.target.closest('#ui')||renderer.xr.isPresenting)return;
  scaleBoard(e.deltaY<0?1.06:.94);},{passive:true});
-addEventListener('keydown',e=>{if(e.target.closest('#ui')||renderer.xr.isPresenting)return;
+const keysDown=new Set();
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('#ui'))return;
+ keysDown.add(e.key.toLowerCase());
+ if(renderer.xr.isPresenting)return;
  if(e.key==='['||e.key===']'){placement.rot+=e.key==='['?-.08:.08;
   applyPlacement();savePlacement();setStatus('Board rotated');}
  else if(e.key==='-'||e.key==='_')scaleBoard(.92);
- else if(e.key==='+'||e.key==='=')scaleBoard(1.08);});
+ else if(e.key==='+'||e.key==='=')scaleBoard(1.08);
+ else if(e.key.toLowerCase()==='m')toggleMenu();
+ else if(e.key.toLowerCase()==='r')resetPosition();});
+addEventListener('keyup',e=>keysDown.delete(e.key.toLowerCase()));
+function pollKeys(dt){if(renderer.xr.isPresenting||loco.mode==='off')return;
+ const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const rightV=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ const speed=1.6;
+ if(keysDown.has('w'))rig.position.addScaledVector(fwd,speed*dt);
+ if(keysDown.has('s'))rig.position.addScaledVector(fwd,-speed*dt);
+ if(keysDown.has('a'))rig.position.addScaledVector(rightV,-speed*dt);
+ if(keysDown.has('d'))rig.position.addScaledVector(rightV,speed*dt);
+ if(loco.fly&&keysDown.has('e'))rig.position.y+=.9*dt;
+ if(loco.fly&&keysDown.has('q'))rig.position.y-=.9*dt;
+ clampRig();}
 // ---- Voice commands ----
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let recognizer=null,voiceRetries=0;
@@ -1048,6 +1469,10 @@ document.getElementById('nextBtn').onclick=()=>activatePanel('next');
 document.getElementById('boardMinus').onclick=()=>scaleBoard(.9);
 document.getElementById('boardPlus').onclick=()=>scaleBoard(1.1);
 document.getElementById('boardReset').onclick=()=>resetPlacement();
+document.getElementById('menuBtn').onclick=()=>toggleMenu();
+document.getElementById('locoBtn').onclick=()=>cycleLoco();
+document.getElementById('resetPosBtn').onclick=()=>resetPosition();
+document.getElementById('tutBtn').onclick=()=>startTutorial();
 const nameInput=document.getElementById('playerName');
 nameInput.value=playerName==='You'?'':playerName;
 nameInput.addEventListener('change',()=>{playerName=nameInput.value.trim()||'You';
@@ -1059,6 +1484,7 @@ if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{
 enterBtn.onclick=async()=>{ensureAudio();
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
  await renderer.xr.setSession(s);document.getElementById('ui').style.display='none';
+ setTimeout(()=>{if(tutorialOpen){placeTutorial();showTutorialStep();}else if(!tutorialDone)startTutorial();},700);
  if(settings.music)setMusic(true);
  s.addEventListener('end',()=>{document.getElementById('ui').style.display='flex';});}
  catch(e){setStatus('VR could not start: '+e.message);}};
@@ -1066,7 +1492,11 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 applyPlacement();
 drawPanels();
 reset();
-renderer.setAnimationLoop(()=>{if(!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}
- else updateControllerGrabsAndHover();
+if(!tutorialDone)startTutorial();
+let lastFrame=performance.now();
+renderer.setAnimationLoop(()=>{const nowMs=performance.now();
+ const dt=Math.min(.05,(nowMs-lastFrame)/1000);lastFrame=nowMs;
+ if(!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;pollKeys(dt);}
+ else updateControllerGrabsAndHover(dt);
  sign.position.y=3.05+Math.sin(performance.now()*.001)*.05;renderer.render(scene,camera);});
 </script></body></html>
