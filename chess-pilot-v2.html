@@ -607,7 +607,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.4 · Dec 28</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v2.8.5 · Dec 28</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -834,7 +834,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v2.8.4</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v2.8.5</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -955,7 +955,6 @@
             <details class="set-cat">
                 <summary class="text-slate-300">📱 App</summary>
                 <div class="set-body">
-                    <div class="set-row"><button id="btnDailyNotifySettings" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🔔 Daily puzzle reminder: Off</button><span class="set-desc">Daily new-puzzle nudge.</span></div>
                     <div class="set-row"><button id="btnWatchTutorial" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">🎬 Watch tutorial video</button><span class="set-desc">Video explaining everything in the app — 8 sections, back and forth.</span></div>
                     <div class="set-row"><button type="button" data-support-feedback class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">💬 Support &amp; Feedback</button><span class="set-desc">Bugs, help, ideas.</span></div>
                 </div>
@@ -1107,7 +1106,6 @@
                     <div id="tab-puzzles" class="hidden p-3 space-y-2 max-h-[380px] overflow-y-auto">
                         <div id="puzzleProgress" class="text-xs font-bold text-amber-200"></div>
                         <div class="flex flex-wrap gap-2">
-                            <button id="btnDailyNotify" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition" title="Get a daily reminder when a new puzzle is ready">🔔 Daily puzzle reminder: Off</button>
                             <button id="btnDailyPuzzle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">Daily Puzzle</button>
                             <button id="btnNameThatMate" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Name That Mate</button>
                             <button id="btnResetPuzzleProgress" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Reset Progress</button>
@@ -1121,7 +1119,6 @@
                             <button data-puzzle-filter="3" class="puzzle-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 transition">Mate in 3</button>
                             <span id="puzzleCycleProgress" class="text-[11px] font-bold text-emerald-300"></span>
                         </div>
-                        <p id="dailyNotifyHint" class="hidden text-[11px] text-slate-300 leading-relaxed"></p>
                         <div id="puzzlePanel" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-2xl p-3 space-y-2">
                             <p id="puzzleStatus" class="text-xs text-amber-100 leading-relaxed"></p>
                             <p id="puzzleCycleLine" class="text-[11px] font-bold text-emerald-300"></p>
@@ -2169,6 +2166,7 @@ let recognition = null, voiceActive = false, voiceRunning = false, voiceRestartT
 let voiceStarting = false, voiceSuspended = false, voiceStartTimer = null, voiceStartAttemptAt = 0;
 let voiceAudioCaptureRetries = 0, voiceDeviceTimer = null;
 let voiceWatchdogTimer = null, voiceAudioLive = false, voiceSessionStartedAt = 0, voiceLastSoundAt = 0, voiceDeadRestarts = 0;
+let voiceRapidEnds = 0; // backoff if Chrome keeps ending sessions instantly (v2.8.5)
 let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
 let voicePendingCapture = null; // ambiguous voice capture options awaiting a square answer
 let voiceResetArmedUntil = 0; // double-say to confirm voice reset (v2.8.2), like double-tap button
@@ -5231,13 +5229,13 @@ function watchVoiceDeviceChanges() {
         voiceDeviceTimer = setTimeout(() => {
             if (!voiceActive || voiceSuspended || !voicePageVisible()) return;
             restartRecognitionSoon();
-        }, 600);
+        }, 1500);
     });
 }
-// Watchdog (v2.6.1): green mic light on but nothing heard = recognition
-// session is dead / mic route hogged. If a session never delivers audio
-// (no onaudiostart in 8s) or hears no sound/results for 35s, restart
-// recognition. Never opens/holds a getUserMedia stream.
+// Watchdog: only a truly dead session restarts (v2.8.5). A live but
+// quiet session is left alone — restarting on silence made the mic
+// indicator slam on/off. Dead = running 12s+ with no audio start,
+// sound, speech or result. Never opens/holds a getUserMedia stream.
 function stopVoiceWatchdog() { clearInterval(voiceWatchdogTimer); voiceWatchdogTimer = null; }
 function startVoiceWatchdog() {
     stopVoiceWatchdog();
@@ -5245,9 +5243,8 @@ function startVoiceWatchdog() {
         if (!voiceActive) { stopVoiceWatchdog(); return; }
         if (voiceSuspended || !voicePageVisible()) return; // exit handled by lifecycle
         const now = Date.now();
-        const deadSession = voiceRunning && !voiceAudioLive && voiceSessionStartedAt && now - voiceSessionStartedAt > 8000;
-        const silentSession = voiceRunning && voiceAudioLive && voiceLastSoundAt && now - voiceLastSoundAt > 35000;
-        if (!deadSession && !silentSession) return;
+        const deadSession = voiceRunning && !voiceAudioLive && voiceSessionStartedAt && now - voiceSessionStartedAt > 12000;
+        if (!deadSession) return;
         voiceDeadRestarts++;
         voiceLastSoundAt = now; voiceSessionStartedAt = now; voiceAudioLive = false;
         const el = document.getElementById('voiceStatusText');
@@ -5255,7 +5252,7 @@ function startVoiceWatchdog() {
             ? 'Still not hearing audio — restarting voice. If this keeps up, try Voice OFF/ON.'
             : 'No audio heard — restarting voice…';
         restartRecognitionSoon();
-    }, 4000);
+    }, 6000);
 }
 function setupVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -5395,8 +5392,15 @@ function setupVoice() {
         renderIndicatorLights();
         // Restart only while actually here: an onend caused by exiting
         // must not schedule a hidden restart (resume does it on enter).
-        if (voiceActive && !voiceBlocked && !voiceSuspended && voicePageVisible())
-            scheduleVoiceStart(voiceInterruptNarrator ? 100 : 300);
+        // Android Chrome ends continuous sessions on its own; restart
+        // fast after a healthy session, but back off (cap 2s) if it
+        // keeps ending instantly, so the mic doesn't slam on/off.
+        if (voiceActive && !voiceBlocked && !voiceSuspended && voicePageVisible()) {
+            const lived = voiceSessionStartedAt ? Date.now() - voiceSessionStartedAt : 0;
+            voiceRapidEnds = (lived && lived < 2000) ? Math.min(voiceRapidEnds + 1, 4) : 0;
+            const base = voiceInterruptNarrator ? 100 : 300;
+            scheduleVoiceStart(voiceRapidEnds ? Math.min(base * Math.pow(2, voiceRapidEnds), 2000) : base);
+        }
     };
     recognition.onerror = (e) => {
         const err = e && e.error;
@@ -7147,138 +7151,20 @@ function dailyPuzzle() {
 }
 
 
-// ==================== DAILY PUZZLE NOTIFICATIONS ====================
-// Honest limits: this is a static PWA with no push server, so true
-// scheduled push while the app is closed for days is not possible yet.
-// Layered best-effort instead: Periodic Background Sync (installed PWA on
-// Android Chrome) wakes the service worker roughly daily; plus an on-open
-// check. A push server is the future upgrade for guaranteed delivery.
-const DAILY_NOTIFY_KEY = 'luminachess_daily_notify';
-const DAILY_NOTIFIED_KEY = 'luminachess_daily_notified';
-let dailyNotifyOn = false;
-try { dailyNotifyOn = localStorage.getItem(DAILY_NOTIFY_KEY) === 'true'; } catch (_) {}
-function dailyTodayKey() {
-    const now = new Date();
-    return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-}
-function dailyPuzzleSolvedToday() {
-    return loadPuzzleProgress().dailySolvedDate === new Date().toDateString();
-}
-function dailyNotifyState() {
-    if (!('Notification' in window)) return 'unsupported';
-    if (Notification.permission === 'denied') return 'blocked';
-    return dailyNotifyOn && Notification.permission === 'granted' ? 'on' : 'off';
-}
-function renderDailyNotify() {
-    const hint = document.getElementById('dailyNotifyHint');
-    const st = dailyNotifyState();
-    ['btnDailyNotify','btnDailyNotifySettings'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (!btn) return;
-        btn.textContent = st === 'on' ? '🔔 Daily puzzle reminder: On'
-            : st === 'blocked' ? '🔕 Daily puzzle reminder: Blocked'
-            : st === 'unsupported' ? '🔕 Daily puzzle reminder: Not supported'
-            : '🔔 Daily puzzle reminder: Off';
-        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition ' +
-            (st === 'on' ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                         : 'bg-slate-700 hover:bg-slate-600 text-slate-100');
-    });
-    if (hint) {
-        hint.classList.toggle('hidden', st !== 'blocked' && st !== 'unsupported');
-        hint.textContent = st === 'blocked'
-            ? 'Notifications are blocked for this site. To turn them on: browser menu ⋮ → Site settings → Notifications → Allow, then tap the reminder button again.'
-            : st === 'unsupported'
-            ? 'This browser does not support notifications. Install the app to your home screen from Chrome for daily puzzle reminders.'
-            : '';
-    }
-}
-async function dailyNotifyRegistration() {
-    if (!('serviceWorker' in navigator)) return null;
-    try { return await navigator.serviceWorker.ready; } catch (_) { return null; }
-}
-// Share solved/streak/page with the service worker via Cache Storage
-// (the SW cannot read localStorage).
-async function syncDailyNotifyMeta() {
+// Daily reminder removed (v2.8.5): the app never requests that
+// permission and never sends alerts. Clean up the old daily
+// reminder registration/cache on existing installs, silently.
+function cleanupLegacyDailyNotify() {
     try {
-        if (!('caches' in window)) return;
-        const progress = loadPuzzleProgress();
-        const cache = await caches.open('luminachess-notify-v1');
-        await cache.put('./daily-puzzle-meta.json', new Response(JSON.stringify({
-            date: dailyTodayKey(),
-            solved: dailyPuzzleSolvedToday(),
-            streak: progress.streak || 0,
-            page: location.pathname.endsWith('chess-pilot-v2.html')
-                ? './chess-pilot-v2.html#daily-puzzle' : './index.html#daily-puzzle'
-        }), { headers: { 'Content-Type': 'application/json' } }));
+        localStorage.removeItem('luminachess_daily_notify');
+        localStorage.removeItem('luminachess_daily_notified');
     } catch (_) {}
-}
-async function registerDailyPeriodicSync() {
-    const reg = await dailyNotifyRegistration();
-    if (!reg || !reg.periodicSync) return false;
-    try {
-        await reg.periodicSync.register('daily-puzzle', { minInterval: 12 * 60 * 60 * 1000 });
-        return true;
-    } catch (_) { return false; }
-}
-async function unregisterDailyPeriodicSync() {
-    const reg = await dailyNotifyRegistration();
-    if (!reg || !reg.periodicSync) return;
-    try { await reg.periodicSync.unregister('daily-puzzle'); } catch (_) {}
-}
-async function maybeNotifyDailyPuzzle() {
-    if (dailyNotifyState() !== 'on') return false;
-    if (document.visibilityState && document.visibilityState !== 'visible') return false;
-    let last = null;
-    try { last = localStorage.getItem(DAILY_NOTIFIED_KEY); } catch (_) {}
-    if (last === dailyTodayKey()) return false; // once per day
-    if (dailyPuzzleSolvedToday()) return false;
-    const puzzlesTab = document.getElementById('tab-puzzles');
-    if (puzzlesTab && !puzzlesTab.classList.contains('hidden')) return false; // already looking at it
-    const reg = await dailyNotifyRegistration();
-    if (!reg || !reg.showNotification) return false;
-    const puzzle = dailyPuzzle();
-    const streak = loadPuzzleProgress().streak || 0;
-    try {
-        await reg.showNotification('♟️ Your daily puzzle is ready', {
-            body: `Mate in ${puzzle.mateIn} — ${puzzle.pattern} pattern.` +
-                (streak > 0 ? ` Keep your ${streak}-day streak alive!` : ' Find the mate!'),
-            icon: 'icon-192.png', badge: 'icon-192.png',
-            tag: 'luminachess-daily',
-            data: { url: location.pathname.endsWith('chess-pilot-v2.html')
-                ? './chess-pilot-v2.html#daily-puzzle' : './index.html#daily-puzzle' }
-        });
-    } catch (_) { return false; }
-    try { localStorage.setItem(DAILY_NOTIFIED_KEY, dailyTodayKey()); } catch (_) {}
-    syncDailyNotifyMeta();
-    return true;
-}
-async function toggleDailyNotify() {
-    if (dailyNotifyState() === 'on') {
-        dailyNotifyOn = false;
-        try { localStorage.setItem(DAILY_NOTIFY_KEY, 'false'); } catch (_) {}
-        await unregisterDailyPeriodicSync();
-        renderDailyNotify();
-        narrate('Daily puzzle reminder off.');
-        return;
+    if ('caches' in window) caches.delete('luminachess-notify-v1').catch(() => {});
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.ready.then(reg => {
+            if (reg && reg.periodicSync) reg.periodicSync.unregister('daily-puzzle').catch(() => {});
+        }).catch(() => {});
     }
-    if (!('Notification' in window)) { renderDailyNotify(); return; }
-    let permission = Notification.permission;
-    if (permission === 'default') {
-        try { permission = await Notification.requestPermission(); } catch (_) {}
-    }
-    if (permission !== 'granted') {
-        dailyNotifyOn = false;
-        try { localStorage.setItem(DAILY_NOTIFY_KEY, 'false'); } catch (_) {}
-        renderDailyNotify(); // shows Blocked + instructions
-        return;
-    }
-    dailyNotifyOn = true;
-    try { localStorage.setItem(DAILY_NOTIFY_KEY, 'true'); } catch (_) {}
-    renderDailyNotify();
-    await syncDailyNotifyMeta();
-    await registerDailyPeriodicSync();
-    narrate('Daily puzzle reminder on. A new puzzle lands every day.');
-    maybeNotifyDailyPuzzle();
 }
 function openDailyPuzzle() {
     document.querySelectorAll('.tab-btn').forEach(b => {
@@ -7449,7 +7335,6 @@ function handlePuzzleMove(m) {
             }
         }
         savePuzzleProgress(progress);
-        syncDailyNotifyMeta();
         narrate(`Checkmate — ${san}! You solved ${p.puzzle.title}. ${patternSignature(p.puzzle.pattern)}`);
         renderAll();
         renderPuzzleTab();
@@ -8712,7 +8597,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v2.8.4';
+const APP_VERSION = 'v2.8.5';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9922,7 +9807,7 @@ async function onlApplyUpdate() {
     try {
         if ('caches' in window) {
             const keys = await caches.keys();
-            await Promise.all(keys.filter(k => k !== 'luminachess-notify-v1').map(k => caches.delete(k)));
+            await Promise.all(keys.map(k => caches.delete(k)));
         }
         if ('serviceWorker' in navigator) {
             const regs = await navigator.serviceWorker.getRegistrations();
@@ -10282,22 +10167,10 @@ function init() {
     document.getElementById('btnLessonNext').addEventListener('click', pickAnotherLesson);
     document.getElementById('btnLessonNewGame').addEventListener('click', newGameFromLesson);
     document.getElementById('btnDailyPuzzle').addEventListener('click', () => startPuzzle(dailyPuzzle(), true));
-    document.getElementById('btnDailyNotify').addEventListener('click', toggleDailyNotify);
-    renderDailyNotify();
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.addEventListener('message', e => {
-            if (e.data && e.data.type === 'open-daily-puzzle') openDailyPuzzle();
-        });
-    }
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') maybeNotifyDailyPuzzle();
-    });
+    cleanupLegacyDailyNotify();
     if (location.hash === '#daily-puzzle') {
         try { history.replaceState(null, '', location.pathname); } catch (_) {}
         openDailyPuzzle();
-    } else {
-        syncDailyNotifyMeta();
-        maybeNotifyDailyPuzzle();
     }
     document.getElementById('btnNameThatMate').addEventListener('click', startQuiz);
     document.getElementById('btnPuzzleHint').addEventListener('click', puzzleHint);
@@ -10567,7 +10440,6 @@ function init() {
     document.getElementById('setStudyPace').addEventListener('click', cyclePace);
     document.getElementById('setStudyAutoToggle').addEventListener('click', () =>
         document.getElementById('btnStudyAutoToggle').click());
-    document.getElementById('btnDailyNotifySettings').addEventListener('click', toggleDailyNotify);
     document.getElementById('btnPremoveToggle').addEventListener('click', () => {
         premoveDialOpen = !premoveDialOpen;
         if (premoveDialOpen && !premoveOn) setPremoveMax(premoveMax > 0 ? premoveMax : 3);
@@ -11061,7 +10933,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v2.8.4 -->
+<!-- PopMash Support & Suggest popup v2.8.5 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11089,7 +10961,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v2.8.4', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v2.8.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
