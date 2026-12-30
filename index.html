@@ -710,7 +710,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.2.9 · Dec 29</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.3.0 · Dec 29</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -893,7 +893,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.2.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.3.0</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1009,7 +1009,7 @@
                 <summary class="text-sky-300">🔊 Sound &amp; Voice</summary>
                 <div class="set-body">
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
-                    <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks.</span></div>
+                    <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks. Your own YouTube Music: 🎵 My Music bar above the board — paste your playlist link.</span></div>
                     <div class="set-row"><button id="toggleNarrator" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: OFF</button><span class="set-desc">Coach Narrator read aloud — same switch as Read Aloud on the Coach card. Coach text always shows. Setting is remembered on this device.</span></div>
                     <div>
                         <div class="set-label">🔊 Narrator volume</div>
@@ -1114,6 +1114,38 @@
             </div>
             <span id="voiceTranscript" class="text-amber-300 font-mono"></span>
         </div>
+
+                <!-- My YouTube Music bar (Owner Dec 29): paste a playlist link, play it here -->
+                <div id="ytMusicBar" class="bg-slate-900/85 border border-rose-500/40 rounded-2xl px-3 py-2" aria-label="My YouTube Music">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-xs font-extrabold text-rose-200 mr-1">🎵 My Music</span>
+                        <button type="button" id="ytPrevBtn" aria-label="Previous song" title="Previous song" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">⏮</button>
+                        <button type="button" id="ytPlayBtn" aria-label="Play my playlist" title="Play / pause my playlist" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition">▶ Play</button>
+                        <button type="button" id="ytNextBtn" aria-label="Next song" title="Next song" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">⏭</button>
+                        <button type="button" id="ytShuffleBtn" aria-pressed="false" aria-label="Shuffle" title="Shuffle on/off" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 transition opacity-60">🔀</button>
+                        <button type="button" id="ytPasteToggle" aria-expanded="false" aria-controls="ytPastePanel" class="ml-auto px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">🔗 Playlist link ▸</button>
+                    </div>
+                    <div id="ytMusicStatus" role="status" aria-live="polite" class="text-[11px] text-slate-400 truncate" style="margin-top:4px">Paste your YouTube Music playlist link to play your own music here.</div>
+                    <div id="ytPastePanel" class="hidden" style="margin-top:8px">
+                        <label for="ytPlaylistInput" class="set-label">Your YouTube Music playlist link</label>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <input id="ytPlaylistInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://music.youtube.com/playlist?list=…" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl text-xs bg-slate-800 border border-slate-600 text-slate-100 placeholder:text-slate-500" />
+                            <button type="button" id="ytSavePlayBtn" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition">Save &amp; Play</button>
+                            <button type="button" id="ytClearBtn" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">Clear</button>
+                        </div>
+                        <div class="flex items-center gap-3" style="margin-top:8px">
+                            <span aria-hidden="true" class="text-sm">🔈</span>
+                            <input id="ytVolumeRange" type="range" min="0" max="100" step="5" value="70" aria-label="My Music volume" class="flex-1 accent-rose-500" />
+                            <span aria-hidden="true" class="text-sm">🔊</span>
+                            <span id="ytVolumeValue" class="w-12 text-center text-sm font-extrabold text-rose-300">70%</span>
+                        </div>
+                        <p class="set-desc" style="margin-top:5px">In YouTube Music: open your playlist → Share → Copy link, then paste it here. The playlist must be <strong>Public</strong> or <strong>Unlisted</strong> — Private and Liked Music can't play inside other apps. Saved on this device only. Music gets quieter while the narrator speaks, and the built-in music turns off while yours plays.</p>
+                    </div>
+                    <div id="ytPlayerWrap" class="hidden" style="margin-top:8px">
+                        <div id="ytPlayerMount" style="width:100%;max-width:420px;height:200px;margin:0 auto;border-radius:12px;overflow:hidden;background:#000"></div>
+                        <p class="set-desc" style="margin-top:4px;text-align:center">Small player stays visible while your music plays — that's YouTube's rule for embedded music.</p>
+                    </div>
+                </div>
                 <div id="boardPlayers" class="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-900/75 border border-slate-700/60 rounded-xl text-xs font-extrabold" aria-label="Players and Elo ratings"><span id="boardPlayerTop" class="truncate text-slate-200">⚫ Black</span><span class="text-slate-500 shrink-0">vs</span><span id="boardPlayerBottom" class="truncate text-amber-200 text-right">⚪ You · 1000 Elo</span></div>
                 <div id="capturedTop" class="flex items-center justify-between gap-2 px-1 text-lg leading-none min-h-[24px]"></div>
                 <div class="board-with-engine">
@@ -1756,7 +1788,11 @@ function enableGuideLinesForCheckmateReview() {
     // A rated friend game just ended: let the rated lock release first
     // so the captured value is the player's own pre-game choice.
     if (typeof updateToggleButtons === 'function') updateToggleButtons();
-    guideLinesBeforeCheckmate = !!learningMode;
+    // Mate can land while the rated lock is still on (online.result
+    // is set after the move renders): capture the player's own
+    // pre-game choice from the lock, not the locked-off value.
+    guideLinesBeforeCheckmate = (typeof ratedFriendLockActive === 'function' && ratedFriendLockActive() && _ratedLockSaved)
+        ? !!_ratedLockSaved.learningMode : !!learningMode;
     if (!learningMode) {
         learningMode = true;
         if (typeof updateToggleButtons === 'function') updateToggleButtons();
@@ -1767,6 +1803,9 @@ function restoreGuideLinesOnReset() {
     if (guideLinesBeforeCheckmate === null) return;
     learningMode = guideLinesBeforeCheckmate;
     guideLinesBeforeCheckmate = null;
+    // A rated-lock release still pending must restore this same value,
+    // not overwrite it with the pre-game saved one.
+    try { if (_ratedLockSaved) _ratedLockSaved.learningMode = learningMode; } catch (_) {}
     try { endBubbleShownKey = ''; } catch (_) {} // next checkmate shows its bubble again
     if (typeof updateToggleButtons === 'function') updateToggleButtons();
 }
@@ -1887,7 +1926,15 @@ function applyRatedFriendLock() {
         showPieceLines = false; showEngineBar = false; activePieceFilter = '';
         if (online) online.bookHint = false;
     } else if (!locked && _ratedLockWasActive && _ratedLockSaved) {
-        learningMode = _ratedLockSaved.learningMode;
+        if (guideLinesBeforeCheckmate !== null) {
+            // Game-over review already auto-turned Guide Lines ON:
+            // releasing the rated lock must not switch them back off.
+            // The saved pre-game choice is what Reset restores.
+            guideLinesBeforeCheckmate = !!_ratedLockSaved.learningMode;
+            learningMode = true;
+        } else {
+            learningMode = _ratedLockSaved.learningMode;
+        }
         showAllLegal = _ratedLockSaved.showAllLegal;
         usePieceColors = _ratedLockSaved.usePieceColors;
         showPieceLines = _ratedLockSaved.showPieceLines;
@@ -3774,6 +3821,12 @@ function stepHistory(delta) { jumpToMove(viewIndex + delta); }
 
 function resetGame(fromLoadStudy = false) {
     if (online && fromLoadStudy !== true) {
+        // After game over, Reset board means play again: run the
+        // rematch flow (Guide Lines restore when the rematch starts).
+        if (online.result) {
+            const b = document.getElementById('btnOnlineRematch');
+            if (b && !b.classList.contains('hidden')) { b.click(); return; }
+        }
         narrate('Online game — use Resign, Offer draw, Rematch, or Leave room instead of Reset.');
         return;
     }
@@ -9147,7 +9200,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.2.9';
+const APP_VERSION = 'v3.3.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11315,6 +11368,161 @@ paint();
 </script>
 
 
+
+<!-- My YouTube Music bar (Owner Dec 29): paste playlist link -> YouTube IFrame embed.
+     No account/sign-in here; playlist must be Public/Unlisted. API loads only on first Play. -->
+<script>
+(function(){
+'use strict';
+var LS_KEY='luminachess_yt_music_v1', LS_VOL='luminachess_yt_volume_v1', LS_SHUF='luminachess_yt_shuffle_v1';
+var player=null, playerReady=false, apiLoading=false, wantPlay=false, duckTimer=null, wasDucked=false;
+var saved=null, volume=70, shuffle=false;
+try{ saved=JSON.parse(localStorage.getItem(LS_KEY)||'null'); }catch(e){ saved=null; }
+try{ var v=parseInt(localStorage.getItem(LS_VOL),10); if(!isNaN(v)) volume=Math.max(0,Math.min(100,v)); shuffle=localStorage.getItem(LS_SHUF)==='on'; }catch(e){}
+function el(id){ return document.getElementById(id); }
+function status(msg){ var s=el('ytMusicStatus'); if(s){ s.textContent=msg; s.title=msg; } }
+function paintPlay(playing){ var b=el('ytPlayBtn'); if(b) b.textContent=playing?'⏸ Pause':'▶ Play'; }
+function paintShuffle(){ var b=el('ytShuffleBtn'); if(b){ b.setAttribute('aria-pressed',shuffle?'true':'false'); b.style.opacity=shuffle?'1':'0.6'; b.title='Shuffle '+(shuffle?'ON':'OFF'); } }
+function paintVolume(){ var r=el('ytVolumeRange'), t=el('ytVolumeValue'); if(r) r.value=volume; if(t) t.textContent=volume+'%'; }
+function parseLink(raw){
+  if(!raw) return null;
+  var s=String(raw).trim(); if(!s) return null;
+  // Bare playlist id pasted on its own (PL…, OLAK5uy_…, UU…, RD…)
+  if(/^[A-Za-z0-9_-]{12,}$/.test(s) && !/^[A-Za-z0-9_-]{11}$/.test(s)) return {list:s, video:'', url:s};
+  var list='', video='';
+  var m=s.match(/[?&]list=([A-Za-z0-9_-]+)/); if(m) list=m[1];
+  m=s.match(/[?&]v=([A-Za-z0-9_-]{6,})/); if(m) video=m[1];
+  if(!video){ m=s.match(/(?:youtu\.be\/|youtube\.com\/(?:shorts|embed|live)\/)([A-Za-z0-9_-]{6,})/); if(m) video=m[1]; }
+  if(list && list.length>=10) return {list:list, video:video||'', url:s};
+  if(video && video.length>=6) return {list:'', video:video, url:s};
+  return null;
+}
+function saveAll(){ try{ localStorage.setItem(LS_VOL,String(volume)); localStorage.setItem(LS_SHUF,shuffle?'on':'off'); if(saved) localStorage.setItem(LS_KEY,JSON.stringify(saved)); }catch(e){} }
+function applyVolume(){
+  if(!playerReady||!player||!player.setVolume) return;
+  var speaking=false; try{ speaking=!!(window.speechSynthesis&&speechSynthesis.speaking); }catch(e){}
+  wasDucked=speaking;
+  try{ player.setVolume(speaking?Math.round(volume*0.2):volume); }catch(e){}
+}
+function startDuckWatch(){
+  if(duckTimer) return;
+  duckTimer=setInterval(function(){
+    var speaking=false; try{ speaking=!!(window.speechSynthesis&&speechSynthesis.speaking); }catch(e){}
+    if(speaking!==wasDucked) applyVolume();
+  },500);
+}
+function nowPlayingTitle(){
+  try{ var d=player&&player.getVideoData&&player.getVideoData(); if(d&&d.title) status('🎵 '+d.title); }catch(e){}
+}
+function builtInOff(){
+  try{ if(window.PopMashMusic&&PopMashMusic.isOn&&PopMashMusic.isOn()) PopMashMusic.toggle(); }catch(e){}
+}
+function onState(e){
+  if(!window.YT) return;
+  if(e.data===YT.PlayerState.PLAYING){ paintPlay(true); builtInOff(); applyVolume(); nowPlayingTitle(); }
+  else if(e.data===YT.PlayerState.PAUSED){ paintPlay(false); status('Paused — tap ▶ Play to keep listening.'); }
+  else if(e.data===YT.PlayerState.BUFFERING){ status('Loading your music…'); }
+  else if(e.data===YT.PlayerState.ENDED && saved && !saved.list){ paintPlay(false); }
+}
+function onError(e){
+  paintPlay(false);
+  if(e.data===101||e.data===150) status('⚠️ That playlist/song blocks playing inside other apps. Try a Public or Unlisted playlist.');
+  else if(e.data===100) status('⚠️ Not found or private. Make the playlist Public or Unlisted, then paste the link again.');
+  else status('⚠️ YouTube could not play that. Check the link and your connection, then tap Play.');
+}
+function createPlayer(){
+  var wrap=el('ytPlayerWrap'); if(wrap) wrap.classList.remove('hidden');
+  var vars={autoplay:1,controls:1,playsinline:1,rel:0,modestbranding:1};
+  var opts={width:'100%',height:'200',host:'https://www.youtube-nocookie.com',playerVars:vars,
+    events:{onReady:function(){ playerReady=true; try{player.setLoop(true); if(shuffle&&player.setShuffle)player.setShuffle(true);}catch(e){} applyVolume(); startDuckWatch(); if(wantPlay){ try{player.playVideo();}catch(e){} } status('Your music is ready — if it does not start, tap ▶ Play.'); },
+            onStateChange:onState,onError:onError}};
+  if(saved.list){ vars.listType='playlist'; vars.list=saved.list; }
+  else { opts.videoId=saved.video; vars.loop=1; vars.playlist=saved.video; }
+  player=new YT.Player('ytPlayerMount',opts);
+}
+function ensurePlayerThenPlay(){
+  if(!saved){ openPanel(); status('Paste your playlist link first, then Save & Play.'); return; }
+  wantPlay=true;
+  if(playerReady&&player){ try{player.playVideo();}catch(e){} return; }
+  if(player){ status('Loading your music…'); return; }
+  if(window.YT&&window.YT.Player){ createPlayer(); return; }
+  if(apiLoading){ status('Loading YouTube player…'); return; }
+  apiLoading=true; status('Loading YouTube player…');
+  var prev=window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady=function(){ if(prev)try{prev();}catch(e){} apiLoading=false; if(saved&&!player) createPlayer(); };
+  var tag=document.createElement('script'); tag.src='https://www.youtube.com/iframe_api';
+  tag.onerror=function(){ apiLoading=false; status('⚠️ Could not load YouTube. Check your connection, then tap Play.'); };
+  document.head.appendChild(tag);
+  setTimeout(function(){ if(apiLoading&&!(window.YT&&window.YT.Player)){ apiLoading=false; status('⚠️ YouTube player is taking long. Tap Play to try again.'); } },12000);
+}
+function openPanel(){
+  var p=el('ytPastePanel'), t=el('ytPasteToggle');
+  if(p) p.classList.remove('hidden');
+  if(t){ t.setAttribute('aria-expanded','true'); t.textContent='🔗 Playlist link ▾'; }
+  var inp=el('ytPlaylistInput'); if(inp&&document.activeElement!==inp) inp.focus();
+}
+function init(){
+  var play=el('ytPlayBtn'); if(!play||play.dataset.ytBound) return; play.dataset.ytBound='1';
+  var inp=el('ytPlaylistInput');
+  if(saved&&inp) inp.value=saved.url||'';
+  if(saved) status(saved.list?'Your playlist is saved — tap ▶ Play.':'Your song is saved — tap ▶ Play.');
+  paintShuffle(); paintVolume(); paintPlay(false);
+  play.addEventListener('click',function(){
+    if(playerReady&&player&&player.getPlayerState){
+      var st=-1; try{st=player.getPlayerState();}catch(e){}
+      if(st===1){ wantPlay=false; try{player.pauseVideo();}catch(e){} return; }
+    }
+    ensurePlayerThenPlay();
+  });
+  el('ytNextBtn').addEventListener('click',function(){ if(playerReady&&player.nextVideo){try{player.nextVideo();}catch(e){}} else ensurePlayerThenPlay(); });
+  el('ytPrevBtn').addEventListener('click',function(){ if(playerReady&&player.previousVideo){try{player.previousVideo();}catch(e){}} else ensurePlayerThenPlay(); });
+  el('ytShuffleBtn').addEventListener('click',function(){
+    shuffle=!shuffle; saveAll(); paintShuffle();
+    if(playerReady&&player.setShuffle){ try{player.setShuffle(shuffle);}catch(e){} }
+    status('Shuffle '+(shuffle?'ON':'OFF')+'.');
+  });
+  el('ytPasteToggle').addEventListener('click',function(){
+    var p=el('ytPastePanel'), t=el('ytPasteToggle');
+    var open=p&&p.classList.contains('hidden');
+    if(open) openPanel();
+    else { if(p)p.classList.add('hidden'); if(t){t.setAttribute('aria-expanded','false');t.textContent='🔗 Playlist link ▸';} }
+  });
+  function saveAndPlay(){
+    var parsed=parseLink(inp?inp.value:'');
+    if(!parsed){ status('⚠️ That does not look like a YouTube playlist link. Copy the Share link from YouTube Music and paste it here.'); if(inp)inp.focus(); return; }
+    var changed=!saved||saved.list!==parsed.list||saved.video!==parsed.video;
+    saved=parsed; saveAll();
+    status(parsed.list?'Playlist saved — starting your music…':'Song saved — starting…');
+    if(playerReady&&player&&changed){
+      try{
+        if(parsed.list&&player.loadPlaylist) player.loadPlaylist({list:parsed.list,listType:'playlist'});
+        else if(parsed.video&&player.loadVideoById) player.loadVideoById(parsed.video);
+        wantPlay=true; applyVolume(); return;
+      }catch(e){}
+    }
+    if(player&&changed){ try{player.destroy();}catch(e){} player=null; playerReady=false;
+      var mount=el('ytPlayerMount'); if(mount) mount.innerHTML=''; }
+    ensurePlayerThenPlay();
+  }
+  el('ytSavePlayBtn').addEventListener('click',saveAndPlay);
+  if(inp) inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); saveAndPlay(); } });
+  el('ytClearBtn').addEventListener('click',function(){
+    saved=null; wantPlay=false;
+    try{localStorage.removeItem(LS_KEY);}catch(e){}
+    if(inp) inp.value='';
+    if(player){ try{player.destroy();}catch(e){} player=null; playerReady=false; }
+    var wrap=el('ytPlayerWrap'); if(wrap) wrap.classList.add('hidden');
+    var mount=el('ytPlayerMount'); if(mount) mount.innerHTML='';
+    paintPlay(false); status('Cleared. Paste a playlist link to play your own music here.');
+  });
+  var vol=el('ytVolumeRange');
+  if(vol) vol.addEventListener('input',function(){ volume=parseInt(vol.value,10)||0; paintVolume(); saveAll(); applyVolume(); });
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+window.LuminaYTMusic={parseLink:parseLink};
+})();
+</script>
+
 <nav class="popmash-home-nav popmash-home-nav-bottom" aria-label="PopMash" style="display:flex;justify-content:center;align-items:center;padding:12px 16px;margin:0 auto;box-sizing:border-box"><a id="popmash-home-bottom" class="popmash-home-link" href="https://popmash.pages.dev/?src=luminachess-home" aria-label="PopMash home" title="PopMash home" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.85)">🍿🏠 PopMash Home</a></nav>
 <script id="relay-join-watchdog">
 (function(){
@@ -11515,7 +11723,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v3.2.9 -->
+<!-- PopMash Support & Suggest popup v3.3.0 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11543,7 +11751,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.2.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.3.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
