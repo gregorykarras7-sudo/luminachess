@@ -710,7 +710,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.3.1 · Dec 29</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.3.2 · Dec 29</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -893,7 +893,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.3.1</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.3.2</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1009,7 +1009,7 @@
                 <summary class="text-sky-300">🔊 Sound &amp; Voice</summary>
                 <div class="set-body">
                     <div class="set-row"><button id="btnSoundToggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">✓ 🔊 Sounds: ON</button><span class="set-desc">Move, capture and check sounds.</span></div>
-                    <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks. Your own YouTube Music: 🎵 My Music bar above the board — paste your playlist link.</span></div>
+                    <div class="set-row"><button type="button" data-music-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">🎵 Music: ON</button><button type="button" data-music-track-btn class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition">⏭ Switch track</button><span class="set-desc">🎵 Music turns the music on or off. ⏭ Switch track only changes the song. Music gets quieter while the narrator speaks. Your own YouTube Music: 🎵 My Music pill above the board — paste your playlist link.</span></div>
                     <div class="set-row"><button id="toggleNarrator" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 transition">Narrator: OFF</button><span class="set-desc">Coach Narrator read aloud — same switch as Read Aloud on the Coach card. Coach text always shows. Setting is remembered on this device.</span></div>
                     <div>
                         <div class="set-label">🔊 Narrator volume</div>
@@ -1106,19 +1106,11 @@
                 <div id="clockBar" class="hidden" aria-label="Chess clocks"></div>
                 <!-- Mode display (Owner Dec 28): above name/Elo players bar -->
                 <div id="modeStatusBar" role="status" aria-live="polite" class="text-center text-sm font-extrabold tracking-wide text-rose-100 bg-rose-950/80 border border-rose-500/60 rounded-full px-4 py-2">🤖 Mode: Play Yourself · You play ⚪ White</div>
-<!-- Voice Status Pill (Owner Dec 29): below mode label pill, above the board -->
-        <div id="voiceStatusPill" class="hidden flex items-center justify-between gap-3 bg-rose-950/60 border border-rose-500/40 rounded-xl px-4 py-2 text-xs">
-            <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 voice-pulse"></span>
-                <span id="voiceStatusText" class="text-rose-200 font-medium">Listening for chess commands… say "e2" to light a piece, then its destination</span>
-            </div>
-            <span id="voiceTranscript" class="text-amber-300 font-mono"></span>
-        </div>
-
-                <!-- My YouTube Music bar (Owner Dec 29): paste a playlist link, play it here -->
-                <div id="ytMusicBar" class="bg-slate-900/85 border border-rose-500/40 rounded-2xl px-3 py-2" aria-label="My YouTube Music">
+                <!-- My Music pill (Owner Dec 29): collapsible, above the listening pill; paste a playlist link, play it here -->
+                <div id="ytMusicBar" class="bg-slate-900/85 border border-rose-500/40 rounded-full px-3 py-1.5" aria-label="My YouTube Music">
+                    <button type="button" id="ytMusicToggle" aria-expanded="false" aria-controls="ytMusicBody" class="w-full flex items-center justify-center gap-2 text-xs font-extrabold text-rose-200 py-0.5">🎵 My Music <span id="ytMusicArrow" aria-hidden="true">▸</span></button>
+                    <div id="ytMusicBody" class="hidden" style="margin-top:6px">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-xs font-extrabold text-rose-200 mr-1">🎵 My Music</span>
                         <button type="button" id="ytPrevBtn" aria-label="Previous song" title="Previous song" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">⏮</button>
                         <button type="button" id="ytPlayBtn" aria-label="Play my playlist" title="Play / pause my playlist" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition">▶ Play</button>
                         <button type="button" id="ytNextBtn" aria-label="Next song" title="Next song" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">⏭</button>
@@ -1141,11 +1133,21 @@
                         </div>
                         <p class="set-desc" style="margin-top:5px">In YouTube Music: open your playlist → Share → Copy link, then paste it here. The playlist must be <strong>Public</strong> or <strong>Unlisted</strong> — Private and Liked Music can't play inside other apps. Saved on this device only. Music gets quieter while the narrator speaks, and the built-in music turns off while yours plays.</p>
                     </div>
+                    </div>
                     <div id="ytPlayerWrap" class="hidden" style="margin-top:8px">
                         <div id="ytPlayerMount" style="width:100%;max-width:420px;height:200px;margin:0 auto;border-radius:12px;overflow:hidden;background:#000"></div>
                         <p class="set-desc" style="margin-top:4px;text-align:center">Small player stays visible while your music plays — that's YouTube's rule for embedded music.</p>
                     </div>
                 </div>
+<!-- Voice Status Pill (Owner Dec 29): below the My Music pill, above the board -->
+        <div id="voiceStatusPill" class="hidden flex items-center justify-between gap-3 bg-rose-950/60 border border-rose-500/40 rounded-xl px-4 py-2 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 voice-pulse"></span>
+                <span id="voiceStatusText" class="text-rose-200 font-medium">Listening for chess commands… say "e2" to light a piece, then its destination</span>
+            </div>
+            <span id="voiceTranscript" class="text-amber-300 font-mono"></span>
+        </div>
+
                 <div id="boardPlayers" class="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-900/75 border border-slate-700/60 rounded-xl text-xs font-extrabold" aria-label="Players and Elo ratings"><span id="boardPlayerTop" class="truncate text-slate-200">⚫ Black</span><span class="text-slate-500 shrink-0">vs</span><span id="boardPlayerBottom" class="truncate text-amber-200 text-right">⚪ You · 1000 Elo</span></div>
                 <div id="capturedTop" class="flex items-center justify-between gap-2 px-1 text-lg leading-none min-h-[24px]"></div>
                 <div class="board-with-engine">
@@ -9206,7 +9208,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.3.1';
+const APP_VERSION = 'v3.3.2';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11462,13 +11464,26 @@ function ensurePlayerThenPlay(){
   setTimeout(function(){ if(apiLoading&&!(window.YT&&window.YT.Player)){ apiLoading=false; status('⚠️ YouTube player is taking long. Tap Play to try again.'); } },12000);
 }
 function openPanel(){
+  if(typeof setMusicOpen==='function') setMusicOpen(true);
   var p=el('ytPastePanel'), t=el('ytPasteToggle');
   if(p) p.classList.remove('hidden');
   if(t){ t.setAttribute('aria-expanded','true'); t.textContent='🔗 Playlist link ▾'; }
   var inp=el('ytPlaylistInput'); if(inp&&document.activeElement!==inp) inp.focus();
 }
+function setMusicOpen(open){
+  var body=el('ytMusicBody'), t=el('ytMusicToggle'), bar=el('ytMusicBar'), arrow=el('ytMusicArrow');
+  if(body) body.classList.toggle('hidden',!open);
+  if(t) t.setAttribute('aria-expanded',open?'true':'false');
+  if(arrow) arrow.textContent=open?'▾':'▸';
+  if(bar) bar.style.borderRadius=open?'16px':'999px';
+  try{localStorage.setItem('luminachess_ytmusic_open',open?'1':'0');}catch(e){}
+}
 function init(){
   var play=el('ytPlayBtn'); if(!play||play.dataset.ytBound) return; play.dataset.ytBound='1';
+  var mt=el('ytMusicToggle');
+  if(mt){ var wasOpen=false; try{wasOpen=localStorage.getItem('luminachess_ytmusic_open')==='1';}catch(e){}
+    setMusicOpen(wasOpen);
+    mt.addEventListener('click',function(){ var b=el('ytMusicBody'); setMusicOpen(!!(b&&b.classList.contains('hidden'))); }); }
   var inp=el('ytPlaylistInput');
   if(saved&&inp) inp.value=saved.url||'';
   if(saved) status(saved.list?'Your playlist is saved — tap ▶ Play.':'Your song is saved — tap ▶ Play.');
@@ -11729,7 +11744,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v3.3.1 -->
+<!-- PopMash Support & Suggest popup v3.3.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11757,7 +11772,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.3.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.3.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
