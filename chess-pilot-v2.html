@@ -710,7 +710,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v3.4.0 · Dec 30</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v3.4.1 · Dec 30</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -893,7 +893,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.4.0</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.4.1</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -2467,7 +2467,7 @@ function narrate(text, forceSpeak = false, kind = '', spokenText = null) {
         voiceEchoUntil = Date.now() + w * 550 + 2500;
         voiceNarratorPaused = false;
     }
-    hintAudioSession('transient'); // narrator: duck other audio, don't pause it, where the platform allows
+    hintAudioSession(voiceActive ? 'ambient' : 'transient'); // v3.4.1: voice ON = stay ambient/mixing, never flip focus per narrator line
     try {
         window.speechSynthesis.cancel();
         const voice = pickNarratorVoice();
@@ -2523,7 +2523,7 @@ let voiceWindowFocused = true; // v3.2.2: mic only while in the app (visible AND
 let voiceAudioCaptureRetries = 0, voiceDeviceTimer = null;
 let voiceWatchdogTimer = null, voiceAudioLive = false, voiceSessionStartedAt = 0, voiceLastSoundAt = 0, voiceDeadRestarts = 0;
 let voiceRapidEnds = 0; // backoff if Chrome keeps ending sessions instantly (v2.8.5)
-let voiceEndExpectedAt = 0, voiceStartRetries = 0; // v3.4.0: no-speech end pending / silent-start retries
+let voiceEndExpectedAt = 0, voiceStartRetries = 0; // v3.4.1: no-speech end pending / silent-start retries
 let voiceInterimAlt = '', voiceInterimTimer = null, voiceInterimActedAlt = '', voiceInterimActedUntil = 0; // v3.2.2 stable-interim commands
 let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
 let voicePendingCapture = null; // ambiguous voice capture options awaiting a square answer
@@ -2539,7 +2539,7 @@ try { voiceRememberedOn = localStorage.getItem('luminachess_voice_on') === 'true
 // acts fast; OFF = narrator finishes before the command acts.
 let voiceInterruptNarrator = true;
 try { voiceInterruptNarrator = localStorage.getItem('luminachess_voice_interrupt_narrator') !== 'false'; } catch (_) {}
-// Always-listening voice (v3.4.0, owner correction): the listening
+// Always-listening voice (v3.4.1, owner correction): the listening
 // pill is status only, never a tap-to-talk toggle. When voice is ON
 // the mic keeps listening in-app (enter/refresh included) while
 // background music plays. Recognition-only: no getUserMedia stream
@@ -2549,9 +2549,15 @@ try { voiceInterruptNarrator = localStorage.getItem('luminachess_voice_interrupt
 // navigator.audioSession hints below (ambient/transient) are the
 // only lever a page has, and support is limited/experimental.
 try { localStorage.removeItem('luminachess_voice_music_friendly'); } catch (_) {}
+let audioSessionHint = '';
 function hintAudioSession(type) {
     // Where supported, tell the platform our audio should mix/duck
     // rather than take over. Harmless no-op where unsupported.
+    // v3.4.1: set it ONCE per change — re-hinting on every mic start
+    // and every narrator line churned Android audio focus, which is
+    // what kept shutting Gregory's music off. Music + mic both stay.
+    if (type === audioSessionHint) return;
+    audioSessionHint = type;
     try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (_) {}
 }
 let voiceDeferredRun = null, voiceDeferredTimer = null;
@@ -5609,7 +5615,7 @@ function startVoiceRecognition() {
     renderIndicatorLights();
     // Some browsers silently refuse a start (no onstart, no error) —
     // e.g. the restart after Chrome's no-speech timeout during a long
-    // think. Don't sit dead until a tap (v3.4.0): retry automatically
+    // think. Don't sit dead until a tap (v3.4.1): retry automatically
     // a few times, then admit it and let the first tap retry.
     clearTimeout(voiceStartTimer);
     voiceStartTimer = setTimeout(() => {
@@ -5618,15 +5624,15 @@ function startVoiceRecognition() {
             voiceStarting = false;
             voiceStartRetries++;
             try { if (recognition.abort) recognition.abort(); } catch (_) {}
-            if (voiceStartRetries <= 5 && !voiceBlocked && !voiceSuspended && voiceInApp()) {
+            if (voiceStartRetries <= 3 && !voiceBlocked && !voiceSuspended && voiceInApp()) {
                 updateVoiceMicStatus('Voice reconnecting…');
-                scheduleVoiceStart(250);
+                scheduleVoiceStart(900);
             } else {
                 updateVoiceMicStatus('Voice remembered ON — tap anywhere to start the mic.');
             }
             renderIndicatorLights();
         }
-    }, 2500);
+    }, 4500);
     hintAudioSession('ambient'); // mix with other audio where supported; Android may still pause it while listening
     try {
         recognition.start();
@@ -5803,22 +5809,28 @@ function watchVoiceDeviceChanges() {
     watchVoiceDeviceChanges.done = true;
     navigator.mediaDevices.addEventListener('devicechange', () => {
         if (!voiceActive || voiceSuspended || !voiceInApp()) return;
-        // Audio device changed while listening: restart recognition
-        // so it picks up the new default route. No mic stream.
+        // v3.4.1: a device change (headphones, music route) must NOT
+        // restart a healthy listening session — every restart grabs
+        // audio focus and shuts the music off. Only revive a session
+        // that is actually down; a live one keeps listening as-is.
         clearTimeout(voiceDeviceTimer);
         voiceDeviceTimer = setTimeout(() => {
             if (!voiceActive || voiceSuspended || !voiceInApp()) return;
-            restartRecognitionSoon();
+            if (voiceRunning && voiceAudioLive) return; // healthy: leave mic AND music alone
+            if (!voiceRunning && !voiceStarting) scheduleVoiceStart(250);
         }, 1500);
     });
 }
-// Watchdog / keepalive (v3.4.0): voice ON means keeps listening, no
-// timeout — including after a long quiet think. Every 750ms: no
-// session running/starting -> start one; start stuck 3s -> abort +
-// retry; end announced but onend missing 1.2s -> force restart;
-// audio never came up in 4s -> restart; 40s of silence -> cycle a
-// fresh session before Chrome's no-speech kill leaves a zombie.
-// No getUserMedia stream is held.
+// Watchdog / keepalive (v3.4.1): voice ON means keeps listening AND
+// music keeps playing — both, no tradeoff. A healthy continuous
+// session is NEVER cycled on a timer: the v3.4.1 40s quiet-cycle
+// restart grabbed audio focus every 40s and shut Gregory's music
+// off. Long quiet think: Chrome either keeps the session (it hears
+// the move first try) or ends it itself (onend/no-speech restarts
+// it). The watchdog only revives a session that is actually down:
+// none running -> start; start stuck 6s -> abort + retry; end
+// announced but onend missing 2.5s -> force restart; audio never
+// came up in 8s -> restart. No getUserMedia stream is held.
 function stopVoiceWatchdog() { clearInterval(voiceWatchdogTimer); voiceWatchdogTimer = null; }
 function startVoiceWatchdog() {
     stopVoiceWatchdog();
@@ -5828,27 +5840,27 @@ function startVoiceWatchdog() {
         if (!voiceInApp()) { suspendVoiceForExit(); return; } // missed exit event: mic off now
         if (voiceSuspended) return;
         const now = Date.now();
-        // Interim dedupe expires (v3.4.0): repeating the same command
+        // Interim dedupe expires (v3.4.1): repeating the same command
         // after a long think must act again, never stay blocked.
         if (voiceInterimActedAlt && now >= voiceInterimActedUntil) voiceInterimActedAlt = '';
         if (!voiceRunning && !voiceStarting) { scheduleVoiceStart(0); return; }
-        if (voiceStarting && voiceStartAttemptAt && now - voiceStartAttemptAt > 3000) {
+        if (voiceStarting && voiceStartAttemptAt && now - voiceStartAttemptAt > 6000) {
             voiceStarting = false;
             try { if (recognition.abort) recognition.abort(); else recognition.stop(); } catch (_) {}
-            scheduleVoiceStart(150);
+            scheduleVoiceStart(600);
             return;
         }
         // no-speech/aborted/audioend said the session is ending but
         // onend never landed: force the restart instead of trusting
         // a stale 'running' flag while Gregory repeats himself.
-        if (voiceRunning && voiceEndExpectedAt && now - voiceEndExpectedAt > 1200) {
+        if (voiceRunning && voiceEndExpectedAt && now - voiceEndExpectedAt > 2500) {
             voiceEndExpectedAt = 0;
             restartRecognitionSoon();
             return;
         }
         // Session started but audio never came up: dead, restart fast
         // (was 12s — a whole repeated command lost in that window).
-        const deadSession = voiceRunning && !voiceAudioLive && voiceSessionStartedAt && now - voiceSessionStartedAt > 4000;
+        const deadSession = voiceRunning && !voiceAudioLive && voiceSessionStartedAt && now - voiceSessionStartedAt > 8000;
         if (deadSession) {
             voiceDeadRestarts++;
             voiceLastSoundAt = now; voiceSessionStartedAt = now; voiceAudioLive = false;
@@ -5859,18 +5871,9 @@ function startVoiceWatchdog() {
             restartRecognitionSoon();
             return;
         }
-        // Long quiet think (v3.4.0): Chrome kills/zombifies continuous
-        // sessions after silence, and onaudiostart fired once at the
-        // start, so a dead session looked 'live' forever. Cycle a
-        // fresh session after 40s with no sound/result — a ~100ms
-        // controlled gap now beats a deaf mic when he finally speaks.
-        if (voiceRunning && voiceAudioLive && voiceSessionStartedAt &&
-            now - voiceSessionStartedAt > 40000 && voiceLastSoundAt &&
-            now - voiceLastSoundAt > 40000) {
-            voiceLastSoundAt = now; // don't re-cycle while restarting
-            restartRecognitionSoon();
-        }
-    }, 750);
+        // No quiet-cycle (v3.4.1): silence alone never restarts the
+        // mic. voiceLastSoundAt is bookkeeping only now.
+    }, 2000);
 }
 function setupVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -5914,7 +5917,7 @@ function setupVoice() {
     recognition.onsoundstart = voiceAudioEvent;
     recognition.onspeechstart = voiceAudioEvent;
     // Session winding down: if onend doesn't follow promptly the
-    // watchdog forces the restart (v3.4.0).
+    // watchdog forces the restart (v3.4.1).
     const voiceEndEvent = () => { if (voiceRunning) voiceEndExpectedAt = Date.now(); };
     recognition.onaudioend = voiceEndEvent;
     recognition.onsoundend = () => { voiceLastSoundAt = Date.now(); };
@@ -5976,7 +5979,7 @@ function setupVoice() {
                     (interimBest.alt !== voiceInterimActedAlt ||
                      Date.now() >= voiceInterimActedUntil)) {
                     // Re-arm even for the same words as last time once
-                    // the dedupe window passed (v3.4.0): a repeat after
+                    // the dedupe window passed (v3.4.1): a repeat after
                     // a long think is a new command, not an echo.
                     if (voiceInterimAlt !== interimBest.alt || !voiceInterimTimer) {
                         voiceInterimAlt = interimBest.alt;
@@ -6087,11 +6090,11 @@ function setupVoice() {
         // keeps ending instantly, so the mic doesn't slam on/off.
         if (voiceActive && !voiceBlocked && !voiceSuspended && voiceInApp()) {
             const lived = voiceSessionStartedAt ? Date.now() - voiceSessionStartedAt : 0;
-            voiceRapidEnds = (lived && lived < 1200) ? Math.min(voiceRapidEnds + 1, 4) : 0;
+            voiceRapidEnds = (lived && lived < 1200) ? Math.min(voiceRapidEnds + 1, 5) : 0;
             // Keeps listening (v3.2.2): restart near-instantly so a
             // command spoken right after Chrome ends a session (its
             // no-speech timeout) is still caught; backoff caps 400ms.
-            scheduleVoiceStart(voiceRapidEnds ? Math.min(50 * Math.pow(2, voiceRapidEnds), 400) : 50);
+            scheduleVoiceStart(voiceRapidEnds ? Math.min(100 * Math.pow(2, voiceRapidEnds), 2000) : 50);
         }
     };
     recognition.onerror = (e) => {
@@ -6107,7 +6110,7 @@ function setupVoice() {
         // Routine while listening on Android: keep voice ON, onend restarts.
         if (err === 'no-speech' || err === 'aborted') {
             // onend should follow and restart in 50ms; if it never
-            // lands the watchdog forces it after 1.2s (v3.4.0).
+            // lands the watchdog forces it after 1.2s (v3.4.1).
             if (voiceRunning) voiceEndExpectedAt = Date.now();
             return;
         }
@@ -6117,7 +6120,11 @@ function setupVoice() {
             voiceAudioCaptureRetries++;
             const el = document.getElementById('voiceStatusText');
             if (el) el.textContent = 'Voice reconnecting…';
-            restartRecognitionSoon();
+            // v3.4.1: don't abort+restart here (that double-restarted
+            // with onend and killed the music twice). onend restarts
+            // it; if onend never lands, the watchdog forces it.
+            if (voiceRunning) voiceEndExpectedAt = Date.now();
+            else scheduleVoiceStart(600);
             return;
         }
         // Mic blocked/permission: voice stays remembered ON (amber
@@ -9457,7 +9464,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.4.0';
+const APP_VERSION = 'v3.4.1';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11206,7 +11213,7 @@ function init() {
     const _interruptBtn = document.getElementById('toggleVoiceInterrupt');
     if (_interruptBtn) _interruptBtn.addEventListener('click', () => setVoiceInterruptNarrator(!voiceInterruptNarrator));
     updateVoiceInterruptUI();
-    // Listening pill is status only (v3.4.0) — no tap-to-talk.
+    // Listening pill is status only (v3.4.1) — no tap-to-talk.
     const _voiceLight = document.getElementById('voiceLight');
     if (_voiceLight) _voiceLight.addEventListener('click', () => setVoiceOn(!voiceActive));
     const _narratorLight = document.getElementById('narratorLight');
@@ -11650,7 +11657,7 @@ paint();
 'use strict';
 var LS_KEY='luminachess_yt_music_v1', LS_VOL='luminachess_yt_volume_v1', LS_SHUF='luminachess_yt_shuffle_v1',
     LS_OPEN='luminachess_ytmusic_open', LS_PASTE='luminachess_ytpaste_open', LS_RESUME='luminachess_yt_resume_v1';
-var player=null, playerReady=false, apiLoading=false, wantPlay=false, duckTimer=null, wasDucked=false;
+var player=null, playerReady=false, apiLoading=false, wantPlay=false, duckTimer=null, wasDucked=false, autoResumeTimer=null, lastAutoResumeAt=0;
 var saved=null, volume=70, shuffle=false;
 var resume={wasPlaying:false,index:0,time:0,title:'',videoId:'',list:'',video:''}, resumePending=false, stateTimer=null;
 try{ saved=JSON.parse(localStorage.getItem(LS_KEY)||'null'); }catch(e){ saved=null; }
@@ -11737,6 +11744,22 @@ function onState(e){
   else if(e.data===YT.PlayerState.PAUSED){
     paintPlay(false);
     if(resumePending){ status(resumeStatus()); }
+    else if(wantPlay){
+      /* v3.4.1 music + mic BOTH: Gregory didn't pause this — the mic
+         grabbing audio focus (or the system) did. His tap is the only
+         pause that counts (it clears wantPlay first). Keep wasPlaying
+         true and bring the music back by itself, gently throttled so
+         it never fights the mic in a tight loop. */
+      captureState(true);
+      status('🎵 Music paused by the mic — bringing it back…');
+      if(!autoResumeTimer){
+        var wait=Math.max(700, 4000-(Date.now()-lastAutoResumeAt));
+        autoResumeTimer=setTimeout(function(){
+          autoResumeTimer=null; lastAutoResumeAt=Date.now();
+          if(wantPlay&&playerReady&&player){ try{player.playVideo();}catch(err){} }
+        },wait);
+      }
+    }
     else { captureState(false); status('Paused — tap ▶ Play to keep listening.'); }
   }
   else if(e.data===YT.PlayerState.CUED){ paintPlay(false); if(resumePending) status(resumeStatus()); }
@@ -11838,7 +11861,7 @@ function init(){
   play.addEventListener('click',function(){
     if(playerReady&&player&&player.getPlayerState){
       var st=-1; try{st=player.getPlayerState();}catch(e){}
-      if(st===1){ wantPlay=false; resumePending=false; captureState(false); try{player.pauseVideo();}catch(e){} return; }
+      if(st===1){ wantPlay=false; resumePending=false; clearTimeout(autoResumeTimer); autoResumeTimer=null; captureState(false); try{player.pauseVideo();}catch(e){} return; }
     }
     ensurePlayerThenPlay();
   });
@@ -11876,7 +11899,7 @@ function init(){
   el('ytSavePlayBtn').addEventListener('click',saveAndPlay);
   if(inp) inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); saveAndPlay(); } });
   el('ytClearBtn').addEventListener('click',function(){
-    saved=null; wantPlay=false; resumePending=false;
+    saved=null; wantPlay=false; resumePending=false; clearTimeout(autoResumeTimer); autoResumeTimer=null;
     resume={wasPlaying:false,index:0,time:0,title:'',videoId:'',list:'',video:''};
     try{localStorage.removeItem(LS_KEY);localStorage.removeItem(LS_RESUME);}catch(e){}
     if(inp) inp.value='';
@@ -12093,7 +12116,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v3.4.0 -->
+<!-- PopMash Support & Suggest popup v3.4.1 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -12121,7 +12144,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.4.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.4.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
