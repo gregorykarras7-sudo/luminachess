@@ -1,7 +1,7 @@
 // LuminaChess / Chess Pilot v2 service worker
 // Network-first for HTML pages (updates land on reopen), cache-first for
 // static assets (icons, manifests, CDN). Bump CACHE_VERSION on updates.
-const CACHE_VERSION = 'luminachess-v3.2.5';
+const CACHE_VERSION = 'luminachess-v3.2.6';
 const DAILY_NOTIFY_CACHE = 'luminachess-notify-v2';
 const PRECACHE = [
   './index.html',
