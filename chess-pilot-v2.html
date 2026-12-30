@@ -710,7 +710,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v3.3.6 · Dec 30</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v3.3.7 · Dec 30</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -893,7 +893,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.3.6</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.3.7</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1139,6 +1139,27 @@
                         <p class="set-desc" style="margin-top:4px;text-align:center">Small player stays visible while your music plays — that's YouTube's rule for embedded music.</p>
                     </div>
                 </div>
+<script>
+/* Restore My Music expanded state before first paint (refresh must not shut the tab). */
+(function(){try{
+  var open=localStorage.getItem('luminachess_ytmusic_open')==='1';
+  var resume=null; try{resume=JSON.parse(localStorage.getItem('luminachess_yt_resume_v1')||'null');}catch(e){}
+  if(resume&&resume.wasPlaying) open=true;
+  if(open){
+    var b=document.getElementById('ytMusicBody'),t=document.getElementById('ytMusicToggle'),
+        bar=document.getElementById('ytMusicBar'),a=document.getElementById('ytMusicArrow');
+    if(b)b.classList.remove('hidden');
+    if(t)t.setAttribute('aria-expanded','true');
+    if(a)a.textContent='\u25be';
+    if(bar)bar.style.borderRadius='16px';
+    if(localStorage.getItem('luminachess_ytpaste_open')==='1'){
+      var p=document.getElementById('ytPastePanel'),pt=document.getElementById('ytPasteToggle');
+      if(p)p.classList.remove('hidden');
+      if(pt){pt.setAttribute('aria-expanded','true');pt.textContent='\ud83d\udd17 Playlist link \u25be';}
+    }
+  }
+}catch(e){}})();
+</script>
 <!-- Voice Status Pill (Owner Dec 29): below the My Music pill, above the board -->
         <div id="voiceStatusPill" class="hidden flex items-center justify-between gap-3 bg-rose-950/60 border border-rose-500/40 rounded-xl px-4 py-2 text-xs">
             <div class="flex items-center gap-2">
@@ -9365,7 +9386,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.3.6';
+const APP_VERSION = 'v3.3.7';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11554,14 +11575,54 @@ paint();
 <script>
 (function(){
 'use strict';
-var LS_KEY='luminachess_yt_music_v1', LS_VOL='luminachess_yt_volume_v1', LS_SHUF='luminachess_yt_shuffle_v1';
+var LS_KEY='luminachess_yt_music_v1', LS_VOL='luminachess_yt_volume_v1', LS_SHUF='luminachess_yt_shuffle_v1',
+    LS_OPEN='luminachess_ytmusic_open', LS_PASTE='luminachess_ytpaste_open', LS_RESUME='luminachess_yt_resume_v1';
 var player=null, playerReady=false, apiLoading=false, wantPlay=false, duckTimer=null, wasDucked=false;
 var saved=null, volume=70, shuffle=false;
+var resume={wasPlaying:false,index:0,time:0,title:'',videoId:'',list:'',video:''}, resumePending=false, stateTimer=null;
 try{ saved=JSON.parse(localStorage.getItem(LS_KEY)||'null'); }catch(e){ saved=null; }
 try{ var v=parseInt(localStorage.getItem(LS_VOL),10); if(!isNaN(v)) volume=Math.max(0,Math.min(100,v)); shuffle=localStorage.getItem(LS_SHUF)==='on'; }catch(e){}
+try{ var r=JSON.parse(localStorage.getItem(LS_RESUME)||'null');
+  if(r&&saved&&(r.list||'')===(saved.list||'')&&(r.video||'')===(saved.video||'')){
+    resume.wasPlaying=!!r.wasPlaying;
+    resume.index=Math.max(0,parseInt(r.index,10)||0);
+    resume.time=Math.max(0,Math.floor(Number(r.time)||0));
+    resume.title=String(r.title||''); resume.videoId=String(r.videoId||'');
+    resume.list=saved.list||''; resume.video=saved.video||'';
+  }
+}catch(e){}
 function el(id){ return document.getElementById(id); }
 function status(msg){ var s=el('ytMusicStatus'); if(s){ s.textContent=msg; s.title=msg; } }
-function paintPlay(playing){ var b=el('ytPlayBtn'); if(b) b.textContent=playing?'⏸ Pause':'▶ Play'; }
+function paintPlay(playing){ var b=el('ytPlayBtn'); if(!b) return;
+  b.textContent=playing?'⏸ Pause':(resumePending?'▶ Resume':'▶ Play');
+  b.style.boxShadow=(!playing&&resumePending)?'0 0 0 3px rgba(244,63,94,.55)':'';
+}
+function saveResume(){
+  if(!saved) return;
+  resume.list=saved.list||''; resume.video=saved.video||'';
+  try{ localStorage.setItem(LS_RESUME,JSON.stringify(resume)); }catch(e){}
+}
+function captureState(wasPlaying){
+  if(typeof wasPlaying==='boolean') resume.wasPlaying=wasPlaying;
+  if(playerReady&&player){
+    try{ var ix=player.getPlaylistIndex&&player.getPlaylistIndex(); if(isFinite(ix)&&ix>=0) resume.index=ix; }catch(e){}
+    try{ var t=player.getCurrentTime&&player.getCurrentTime(); if(isFinite(t)&&t>=0) resume.time=Math.floor(t); }catch(e){}
+    try{ var d=player.getVideoData&&player.getVideoData(); if(d){ if(d.title)resume.title=d.title; if(d.video_id)resume.videoId=d.video_id; } }catch(e){}
+  }
+  saveResume();
+}
+function startStateWatch(){
+  if(stateTimer) return;
+  stateTimer=setInterval(function(){
+    if(playerReady&&player&&player.getPlayerState){
+      var st=-1; try{st=player.getPlayerState();}catch(e){}
+      if(st===1) captureState(true);
+    }
+  },2000);
+}
+function resumeStatus(){
+  return '↩️ Your music was playing'+(resume.title?' — '+resume.title:'')+'. Tap ▶ Resume to keep listening.';
+}
 function paintShuffle(){ var b=el('ytShuffleBtn'); if(b){ b.setAttribute('aria-pressed',shuffle?'true':'false'); b.style.opacity=shuffle?'1':'0.6'; b.title='Shuffle '+(shuffle?'ON':'OFF'); } }
 function paintVolume(){ var r=el('ytVolumeRange'), t=el('ytVolumeValue'); if(r) r.value=volume; if(t) t.textContent=volume+'%'; }
 function parseLink(raw){
@@ -11599,10 +11660,15 @@ function builtInOff(){
 }
 function onState(e){
   if(!window.YT) return;
-  if(e.data===YT.PlayerState.PLAYING){ paintPlay(true); builtInOff(); applyVolume(); nowPlayingTitle(); }
-  else if(e.data===YT.PlayerState.PAUSED){ paintPlay(false); status('Paused — tap ▶ Play to keep listening.'); }
-  else if(e.data===YT.PlayerState.BUFFERING){ status('Loading your music…'); }
-  else if(e.data===YT.PlayerState.ENDED && saved && !saved.list){ paintPlay(false); }
+  if(e.data===YT.PlayerState.PLAYING){ resumePending=false; wantPlay=true; paintPlay(true); builtInOff(); applyVolume(); nowPlayingTitle(); captureState(true); startStateWatch(); }
+  else if(e.data===YT.PlayerState.PAUSED){
+    paintPlay(false);
+    if(resumePending){ status(resumeStatus()); }
+    else { captureState(false); status('Paused — tap ▶ Play to keep listening.'); }
+  }
+  else if(e.data===YT.PlayerState.CUED){ paintPlay(false); if(resumePending) status(resumeStatus()); }
+  else if(e.data===YT.PlayerState.BUFFERING){ if(!resumePending) status('Loading your music…'); }
+  else if(e.data===YT.PlayerState.ENDED && saved && !saved.list){ resumePending=false; paintPlay(false); captureState(false); }
 }
 function onError(e){
   paintPlay(false);
@@ -11610,36 +11676,62 @@ function onError(e){
   else if(e.data===100) status('⚠️ Not found or private. Make the playlist Public or Unlisted, then paste the link again.');
   else status('⚠️ YouTube could not play that. Check the link and your connection, then tap Play.');
 }
-function createPlayer(){
+function createPlayer(cueOnly){
   var wrap=el('ytPlayerWrap'); if(wrap) wrap.classList.remove('hidden');
-  var vars={autoplay:1,controls:1,playsinline:1,rel:0,modestbranding:1};
+  var vars={autoplay:cueOnly?0:1,controls:1,playsinline:1,rel:0,modestbranding:1};
+  if(resume.time>0) vars.start=resume.time;
+  if(saved&&saved.list&&resume.index>0) vars.index=resume.index;
   var opts={width:'100%',height:'200',host:'https://www.youtube-nocookie.com',playerVars:vars,
-    events:{onReady:function(){ playerReady=true; try{player.setLoop(true); if(shuffle&&player.setShuffle)player.setShuffle(true);}catch(e){} applyVolume(); startDuckWatch(); if(wantPlay){ try{player.playVideo();}catch(e){} } status('Your music is ready — if it does not start, tap ▶ Play.'); },
+    events:{onReady:function(ev){ if(ev&&ev.target) player=ev.target; playerReady=true; try{player.setLoop(true); if(shuffle&&player.setShuffle)player.setShuffle(true);}catch(e){} applyVolume(); startDuckWatch();
+      if(cueOnly&&resumePending){
+        /* Browsers block sound autoplay after refresh: cue at the saved
+           track/time and wait for Gregory's tap instead of forcing play. */
+        try{
+          if(saved.list&&player.cuePlaylist) player.cuePlaylist({list:saved.list,listType:'playlist',index:resume.index,startSeconds:resume.time});
+          else if(saved.video&&player.cueVideoById) player.cueVideoById({videoId:saved.video,startSeconds:resume.time});
+        }catch(e){}
+        paintPlay(false); status(resumeStatus());
+      } else if(wantPlay){ try{player.playVideo();}catch(e){} status('Your music is ready — if it does not start, tap ▶ Play.'); }
+      else status('Your music is ready — tap ▶ Play.');
+    },
             onStateChange:onState,onError:onError}};
   if(saved.list){ vars.listType='playlist'; vars.list=saved.list; }
   else { opts.videoId=saved.video; vars.loop=1; vars.playlist=saved.video; }
   player=new YT.Player('ytPlayerMount',opts);
 }
+function loadApi(cueOnly){
+  if(player) return;
+  if(window.YT&&window.YT.Player){ createPlayer(cueOnly); return; }
+  if(apiLoading) return;
+  apiLoading=true;
+  var prev=window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady=function(){ if(prev)try{prev();}catch(e){} apiLoading=false; if(saved&&!player) createPlayer(cueOnly||resumePending); };
+  var tag=document.createElement('script'); tag.src='https://www.youtube.com/iframe_api';
+  tag.onerror=function(){ apiLoading=false; status(resumePending?resumeStatus():'⚠️ Could not load YouTube. Check your connection, then tap Play.'); };
+  document.head.appendChild(tag);
+  setTimeout(function(){ if(apiLoading&&!(window.YT&&window.YT.Player)){ apiLoading=false; if(!resumePending) status('⚠️ YouTube player is taking long. Tap Play to try again.'); } },12000);
+}
 function ensurePlayerThenPlay(){
   if(!saved){ openPanel(); status('Paste your playlist link first, then Save & Play.'); return; }
-  wantPlay=true;
+  resumePending=false; wantPlay=true; paintPlay(false);
   if(playerReady&&player){ try{player.playVideo();}catch(e){} return; }
   if(player){ status('Loading your music…'); return; }
-  if(window.YT&&window.YT.Player){ createPlayer(); return; }
-  if(apiLoading){ status('Loading YouTube player…'); return; }
-  apiLoading=true; status('Loading YouTube player…');
-  var prev=window.onYouTubeIframeAPIReady;
-  window.onYouTubeIframeAPIReady=function(){ if(prev)try{prev();}catch(e){} apiLoading=false; if(saved&&!player) createPlayer(); };
-  var tag=document.createElement('script'); tag.src='https://www.youtube.com/iframe_api';
-  tag.onerror=function(){ apiLoading=false; status('⚠️ Could not load YouTube. Check your connection, then tap Play.'); };
-  document.head.appendChild(tag);
-  setTimeout(function(){ if(apiLoading&&!(window.YT&&window.YT.Player)){ apiLoading=false; status('⚠️ YouTube player is taking long. Tap Play to try again.'); } },12000);
+  status('Loading YouTube player…');
+  loadApi(false);
+}
+function preloadResume(){
+  if(!saved||!resume.wasPlaying) return;
+  resumePending=true; wantPlay=false;
+  setMusicOpen(true);
+  paintPlay(false); status(resumeStatus());
+  loadApi(true);
 }
 function openPanel(){
   if(typeof setMusicOpen==='function') setMusicOpen(true);
   var p=el('ytPastePanel'), t=el('ytPasteToggle');
   if(p) p.classList.remove('hidden');
   if(t){ t.setAttribute('aria-expanded','true'); t.textContent='🔗 Playlist link ▾'; }
+  try{localStorage.setItem(LS_PASTE,'1');}catch(e){}
   var inp=el('ytPlaylistInput'); if(inp&&document.activeElement!==inp) inp.focus();
 }
 function setMusicOpen(open){
@@ -11648,27 +11740,37 @@ function setMusicOpen(open){
   if(t) t.setAttribute('aria-expanded',open?'true':'false');
   if(arrow) arrow.textContent=open?'▾':'▸';
   if(bar) bar.style.borderRadius=open?'16px':'999px';
-  try{localStorage.setItem('luminachess_ytmusic_open',open?'1':'0');}catch(e){}
+  try{localStorage.setItem(LS_OPEN,open?'1':'0');}catch(e){}
 }
 function init(){
   var play=el('ytPlayBtn'); if(!play||play.dataset.ytBound) return; play.dataset.ytBound='1';
   var mt=el('ytMusicToggle');
-  if(mt){ var wasOpen=false; try{wasOpen=localStorage.getItem('luminachess_ytmusic_open')==='1';}catch(e){}
-    setMusicOpen(wasOpen);
+  if(mt){ var wasOpen=false; try{wasOpen=localStorage.getItem(LS_OPEN)==='1';}catch(e){}
+    setMusicOpen(wasOpen||!!(saved&&resume.wasPlaying));
     mt.addEventListener('click',function(){ var b=el('ytMusicBody'); setMusicOpen(!!(b&&b.classList.contains('hidden'))); }); }
   var inp=el('ytPlaylistInput');
-  if(saved&&inp) inp.value=saved.url||'';
-  if(saved) status(saved.list?'Your playlist is saved — tap ▶ Play.':'Your song is saved — tap ▶ Play.');
+  if(saved&&inp) inp.value=saved.url||(saved.list?('https://music.youtube.com/playlist?list='+saved.list):('https://www.youtube.com/watch?v='+saved.video));
+  /* Restore the Playlist link panel too, without stealing focus on refresh. */
+  try{ if(localStorage.getItem(LS_PASTE)==='1'){
+    var pp=el('ytPastePanel'),pt=el('ytPasteToggle');
+    if(pp)pp.classList.remove('hidden');
+    if(pt){pt.setAttribute('aria-expanded','true');pt.textContent='🔗 Playlist link ▾';}
+  } }catch(e){}
+  if(saved&&resume.wasPlaying){ resumePending=true; status(resumeStatus()); }
+  else if(saved) status(saved.list?'Your playlist is saved — tap ▶ Play.':'Your song is saved — tap ▶ Play.');
   paintShuffle(); paintVolume(); paintPlay(false);
+  preloadResume();
+  window.addEventListener('pagehide',function(){ captureState(); });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) captureState(); });
   play.addEventListener('click',function(){
     if(playerReady&&player&&player.getPlayerState){
       var st=-1; try{st=player.getPlayerState();}catch(e){}
-      if(st===1){ wantPlay=false; try{player.pauseVideo();}catch(e){} return; }
+      if(st===1){ wantPlay=false; resumePending=false; captureState(false); try{player.pauseVideo();}catch(e){} return; }
     }
     ensurePlayerThenPlay();
   });
-  el('ytNextBtn').addEventListener('click',function(){ if(playerReady&&player.nextVideo){try{player.nextVideo();}catch(e){}} else ensurePlayerThenPlay(); });
-  el('ytPrevBtn').addEventListener('click',function(){ if(playerReady&&player.previousVideo){try{player.previousVideo();}catch(e){}} else ensurePlayerThenPlay(); });
+  el('ytNextBtn').addEventListener('click',function(){ if(playerReady&&player.nextVideo){try{player.nextVideo();}catch(e){} setTimeout(function(){captureState(true);},800);} else ensurePlayerThenPlay(); });
+  el('ytPrevBtn').addEventListener('click',function(){ if(playerReady&&player.previousVideo){try{player.previousVideo();}catch(e){} setTimeout(function(){captureState(true);},800);} else ensurePlayerThenPlay(); });
   el('ytShuffleBtn').addEventListener('click',function(){
     shuffle=!shuffle; saveAll(); paintShuffle();
     if(playerReady&&player.setShuffle){ try{player.setShuffle(shuffle);}catch(e){} }
@@ -11678,13 +11780,14 @@ function init(){
     var p=el('ytPastePanel'), t=el('ytPasteToggle');
     var open=p&&p.classList.contains('hidden');
     if(open) openPanel();
-    else { if(p)p.classList.add('hidden'); if(t){t.setAttribute('aria-expanded','false');t.textContent='🔗 Playlist link ▸';} }
+    else { if(p)p.classList.add('hidden'); if(t){t.setAttribute('aria-expanded','false');t.textContent='🔗 Playlist link ▸';} try{localStorage.setItem(LS_PASTE,'0');}catch(e){} }
   });
   function saveAndPlay(){
     var parsed=parseLink(inp?inp.value:'');
     if(!parsed){ status('⚠️ That does not look like a YouTube playlist link. Copy the Share link from YouTube Music and paste it here.'); if(inp)inp.focus(); return; }
     var changed=!saved||saved.list!==parsed.list||saved.video!==parsed.video;
     saved=parsed; saveAll();
+    if(changed){ resume={wasPlaying:true,index:0,time:0,title:'',videoId:'',list:saved.list||'',video:saved.video||''}; resumePending=false; saveResume(); }
     status(parsed.list?'Playlist saved — starting your music…':'Song saved — starting…');
     if(playerReady&&player&&changed){
       try{
@@ -11700,8 +11803,9 @@ function init(){
   el('ytSavePlayBtn').addEventListener('click',saveAndPlay);
   if(inp) inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); saveAndPlay(); } });
   el('ytClearBtn').addEventListener('click',function(){
-    saved=null; wantPlay=false;
-    try{localStorage.removeItem(LS_KEY);}catch(e){}
+    saved=null; wantPlay=false; resumePending=false;
+    resume={wasPlaying:false,index:0,time:0,title:'',videoId:'',list:'',video:''};
+    try{localStorage.removeItem(LS_KEY);localStorage.removeItem(LS_RESUME);}catch(e){}
     if(inp) inp.value='';
     if(player){ try{player.destroy();}catch(e){} player=null; playerReady=false; }
     var wrap=el('ytPlayerWrap'); if(wrap) wrap.classList.add('hidden');
@@ -11916,7 +12020,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v3.3.6 -->
+<!-- PopMash Support & Suggest popup v3.3.7 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -11944,7 +12048,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.3.6', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.3.7', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
