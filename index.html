@@ -299,7 +299,7 @@
             0%, 100% { box-shadow: inset 0 0 0 4px #a3e635, inset 0 0 22px rgba(163, 230, 53, 0.55); }
             50%      { box-shadow: inset 0 0 0 7px #bef264, inset 0 0 38px rgba(190, 242, 100, 0.95); }
         }
-        /* Review colours (Owner Dec 26) — board squares only, Guide Lines / learning mode ON */
+        /* Review colours (Owner Dec 26; split Dec 30) — board squares only, review highlights ON (separate from Guide Lines) */
         .sq-review-blunder    { background-color: rgba(239, 68, 68, 0.62) !important; box-shadow: inset 0 0 0 5px #ef4444, inset 0 0 24px rgba(239, 68, 68, 0.65); }
         .sq-review-inaccuracy { background-color: rgba(249, 115, 22, 0.58) !important; box-shadow: inset 0 0 0 5px #f97316, inset 0 0 24px rgba(249, 115, 22, 0.6); }
         .sq-review-good       { background-color: rgba(34, 197, 94, 0.52) !important; box-shadow: inset 0 0 0 5px #22c55e, inset 0 0 24px rgba(34, 197, 94, 0.55); }
@@ -710,7 +710,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.4.1 · Dec 30</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.4.2 · Dec 30</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -893,7 +893,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.4.1</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.4.2</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1349,7 +1349,7 @@
                         <p id="matingSummary" class="hidden text-xs font-bold text-rose-300 mt-2"></p>
                         <details class="mt-2">
                             <summary class="text-[11px] font-semibold text-slate-400 cursor-pointer">🎨 Colour legend</summary>
-                            <p class="text-[11px] font-semibold text-slate-300 mt-1">Guide Lines ON + Review: <span class="text-blue-300">🔵 brilliant !!</span> · <span class="text-emerald-300">🟢 good/best</span> · <span class="text-orange-300">🟠 inaccuracy</span> · <span class="text-rose-300">🔴 blunder</span> · gold arrow = best move from here, adjusts as you step</p>
+                            <p class="text-[11px] font-semibold text-slate-300 mt-1">Review highlights (auto-on at game over): <span class="text-blue-300">🔵 brilliant !!</span> · <span class="text-emerald-300">🟢 good/best</span> · <span class="text-orange-300">🟠 inaccuracy</span> · <span class="text-rose-300">🔴 blunder</span> · gold arrow = best move from here, adjusts as you step</p>
                         </details>
                     </div>
                 </div>
@@ -1710,9 +1710,13 @@ let moveHistorySAN = [];
 var reviewResults = null; // var (hoisted): renderMoveHistory reads it before the review section runs
 var reviewRunId = 0; // bumped to cancel an in-flight review (reset / new game)
 var autoReviewKey = ''; // game-end key already auto-reviewed (don't re-run)
+var reviewHighlightsOn = false; // review squares/badges, separate from Guide Lines (Dec 30)
 // Review square colours (Owner Dec 26): red blunder, orange
 // inaccuracy/mistake, green good/best, blue brilliant. Board squares
-// show ONLY when Guide Lines / learning mode is ON.
+// show when REVIEW HIGHLIGHTS are on — a separate switch from Guide
+// Lines (Owner Dec 30: Guide Lines are only for the lesson preview;
+// review highlights turn on by themselves at checkmate / game over
+// and leave the Guide Lines toggle exactly as it was).
 function reviewClassInfo(r) {
     if (!r) return null;
     if (r.brilliant) return { key: 'brilliant', label: 'Brilliant !!', symbol: '!!', emoji: '🔵' };
@@ -1727,7 +1731,7 @@ function reviewResultAt(ply) {
     return (r && r.ply === ply && moveHistoryUCI[ply] === r.uci) ? r : null;
 }
 function currentReviewHighlight() {
-    if (!learningMode || modeState !== 'game' || viewIndex < 1) return null;
+    if (!reviewHighlightsOn || modeState !== 'game' || viewIndex < 1) return null;
     const r = reviewResultAt(viewIndex - 1);
     if (!r) return null;
     return { result: r, info: reviewClassInfo(r), from: r.uci.slice(0, 2), to: r.uci.slice(2, 4) };
@@ -1742,7 +1746,7 @@ let viewIndex = 0;
 // (step back inside the branch, play differently again) keep the
 // same saved original. Branch play is local exploration only: no
 // Elo/leaderboard, no clock, never sent to an online opponent.
-let historyBranch = null; // {uci,san,snapshots,viewIndex,reviewResults,autoReviewKey,guideLinesBeforeCheckmate,learningMode,endBubbleShownKey}
+let historyBranch = null; // {uci,san,snapshots,viewIndex,reviewResults,autoReviewKey,reviewHighlightsOn,learningMode,endBubbleShownKey}
 function historyBranchLabel(idx) {
     if (!historyBranch) return '';
     const at = historyBranch.viewIndex;
@@ -1759,7 +1763,7 @@ function startHistoryBranchIfNeeded() {
         viewIndex,
         reviewResults: reviewResults ? reviewResults.slice() : null,
         autoReviewKey,
-        guideLinesBeforeCheckmate,
+        reviewHighlightsOn,
         learningMode,
         endBubbleShownKey: (typeof endBubbleShownKey !== 'undefined') ? endBubbleShownKey : ''
     };
@@ -1782,8 +1786,7 @@ function resumeHistoryBranch() {
     stateSnapshots = saved.snapshots.map(cloneState);
     reviewResults = saved.reviewResults ? saved.reviewResults.slice() : null;
     autoReviewKey = saved.autoReviewKey || '';
-    guideLinesBeforeCheckmate = (typeof saved.guideLinesBeforeCheckmate === 'boolean')
-        ? saved.guideLinesBeforeCheckmate : null;
+    reviewHighlightsOn = !!saved.reviewHighlightsOn;
     learningMode = !!saved.learningMode;
     try { endBubbleShownKey = saved.endBubbleShownKey || ''; } catch (_) {}
     guidanceCache = null;
@@ -1863,41 +1866,22 @@ if (_movesPrefsMigrated || _yellowLinesMigrated || _allHelpersDefaultOffMigrated
 // or glowing squares on the open board / vs bot. Starting a lesson turns
 // Guide Lines on; the Guide Lines toggle inside the 💡 Moves · Filter · Guide Lines button can turn it on any time.
 let learningMode = false;
-// Game-over review (Owner Dec 29, v3.2.3 checkmate; v3.2.4 all
-// endings incl. friend games): Guide Lines turn ON at game over
-// (checkmate, stalemate, draw, resign, timeout) so the engine review marks show (coloured squares + !!/??
-// badges while stepping through History). guideLinesBeforeCheckmate
-// remembers the setting from before the mate (null = not auto-managed);
-// Reset board / Restart / rematch restores exactly that — if Guide
-// Lines were already ON before checkmate they stay ON, if they were
-// OFF the auto-ON turns back OFF. A manual Guide Lines toggle during
-// the review cancels the auto-restore (that choice is the setting).
-let guideLinesBeforeCheckmate = null;
-function enableGuideLinesForCheckmateReview() {
-    if (guideLinesBeforeCheckmate !== null) return;
-    // A rated friend game just ended: let the rated lock release first
-    // so the captured value is the player's own pre-game choice.
-    if (typeof updateToggleButtons === 'function') updateToggleButtons();
-    // Mate can land while the rated lock is still on (online.result
-    // is set after the move renders): capture the player's own
-    // pre-game choice from the lock, not the locked-off value.
-    guideLinesBeforeCheckmate = (typeof ratedFriendLockActive === 'function' && ratedFriendLockActive() && _ratedLockSaved)
-        ? !!_ratedLockSaved.learningMode : !!learningMode;
-    if (!learningMode) {
-        learningMode = true;
-        if (typeof updateToggleButtons === 'function') updateToggleButtons();
-    }
+// Game-over review highlights (Owner Dec 30): at checkmate / any
+// game over the REVIEW HIGHLIGHTS turn on by themselves so the
+// engine marks show (coloured squares + !!/?? badges while stepping
+// through History). Guide Lines are NOT touched — that toggle is
+// only for the lesson preview and stays exactly as the player left
+// it (usually OFF). Reset / Restart / rematch / playing on from
+// History turns the review highlights back off.
+function enableReviewHighlightsForGameOver() {
+    if (reviewHighlightsOn) return;
+    reviewHighlightsOn = true;
     try { if (typeof persistResumeState === 'function') persistResumeState(); } catch (_) {}
+    if (typeof renderBoard === 'function') renderBoard();
 }
-function restoreGuideLinesOnReset() {
-    if (guideLinesBeforeCheckmate === null) return;
-    learningMode = guideLinesBeforeCheckmate;
-    guideLinesBeforeCheckmate = null;
-    // A rated-lock release still pending must restore this same value,
-    // not overwrite it with the pre-game saved one.
-    try { if (_ratedLockSaved) _ratedLockSaved.learningMode = learningMode; } catch (_) {}
+function clearReviewHighlights() {
+    reviewHighlightsOn = false;
     try { endBubbleShownKey = ''; } catch (_) {} // next checkmate shows its bubble again
-    if (typeof updateToggleButtons === 'function') updateToggleButtons();
 }
 // ONE narrator switch (v2.6.1): Settings "Narrator" and the Coach card
 // "Read Aloud" are the same state. narratorOn is the source of truth;
@@ -2016,15 +2000,10 @@ function applyRatedFriendLock() {
         showPieceLines = false; showEngineBar = false; activePieceFilter = '';
         if (online) online.bookHint = false;
     } else if (!locked && _ratedLockWasActive && _ratedLockSaved) {
-        if (guideLinesBeforeCheckmate !== null) {
-            // Game-over review already auto-turned Guide Lines ON:
-            // releasing the rated lock must not switch them back off.
-            // The saved pre-game choice is what Reset restores.
-            guideLinesBeforeCheckmate = !!_ratedLockSaved.learningMode;
-            learningMode = true;
-        } else {
-            learningMode = _ratedLockSaved.learningMode;
-        }
+        // Guide Lines return to the player's own pre-game choice.
+        // Review highlights (auto-on at game over) are separate and
+        // are not touched by the rated lock.
+        learningMode = _ratedLockSaved.learningMode;
         showAllLegal = _ratedLockSaved.showAllLegal;
         usePieceColors = _ratedLockSaved.usePieceColors;
         showPieceLines = _ratedLockSaved.showPieceLines;
@@ -2480,7 +2459,7 @@ function narrate(text, forceSpeak = false, kind = '', spokenText = null) {
         voiceEchoUntil = Date.now() + w * 550 + 2500;
         voiceNarratorPaused = false;
     }
-    hintAudioSession(voiceActive ? 'ambient' : 'transient'); // v3.4.1: voice ON = stay ambient/mixing, never flip focus per narrator line
+    hintAudioSession(voiceActive ? 'ambient' : 'transient'); // v3.4.2: voice ON = stay ambient/mixing, never flip focus per narrator line
     try {
         window.speechSynthesis.cancel();
         const voice = pickNarratorVoice();
@@ -2536,7 +2515,7 @@ let voiceWindowFocused = true; // v3.2.2: mic only while in the app (visible AND
 let voiceAudioCaptureRetries = 0, voiceDeviceTimer = null;
 let voiceWatchdogTimer = null, voiceAudioLive = false, voiceSessionStartedAt = 0, voiceLastSoundAt = 0, voiceDeadRestarts = 0;
 let voiceRapidEnds = 0; // backoff if Chrome keeps ending sessions instantly (v2.8.5)
-let voiceEndExpectedAt = 0, voiceStartRetries = 0; // v3.4.1: no-speech end pending / silent-start retries
+let voiceEndExpectedAt = 0, voiceStartRetries = 0; // v3.4.2: no-speech end pending / silent-start retries
 let voiceInterimAlt = '', voiceInterimTimer = null, voiceInterimActedAlt = '', voiceInterimActedUntil = 0; // v3.2.2 stable-interim commands
 let voiceEchoText = '', voiceEchoUntil = 0, voiceNarratorPaused = false;
 let voicePendingCapture = null; // ambiguous voice capture options awaiting a square answer
@@ -2552,7 +2531,7 @@ try { voiceRememberedOn = localStorage.getItem('luminachess_voice_on') === 'true
 // acts fast; OFF = narrator finishes before the command acts.
 let voiceInterruptNarrator = true;
 try { voiceInterruptNarrator = localStorage.getItem('luminachess_voice_interrupt_narrator') !== 'false'; } catch (_) {}
-// Always-listening voice (v3.4.1, owner correction): the listening
+// Always-listening voice (v3.4.2, owner correction): the listening
 // pill is status only, never a tap-to-talk toggle. When voice is ON
 // the mic keeps listening in-app (enter/refresh included) while
 // background music plays. Recognition-only: no getUserMedia stream
@@ -2566,7 +2545,7 @@ let audioSessionHint = '';
 function hintAudioSession(type) {
     // Where supported, tell the platform our audio should mix/duck
     // rather than take over. Harmless no-op where unsupported.
-    // v3.4.1: set it ONCE per change — re-hinting on every mic start
+    // v3.4.2: set it ONCE per change — re-hinting on every mic start
     // and every narrator line churned Android audio focus, which is
     // what kept shutting Gregory's music off. Music + mic both stay.
     if (type === audioSessionHint) return;
@@ -3263,9 +3242,9 @@ function executeMove(m, legalMoves) {
     // clock is neither checked nor switched.
     if (!inBranch && typeof clockBeforeMove === "function" && !clockBeforeMove(state.turn)) return;
     // Playing on from the checkmate review (branching from History)
-    // ends the review: Guide Lines revert to the pre-mate setting so
-    // the auto-ON never helps in a live game.
-    if (guideLinesBeforeCheckmate !== null) restoreGuideLinesOnReset();
+    // ends the review highlights so they never help in a live game.
+    // Guide Lines are untouched. (Resume history restores them.)
+    clearReviewHighlights();
     // A manual move takes over from any pending paced step. The prompt for
     // the move just played is stale the instant it lands — clear it so the
     // opponent's (correct) reply can never be flagged against it. The next
@@ -4020,12 +3999,11 @@ function resetGame(fromLoadStudy = false) {
     moveHistoryUCI = [];
     moveHistorySAN = [];
     reviewRunId++; autoReviewKey = ''; reviewResults = null;
-    // Checkmate review Guide Lines: restore the pre-mate setting on
-    // reset (OFF if auto-turned-on for review, ON if it was already
-    // on). A lesson reset keeps Guide Lines on for the lesson.
+    // Review highlights off on reset; Guide Lines left as-is.
+    // A lesson reset keeps Guide Lines on for the lesson preview.
     if (fromLoadStudy !== true) {
-        if (activeStudy) { guideLinesBeforeCheckmate = null; learningMode = true; updateToggleButtons(); }
-        else restoreGuideLinesOnReset();
+        clearReviewHighlights();
+        if (activeStudy) { learningMode = true; updateToggleButtons(); }
     }
     viewIndex = 0;
     selectedSq = null;
@@ -4073,7 +4051,7 @@ function loadStudy(study) {
     if (modeState !== 'game') exitStudyMode();
     clearLessonContinuation();
     activeStudy = study;
-    guideLinesBeforeCheckmate = null; // lesson Guide Lines are the setting now
+    reviewHighlightsOn = false; // lessons use Guide Lines, not review highlights
     learningMode = true;
     studySide = flipped ? 'b' : 'w';
     studyTakeawayKey = '';
@@ -4699,13 +4677,14 @@ function maybeShowEndBubble(){
     const key=title+'|'+sub+'|'+(moveHistoryUCI?moveHistoryUCI.join(','):'')+'|'+(online&&online.result?online.result.type:'');
     if(key===endBubbleShownKey) return;
     endBubbleShownKey=key;
-    // Game over (Owner Dec 29): Guide Lines ON for the review after
-    // EVERY ending — checkmate, stalemate, draw, resignation, timeout —
-    // in bot, open-board and friend (online) games alike, so the engine
-    // marks (highlighted squares, !!/?? badges) are visible in History.
-    // Reset / Restart / rematch restores the pre-game setting.
-    if(typeof enableGuideLinesForCheckmateReview==='function')
-      enableGuideLinesForCheckmateReview();
+    // Game over (Owner Dec 30): REVIEW HIGHLIGHTS on by themselves
+    // after EVERY ending — checkmate, stalemate, draw, resignation,
+    // timeout — in bot, open-board and friend (online) games alike,
+    // so the engine marks (highlighted squares, !!/?? badges) are
+    // visible in History. The Guide Lines toggle is NOT flipped.
+    // Reset / Restart / rematch turns the highlights back off.
+    if(typeof enableReviewHighlightsForGameOver==='function')
+      enableReviewHighlightsForGameOver();
     hideEndBubble();
     const wrap=document.createElement('div');
     wrap.id='endBubble'; wrap.setAttribute('role','alertdialog'); wrap.setAttribute('aria-label',title+' '+sub);
@@ -5641,7 +5620,7 @@ function startVoiceRecognition() {
     renderIndicatorLights();
     // Some browsers silently refuse a start (no onstart, no error) —
     // e.g. the restart after Chrome's no-speech timeout during a long
-    // think. Don't sit dead until a tap (v3.4.1): retry automatically
+    // think. Don't sit dead until a tap (v3.4.2): retry automatically
     // a few times, then admit it and let the first tap retry.
     clearTimeout(voiceStartTimer);
     voiceStartTimer = setTimeout(() => {
@@ -5835,7 +5814,7 @@ function watchVoiceDeviceChanges() {
     watchVoiceDeviceChanges.done = true;
     navigator.mediaDevices.addEventListener('devicechange', () => {
         if (!voiceActive || voiceSuspended || !voiceInApp()) return;
-        // v3.4.1: a device change (headphones, music route) must NOT
+        // v3.4.2: a device change (headphones, music route) must NOT
         // restart a healthy listening session — every restart grabs
         // audio focus and shuts the music off. Only revive a session
         // that is actually down; a live one keeps listening as-is.
@@ -5847,9 +5826,9 @@ function watchVoiceDeviceChanges() {
         }, 1500);
     });
 }
-// Watchdog / keepalive (v3.4.1): voice ON means keeps listening AND
+// Watchdog / keepalive (v3.4.2): voice ON means keeps listening AND
 // music keeps playing — both, no tradeoff. A healthy continuous
-// session is NEVER cycled on a timer: the v3.4.1 40s quiet-cycle
+// session is NEVER cycled on a timer: the v3.4.2 40s quiet-cycle
 // restart grabbed audio focus every 40s and shut Gregory's music
 // off. Long quiet think: Chrome either keeps the session (it hears
 // the move first try) or ends it itself (onend/no-speech restarts
@@ -5866,7 +5845,7 @@ function startVoiceWatchdog() {
         if (!voiceInApp()) { suspendVoiceForExit(); return; } // missed exit event: mic off now
         if (voiceSuspended) return;
         const now = Date.now();
-        // Interim dedupe expires (v3.4.1): repeating the same command
+        // Interim dedupe expires (v3.4.2): repeating the same command
         // after a long think must act again, never stay blocked.
         if (voiceInterimActedAlt && now >= voiceInterimActedUntil) voiceInterimActedAlt = '';
         if (!voiceRunning && !voiceStarting) { scheduleVoiceStart(0); return; }
@@ -5897,7 +5876,7 @@ function startVoiceWatchdog() {
             restartRecognitionSoon();
             return;
         }
-        // No quiet-cycle (v3.4.1): silence alone never restarts the
+        // No quiet-cycle (v3.4.2): silence alone never restarts the
         // mic. voiceLastSoundAt is bookkeeping only now.
     }, 2000);
 }
@@ -5943,7 +5922,7 @@ function setupVoice() {
     recognition.onsoundstart = voiceAudioEvent;
     recognition.onspeechstart = voiceAudioEvent;
     // Session winding down: if onend doesn't follow promptly the
-    // watchdog forces the restart (v3.4.1).
+    // watchdog forces the restart (v3.4.2).
     const voiceEndEvent = () => { if (voiceRunning) voiceEndExpectedAt = Date.now(); };
     recognition.onaudioend = voiceEndEvent;
     recognition.onsoundend = () => { voiceLastSoundAt = Date.now(); };
@@ -6005,7 +5984,7 @@ function setupVoice() {
                     (interimBest.alt !== voiceInterimActedAlt ||
                      Date.now() >= voiceInterimActedUntil)) {
                     // Re-arm even for the same words as last time once
-                    // the dedupe window passed (v3.4.1): a repeat after
+                    // the dedupe window passed (v3.4.2): a repeat after
                     // a long think is a new command, not an echo.
                     if (voiceInterimAlt !== interimBest.alt || !voiceInterimTimer) {
                         voiceInterimAlt = interimBest.alt;
@@ -6136,7 +6115,7 @@ function setupVoice() {
         // Routine while listening on Android: keep voice ON, onend restarts.
         if (err === 'no-speech' || err === 'aborted') {
             // onend should follow and restart in 50ms; if it never
-            // lands the watchdog forces it after 1.2s (v3.4.1).
+            // lands the watchdog forces it after 1.2s (v3.4.2).
             if (voiceRunning) voiceEndExpectedAt = Date.now();
             return;
         }
@@ -6146,7 +6125,7 @@ function setupVoice() {
             voiceAudioCaptureRetries++;
             const el = document.getElementById('voiceStatusText');
             if (el) el.textContent = 'Voice reconnecting…';
-            // v3.4.1: don't abort+restart here (that double-restarted
+            // v3.4.2: don't abort+restart here (that double-restarted
             // with onend and killed the music twice). onend restarts
             // it; if onend never lands, the watchdog forces it.
             if (voiceRunning) voiceEndExpectedAt = Date.now();
@@ -8763,12 +8742,12 @@ function persistResumeState() {
             active: true,
             moves: moveHistoryUCI.slice(),
             activeStudyId: activeStudy ? activeStudy.id : null,
-            studySide, flipped, gameMode, learningMode, guideLinesBeforeCheckmate, studyAutoReply,
+            studySide, flipped, gameMode, learningMode, reviewHighlightsOn, studyAutoReply,
             lessonHandsOn, viewIndex, lbGameId, savedAt: Date.now(),
             historyBranch: historyBranch ? {
                 moves: historyBranch.uci.slice(),
                 viewIndex: historyBranch.viewIndex,
-                guideLinesBeforeCheckmate: historyBranch.guideLinesBeforeCheckmate,
+                reviewHighlightsOn: historyBranch.reviewHighlightsOn,
                 learningMode: historyBranch.learningMode,
                 reviewResults: historyBranch.reviewResults,
                 autoReviewKey: historyBranch.autoReviewKey
@@ -8813,8 +8792,14 @@ function resumeSavedGame() {
     activeStudy = OPENINGS.concat(MATES).find(s => s.id === data.activeStudyId) || null;
     studySide = (data.studySide === 'b' || data.studySide === 'w') ? data.studySide : (flipped ? 'b' : 'w');
     if (typeof data.learningMode === 'boolean') learningMode = data.learningMode;
-    guideLinesBeforeCheckmate = (typeof data.guideLinesBeforeCheckmate === 'boolean')
-        ? data.guideLinesBeforeCheckmate : null;
+    reviewHighlightsOn = !!data.reviewHighlightsOn;
+    if (typeof data.guideLinesBeforeCheckmate === 'boolean') {
+        // Pre-Dec-30 save: Guide Lines had been auto-flipped ON for
+        // the review. Put the toggle back to the player's own
+        // setting and turn the review highlights on instead.
+        learningMode = data.guideLinesBeforeCheckmate;
+        reviewHighlightsOn = true;
+    }
     if ((_yellowLinesMigrated || _allHelpersDefaultOffMigrated) && !activeStudy) learningMode = false; // Guide Lines default OFF, once
     if (typeof data.studyAutoReply === 'boolean') studyAutoReply = data.studyAutoReply;
     if (typeof data.lessonHandsOn === 'boolean') {
@@ -8871,8 +8856,7 @@ function resumeSavedGame() {
                     typeof data.historyBranch.viewIndex === 'number' ? data.historyBranch.viewIndex : _buci.length)),
                 reviewResults: Array.isArray(data.historyBranch.reviewResults) ? data.historyBranch.reviewResults : null,
                 autoReviewKey: data.historyBranch.autoReviewKey || '',
-                guideLinesBeforeCheckmate: (typeof data.historyBranch.guideLinesBeforeCheckmate === 'boolean')
-                    ? data.historyBranch.guideLinesBeforeCheckmate : null,
+                reviewHighlightsOn: !!data.historyBranch.reviewHighlightsOn || typeof data.historyBranch.guideLinesBeforeCheckmate === 'boolean',
                 learningMode: !!data.historyBranch.learningMode,
                 endBubbleShownKey: ''
             };
@@ -9179,6 +9163,7 @@ function reviewGame(opts) {
     const summary = document.getElementById('reviewSummary');
     if (!panel || !summary) return;
     panel.classList.remove('hidden');
+    reviewHighlightsOn = true; // running a review shows its squares; Guide Lines untouched
     if (!movesSnap.length) {
         summary.textContent = 'Play some moves first, then review the game here.';
         return;
@@ -9228,8 +9213,8 @@ function reviewGame(opts) {
         }
         reviewResults = results;
         renderMoveHistory(); // !! marks + brilliant count in the history list
-        // Paint the engine marks on the board right away (Guide Lines
-        // are auto-ON after checkmate; highlighted squares + badges).
+        // Paint the engine marks on the board right away (review
+        // highlights are auto-ON after checkmate; squares + badges).
         if (typeof renderBoard === 'function') renderBoard();
         if (typeof renderHistoryNav === 'function') renderHistoryNav();
         const flaggedCount = counts.blunder + counts.mistake + counts.inaccuracy;
@@ -9324,7 +9309,7 @@ function openTutorialVideo() {
                 <li><strong>Moves, Filter &amp; Guide Lines:</strong> one button above the board for legal-move lighting, Piece colors, Arrows / lines, Highlight last move, Filter Piece, Guide Lines and the Engine bar.</li>
                 <li><strong>Lessons:</strong> 55 openings, 16 mate lines and patterns; Watch or Hands-On; Learn Bot makes the exact lesson move; Coach Narrator and Read Aloud explain it.</li>
                 <li><strong>Puzzles:</strong> 58 mates, Daily Puzzle and streak, filters, Hint, Reveal Solution, Name That Mate and the Endgame Trainer.</li>
-                <li><strong>History &amp; Settings:</strong> step through moves, Reset beside Live, review blunders and best moves — Guide Lines ON colours reviewed squares 🔵 brilliant, 🟢 good/best, 🟠 inaccuracy, 🔴 blunder; Settings covers board, pieces, sound, music, narrator, voice, lessons and app options.</li>
+                <li><strong>History &amp; Settings:</strong> step through moves, Reset beside Live, review blunders and best moves — review highlights colour reviewed squares 🔵 brilliant, 🟢 good/best, 🟠 inaccuracy, 🔴 blunder; Settings covers board, pieces, sound, music, narrator, voice, lessons and app options.</li>
                 <li><strong>More:</strong> Install, Share, PopMash Home, optional Leaderboard, Support &amp; Feedback, Suggest a Game, Donate and Pro — Coming soon.</li>
                 <li><strong>Rules — have fun:</strong> White first, checkmate wins, stalemate draws, castling, promotion and en passant included.</li>
               </ul>
@@ -9490,7 +9475,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.4.1';
+const APP_VERSION = 'v3.4.2';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -10150,7 +10135,7 @@ function onlHostAction(kind, data) {
 }
 function onlStartRematch() {
     if (!online || online.role !== 'host') return;
-    restoreGuideLinesOnReset(); // rematch = reset: pre-mate Guide Lines setting returns
+    clearReviewHighlights(); // rematch = reset: review highlights off, Guide Lines as-is
     online.hostColor = online.hostColor === 'w' ? 'b' : 'w';
     online.myColor = online.hostColor;
     online.gameId = (online.gameId || 1) + 1;
@@ -10253,10 +10238,10 @@ function onlOnState(msg) {
     online.myColor = online.hostColor === 'w' ? 'b' : 'w';
     if (msg.hostName) online.oppName = onlSanitizeName(msg.hostName);
     online.result = msg.result || null;
-    // Guest side of a rematch after any game over: restore the
-    // pre-game Guide Lines setting.
+    // Guest side of a rematch after any game over: review
+    // highlights off; Guide Lines left as the player set them.
     if (prevResult && !online.result &&
-        !(msg.moves && msg.moves.length)) restoreGuideLinesOnReset();
+        !(msg.moves && msg.moves.length)) clearReviewHighlights();
     online.drawOfferBy = msg.drawOfferBy || null;
     online.rematchOfferBy = msg.rematchOfferBy || null;
     const moves = Array.isArray(msg.moves) ? msg.moves : [];
@@ -10399,7 +10384,7 @@ function onlEnterRoom() {
     if (online) online.rated = lbGameRated;
     renderRatedChooser();
     const sel = onlEl('gameModeSelect'); if (sel) sel.value = 'human';
-    guideLinesBeforeCheckmate = null;
+    reviewHighlightsOn = false;
     learningMode = ratedFriendLockActive() ? false : !!(online && online.bookHint);
     applyRatedFriendLock();
     updateToggleButtons();
@@ -10772,7 +10757,6 @@ function initOnline() {
         online.bookHint = !online.bookHint;
         try { localStorage.setItem(ONLINE_HINT_KEY, String(online.bookHint)); } catch (_) {}
         learningMode = online.bookHint;
-        guideLinesBeforeCheckmate = null; // manual book-hint choice is the setting
         updateToggleButtons();
         onlPersist(); onlRenderPanel(); renderAll();
         narrate('Book hint ' + (online.bookHint ? 'ON — gold arrow shows the book move on your turn.' : 'OFF.'));
@@ -11077,7 +11061,6 @@ function init() {
     document.getElementById('toggleLearning').addEventListener('click', () => {
         if (ratedLockBlock()) return;
         learningMode = !learningMode;
-        guideLinesBeforeCheckmate = null; // manual choice is the setting; reset leaves it as-is
         updateToggleButtons();
         if (!learningMode) {
             stopAutoPlay(); cancelStudyAutoReply(); cancelHandsOnTimer();
@@ -11248,7 +11231,7 @@ function init() {
     const _interruptBtn = document.getElementById('toggleVoiceInterrupt');
     if (_interruptBtn) _interruptBtn.addEventListener('click', () => setVoiceInterruptNarrator(!voiceInterruptNarrator));
     updateVoiceInterruptUI();
-    // Listening pill is status only (v3.4.1) — no tap-to-talk.
+    // Listening pill is status only (v3.4.2) — no tap-to-talk.
     const _voiceLight = document.getElementById('voiceLight');
     if (_voiceLight) _voiceLight.addEventListener('click', () => setVoiceOn(!voiceActive));
     const _narratorLight = document.getElementById('narratorLight');
@@ -11780,7 +11763,7 @@ function onState(e){
     paintPlay(false);
     if(resumePending){ status(resumeStatus()); }
     else if(wantPlay){
-      /* v3.4.1 music + mic BOTH: Gregory didn't pause this — the mic
+      /* v3.4.2 music + mic BOTH: Gregory didn't pause this — the mic
          grabbing audio focus (or the system) did. His tap is the only
          pause that counts (it clears wantPlay first). Keep wasPlaying
          true and bring the music back by itself, gently throttled so
@@ -12151,7 +12134,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v3.4.1 -->
+<!-- PopMash Support & Suggest popup v3.4.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -12179,7 +12162,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.4.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.4.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
