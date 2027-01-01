@@ -756,7 +756,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v3.5.0 · Jan 1</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v3.5.1 · Jan 1</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -943,7 +943,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.5.0</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.5.1</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1393,6 +1393,10 @@
 
                     <!-- History Tab -->
                     <div id="tab-history" class="hidden p-3 max-h-[560px] overflow-y-auto">
+                        <div id="historyBranchResumePanel" class="hidden mb-2 rounded-xl border border-emerald-500/60 bg-emerald-950/70 p-3 text-center" style="display:none">
+                            <p id="historyBranchResumeText" class="text-xs font-bold text-emerald-100 mb-2">🌿 Freestyle branch — your original game is saved.</p>
+                            <button id="btnResumeHistoryTab" class="w-full px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold transition" title="Leave the freestyle branch and return to the exact original game position you left">▶ Resume original game</button>
+                        </div>
                         <button id="btnJumpStart" class="w-full text-left px-3 py-2 mb-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700">Starting Position</button>
                         <button id="btnReviewGame" class="w-full text-left px-3 py-2 mb-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">🔍 Review game — brilliant !!, blunders &amp; best moves</button>
                         <div id="reviewPanel" class="hidden mb-2">
@@ -1862,11 +1866,19 @@ function startHistoryBranchIfNeeded() {
     liveReviewCache = (liveReviewCache || []).slice(0, viewIndex); // branch shares only the prefix
     return true;
 }
-function clearHistoryBranch() { historyBranch = null; }
+function clearHistoryBranch() {
+    historyBranch = null;
+    // A restore temporarily clears/rebuilds the branch; deleting the
+    // saved-original record then would lose Resume after a refresh.
+    if (typeof resumeRestoring === 'undefined' || !resumeRestoring) {
+        try { localStorage.removeItem('luminachess_history_branch'); } catch (_) {}
+    }
+}
 function resumeHistoryBranch() {
     if (!historyBranch) return false;
     const saved = historyBranch;
     historyBranch = null;
+    try { localStorage.removeItem('luminachess_history_branch'); } catch (_) {}
     cancelAllPacedSteps();
     clearPremoves(true);
     handsOnChoice = null;
@@ -4933,6 +4945,8 @@ function renderHistoryNav() {
     const badge = document.getElementById('navPositionBadge');
     const banner = document.getElementById('historyReviewBanner');
     const reviewText = document.getElementById('historyReviewText');
+    const branchPanel = document.getElementById('historyBranchResumePanel');
+    const branchPanelText = document.getElementById('historyBranchResumeText');
     if (startBtn) startBtn.disabled = viewIndex === 0;
     if (backBtn) backBtn.disabled = viewIndex === 0;
     if (fwdBtn) fwdBtn.disabled = viewIndex >= total;
@@ -4940,7 +4954,17 @@ function renderHistoryNav() {
     if (badge) badge.textContent = historyBranch
         ? `${viewIndex === total ? '🌿 Freestyle' : '🌿 Freestyle review'} • ${viewIndex}/${total}`
         : (viewIndex === total ? `Live • ${viewIndex}/${total}` : `Review • ${viewIndex}/${total}`);
-    if (resumeBtn) resumeBtn.classList.toggle('hidden', !historyBranch);
+    if (resumeBtn) {
+        resumeBtn.classList.toggle('hidden', !historyBranch);
+        resumeBtn.style.display = historyBranch ? '' : 'none';
+        resumeBtn.setAttribute('aria-hidden', historyBranch ? 'false' : 'true');
+    }
+    if (branchPanel) {
+        branchPanel.classList.toggle('hidden', !historyBranch);
+        branchPanel.style.display = historyBranch ? 'block' : 'none';
+        if (historyBranch && branchPanelText)
+            branchPanelText.textContent = `🌿 Freestyle branch — original game saved at ${historyBranchLabel()}.`;
+    }
     try {
         if (historyBranch) localStorage.setItem('luminachess_history_branch', JSON.stringify({
             original: historyBranch.uci.slice(), originalViewIndex: historyBranch.viewIndex,
@@ -4948,11 +4972,14 @@ function renderHistoryNav() {
             reviewHighlightsOn: historyBranch.reviewHighlightsOn, learningMode: historyBranch.learningMode,
             reviewResults: historyBranch.reviewResults, liveReviewCache: historyBranch.liveReviewCache || [], autoReviewKey: historyBranch.autoReviewKey, savedAt: Date.now()
         }));
-        else localStorage.removeItem('luminachess_history_branch');
+        // Never delete the saved original on an ordinary render: init
+        // renders before the branch is rebuilt after a refresh, and
+        // that deletion was losing Resume. Resume/reset/rematch clear it.
     } catch (_) {}
     if (banner) {
         const isRev = viewIndex < total;
         banner.classList.toggle('hidden', !(isRev || historyBranch));
+        banner.style.display = (isRev || historyBranch) ? 'block' : 'none';
         if (reviewText && historyBranch) {
             reviewText.textContent = `🌿 Freestyle branch — original game saved at ${historyBranchLabel()}. Play any moves, then resume.`;
         } else if (isRev && reviewText) {
@@ -9699,7 +9726,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.5.0';
+const APP_VERSION = 'v3.5.1';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11442,6 +11469,8 @@ function init() {
     document.getElementById('navEndBtn').addEventListener('click', () => jumpToMove(moveHistoryUCI.length));
     const _resumeHistBtn = document.getElementById('btnResumeHistory');
     if (_resumeHistBtn) _resumeHistBtn.addEventListener('click', () => resumeHistoryBranch());
+    const _resumeHistTabBtn = document.getElementById('btnResumeHistoryTab');
+    if (_resumeHistTabBtn) _resumeHistTabBtn.addEventListener('click', () => resumeHistoryBranch());
     document.getElementById('btnJumpStart').addEventListener('click', () => jumpToMove(0));
 
     document.getElementById('toggleVoice').addEventListener('click', () => setVoiceOn(!voiceActive));
@@ -11531,6 +11560,7 @@ function init() {
             ['openings','mates','puzzles','history'].forEach(t => {
                 document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab);
             });
+            if (btn.dataset.tab === 'history') { renderMoveHistory(); renderHistoryNav(); }
         });
     });
 
@@ -12403,7 +12433,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.5.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.5.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
