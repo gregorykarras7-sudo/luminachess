@@ -663,7 +663,7 @@
         #piecesCat{overflow:visible}
         #piecesCat>summary{border-radius:14px}
         #piecesCat[open]>summary{border-radius:14px 14px 0 0}
-        /* Board theme + board size also drive the preview (v3.4.9, Owner
+        /* Board theme + board size also drive the preview (v3.5.0, Owner
            Jan 1): cells use the exact board square colours for the chosen
            theme, and the pill scales with the board-size preset while
            staying small (240-320px, Large = 300px as before). */
@@ -694,10 +694,11 @@
         .set-row button, .set-row select { justify-self: start; max-width: 100%; }
         @media (max-width: 520px) { .set-row { grid-template-columns: 1fr; } .set-row button, .set-row select { width: 100%; } }
 
-        /* Desktop layout (v3.4.9, Owner Jan 1): Coach + narrator sit
+        /* Desktop layout (v3.5.0, Owner Jan 1): Coach + narrator sit
            underneath the board so the board gets the room; the listening
            (live) pill, timer/clock, Back/Next nav and the Moves toggles
-           live in a right rail beside the board. Mobile (<1024px) is
+           live in a right rail beside the board, aligned with the top
+           of the board itself (not up beside My Music). Mobile (<1024px) is
            unchanged: rail hidden, nodes stay in their original spots
            (JS below only relocates them at desktop widths). */
         #desktopRail{display:none}
@@ -713,7 +714,7 @@
             body[data-board-preset="medium"] .board-wrap{max-width:min(640px,100%)}
             body[data-board-preset="large"] .board-wrap{max-width:min(840px,100%)}
             body[data-board-preset="xl"] .board-wrap{max-width:min(960px,100%)}
-            #desktopRail{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+            #desktopRail{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px;min-width:0;align-self:start;margin-top:var(--desktop-rail-top,0px)}
             .side-col{grid-column:2;grid-row:2;width:100%;min-width:0}
             #desktopRail #voiceStatusPill{flex-wrap:wrap}
             #desktopRail #clockBar,#desktopRail #navBar,#desktopRail #historyReviewBanner,#desktopRail #movesFilterGuideSection{width:100%}
@@ -755,7 +756,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.4.9 · Jan 1</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.5.0 · Jan 1</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -942,7 +943,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.4.9</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.5.0</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1255,7 +1256,7 @@
                     <span id="historyReviewText">Reviewing earlier move</span>
                     <button id="btnResumeHistory" class="hidden ml-2 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition" title="Leave the freestyle branch and return to the exact history position you left">▶ Resume history</button>
                 </div>
-                <!-- Coach + narrator underneath the board (v3.4.9 desktop; same order on mobile) -->
+                <!-- Coach + narrator underneath the board (v3.5.0 desktop; same order on mobile) -->
                 <div class="coach-narrator-under">
                 <!-- Study Step Coach Banner -->
                 <div id="studyCoachBanner" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-2xl p-4 space-y-2.5">
@@ -1313,7 +1314,7 @@
                 </div>
             </div>
 
-            <!-- Desktop right rail (v3.4.9): listening pill, timer, Back/Next, toggles beside the board -->
+            <!-- Desktop right rail (v3.5.0): listening pill, timer, Back/Next, toggles beside the board -->
             <div id="desktopRail" aria-label="Game controls"></div>
 
             <!-- Right: Lessons, then Tabs (Openings / Mates / History) -->
@@ -1416,24 +1417,49 @@
 
 
 <script>
-/* Desktop rail relocation (v3.4.9): at >=1024px move the listening
-   pill (status only, never a toggle), timer/clock, Back/Next nav and
-   Moves toggles into the right rail beside the board; below that,
-   restore each node to its original spot so mobile is unchanged.
-   appendChild keeps listeners/state. My Music stays above the board,
-   above where the listening pill sits on mobile. */
+/* Desktop rail relocation (v3.5.0): at >=1024px move Moves/Filter,
+   the listening pill (status only, never a toggle), timer/clock and
+   Live/Back/Next nav into the right rail beside the board; below
+   that, restore each node to its original spot so mobile is
+   unchanged. appendChild keeps listeners/state. My Music stays above
+   the board. The rail is pushed down to align with the top of the
+   board itself, so the controls sit beside the chess board rather
+   than up beside My Music; it re-aligns when the stuff above the
+   board changes height (music expanding, resume banner, clocks). */
 (function(){
   var rail=document.getElementById('desktopRail'); if(!rail) return;
-  var ids=['voiceStatusPill','clockBar','navBar','historyReviewBanner','movesFilterGuideSection'];
+  var grid=rail.parentNode;
+  var board=document.querySelector('.board-with-engine');
+  var ids=['movesFilterGuideSection','voiceStatusPill','clockBar','navBar','historyReviewBanner'];
   var homes={};
   ids.forEach(function(id){var el=document.getElementById(id); if(el) homes[id]={el:el,parent:el.parentNode,next:el.nextSibling};});
   var mq=window.matchMedia('(min-width: 1024px)');
+  var alignQueued=false;
+  function align(){
+    alignQueued=false;
+    if(!mq.matches||!board||!grid){ rail.style.removeProperty('--desktop-rail-top'); return; }
+    var top=Math.max(0,Math.round(board.getBoundingClientRect().top-grid.getBoundingClientRect().top));
+    if(Math.abs(top-(parseFloat(rail.style.getPropertyValue('--desktop-rail-top'))||0))>1)
+      rail.style.setProperty('--desktop-rail-top',top+'px');
+  }
+  function queueAlign(){ if(!alignQueued){ alignQueued=true; requestAnimationFrame(align); } }
   function apply(){
-    if(mq.matches){ ids.forEach(function(id){var h=homes[id]; if(h&&h.el.parentNode!==rail) rail.appendChild(h.el);}); }
-    else { ids.forEach(function(id){var h=homes[id]; if(h&&h.el.parentNode===rail){ if(h.next&&h.next.parentNode===h.parent) h.parent.insertBefore(h.el,h.next); else h.parent.appendChild(h.el); }}); }
+    if(mq.matches){ ids.forEach(function(id){var h=homes[id]; if(h) rail.appendChild(h.el);}); }
+    else { ids.slice().reverse().forEach(function(id){var h=homes[id]; if(h&&h.el.parentNode===rail){ if(h.next&&h.next.parentNode===h.parent) h.parent.insertBefore(h.el,h.next); else h.parent.appendChild(h.el); }}); }
+    queueAlign();
   }
   apply();
   if(mq.addEventListener) mq.addEventListener('change',apply); else if(mq.addListener) mq.addListener(apply);
+  window.addEventListener('resize',queueAlign);
+  window.addEventListener('load',queueAlign);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(queueAlign);
+  if(window.ResizeObserver){
+    var ro=new window.ResizeObserver(queueAlign);
+    ['ytMusicBar','resumeBanner','modeStatusBar','boardPlayers','capturedTop'].forEach(function(id){
+      var el=document.getElementById(id); if(el) ro.observe(el);
+    });
+    var col=document.querySelector('.board-col'); if(col) ro.observe(col);
+  }
 })();
 </script>
 
@@ -1786,6 +1812,8 @@ let moveHistorySAN = [];
 var reviewResults = null; // var (hoisted): renderMoveHistory reads it before the review section runs
 var reviewRunId = 0; // bumped to cancel an in-flight review (reset / new game)
 var autoReviewKey = ''; // game-end key already auto-reviewed (don't re-run)
+var liveReviewCache = []; // per-ply review computed DURING play (v3.5.0); hidden until review/game end
+var liveReviewTimer = null, liveReviewGen = 0;
 var reviewHighlightsOn = false; // review squares/badges, separate from Guide Lines (Dec 30)
 // Review square colours (Owner Dec 26): red blunder, orange
 // inaccuracy/mistake, green good/best, blue brilliant. Board squares
@@ -1837,11 +1865,13 @@ function startHistoryBranchIfNeeded() {
         snapshots: stateSnapshots.map(cloneState),
         viewIndex,
         reviewResults: reviewResults ? JSON.parse(JSON.stringify(reviewResults)) : null,
+        liveReviewCache: JSON.parse(JSON.stringify(liveReviewCache || [])),
         autoReviewKey,
         reviewHighlightsOn,
         learningMode,
         endBubbleShownKey: (typeof endBubbleShownKey !== 'undefined') ? endBubbleShownKey : ''
     };
+    liveReviewCache = (liveReviewCache || []).slice(0, viewIndex); // branch shares only the prefix
     return true;
 }
 function clearHistoryBranch() { historyBranch = null; }
@@ -1860,6 +1890,7 @@ function resumeHistoryBranch() {
     moveHistorySAN = saved.san.slice();
     stateSnapshots = saved.snapshots.map(cloneState);
     reviewResults = saved.reviewResults ? JSON.parse(JSON.stringify(saved.reviewResults)) : null;
+    liveReviewCache = Array.isArray(saved.liveReviewCache) ? JSON.parse(JSON.stringify(saved.liveReviewCache)) : [];
     autoReviewKey = saved.autoReviewKey || '';
     reviewHighlightsOn = !!saved.reviewHighlightsOn;
     learningMode = !!saved.learningMode;
@@ -1870,6 +1901,7 @@ function resumeHistoryBranch() {
     selectedSq = null;
     if (typeof updateToggleButtons === 'function') updateToggleButtons();
     renderAll();
+    if (typeof scheduleLiveReview === 'function') scheduleLiveReview();
     narrate(viewIndex === 0
         ? 'Resumed history at the start. Use Next to step through the game.'
         : `Resumed history at ${moveHistorySAN[viewIndex - 1]}. Use Back and Next to step through the game.`);
@@ -3339,6 +3371,7 @@ function executeMove(m, legalMoves) {
             clearLessonContinuation();
         moveHistoryUCI = moveHistoryUCI.slice(0, viewIndex);
         moveHistorySAN = moveHistorySAN.slice(0, viewIndex);
+        liveReviewCache = (liveReviewCache || []).slice(0, viewIndex);
         stateSnapshots = stateSnapshots.slice(0, viewIndex + 1);
         state = cloneState(stateSnapshots[viewIndex]);
     }
@@ -3443,6 +3476,8 @@ function executeMove(m, legalMoves) {
         // away) explain the next lesson move and wait for the user to play it.
         if (lessonHandsOn && !handsOnChoice) scheduleHandsOnPrompt();
     }
+    // Review this move in idle time so History is ready at game end.
+    if (typeof scheduleLiveReview === 'function') scheduleLiveReview();
 }
 
 
@@ -4082,6 +4117,8 @@ function resetGame(fromLoadStudy = false) {
     moveHistoryUCI = [];
     moveHistorySAN = [];
     reviewRunId++; autoReviewKey = ''; reviewResults = null;
+    liveReviewCache = []; liveReviewGen++;
+    if (liveReviewTimer) { clearTimeout(liveReviewTimer); liveReviewTimer = null; }
     // Review highlights off on reset; Guide Lines left as-is.
     // A lesson reset keeps Guide Lines on for the lesson preview.
     if (fromLoadStudy !== true) {
@@ -4935,7 +4972,7 @@ function renderHistoryNav() {
             original: historyBranch.uci.slice(), originalViewIndex: historyBranch.viewIndex,
             branch: moveHistoryUCI.slice(), branchViewIndex: viewIndex,
             reviewHighlightsOn: historyBranch.reviewHighlightsOn, learningMode: historyBranch.learningMode,
-            reviewResults: historyBranch.reviewResults, autoReviewKey: historyBranch.autoReviewKey, savedAt: Date.now()
+            reviewResults: historyBranch.reviewResults, liveReviewCache: historyBranch.liveReviewCache || [], autoReviewKey: historyBranch.autoReviewKey, savedAt: Date.now()
         }));
         else localStorage.removeItem('luminachess_history_branch');
     } catch (_) {}
@@ -8881,12 +8918,14 @@ function persistResumeState() {
             activeStudyId: activeStudy ? activeStudy.id : null,
             studySide, flipped, gameMode, learningMode, reviewHighlightsOn, studyAutoReply,
             lessonHandsOn, viewIndex, lbGameId, savedAt: Date.now(),
+            liveReviewCache: (liveReviewCache || []).slice(0, moveHistoryUCI.length),
             historyBranch: historyBranch ? {
                 moves: historyBranch.uci.slice(),
                 viewIndex: historyBranch.viewIndex,
                 reviewHighlightsOn: historyBranch.reviewHighlightsOn,
                 learningMode: historyBranch.learningMode,
                 reviewResults: historyBranch.reviewResults,
+                liveReviewCache: historyBranch.liveReviewCache || [],
                 autoReviewKey: historyBranch.autoReviewKey
             } : null,
             lessonContinuation: lessonContinuation ? {
@@ -8959,6 +8998,7 @@ function resumeSavedGame() {
         stateSnapshots.push(cloneState(state));
     }
     resumeRestoring = false;
+    liveReviewCache = Array.isArray(data.liveReviewCache) ? data.liveReviewCache.filter((r,i)=>r && r.ply===i && r.uci===moveHistoryUCI[i]) : [];
     if (data.lbGameId) lbGameId = String(data.lbGameId);
     if (data.moves.length && !moveHistoryUCI.length && !activeStudy) {
         // Corrupt record: land home, don't loop on it. Clear AFTER the
@@ -8992,6 +9032,7 @@ function resumeSavedGame() {
                 viewIndex: Math.max(0, Math.min(_buci.length,
                     typeof data.historyBranch.viewIndex === 'number' ? data.historyBranch.viewIndex : _buci.length)),
                 reviewResults: Array.isArray(data.historyBranch.reviewResults) ? data.historyBranch.reviewResults : null,
+                liveReviewCache: Array.isArray(data.historyBranch.liveReviewCache) ? data.historyBranch.liveReviewCache : [],
                 autoReviewKey: data.historyBranch.autoReviewKey || '',
                 reviewHighlightsOn: !!data.historyBranch.reviewHighlightsOn || typeof data.historyBranch.guideLinesBeforeCheckmate === 'boolean',
                 learningMode: !!data.historyBranch.learningMode,
@@ -9017,6 +9058,7 @@ function resumeSavedGame() {
     }
     updateToggleButtons();
     renderAll(); // re-persists the active record
+    if (typeof scheduleLiveReview === 'function') scheduleLiveReview(); // finish any unreviewed plies in idle time
     // No resume recap narration (v2.6.5): returning to a game is visual only.
     if (lessonContinuation && lessonContinuation.phase === 'waiting')
         maybeScheduleLessonContinuation();
@@ -9295,6 +9337,85 @@ function brilliantCheck(s, played, scored) {
         return 'the only good move — everything else loses';
     return null;
 }
+// ---- Incremental review (v3.5.0, Owner Jan 1) ----
+// Each move is reviewed at max depth in idle time AS IT HAPPENS and
+// cached per ply, so History at game end is instant — no long
+// compute then. The cache stays hidden during play (never shown as
+// highlights/help); reviewGame() publishes it. One ply per idle
+// slice, starting after a short delay, so board/mic/music/bot are
+// never blocked by more than the single-ply search the old
+// end-of-game review already ran per tick.
+function reviewPlyResult(s, uci, san, i) {
+    const legal = getLegalMoves(s);
+    const played = legal.find(mv => uciMatches(moveUCI(mv), uci));
+    if (!played) return null;
+    san = san || moveToSAN(s, played);
+    const scored = legal.map(mv => ({ move: mv,
+        score: -negamax(applyMoveRaw(s, mv), 1, -Infinity, Infinity) }))
+        .sort((a, b) => b.score - a.score);
+    const deep = reviewRootSearch(s, scored, uci);
+    const best = deep.best, playedScore = deep.playedScore;
+    const brilliantReason = brilliantCheck(s, played, scored);
+    const loss = Math.max(0, (best ? best.score : playedScore) - playedScore);
+    const flag = loss >= 300 ? 'blunder' : loss >= 150 ? 'mistake' : loss >= 70 ? 'inaccuracy' : 'good';
+    return { ply: i, uci, san, flag, loss: Math.round(loss),
+        brilliant: !!brilliantReason, brilliantReason: brilliantReason || '',
+        bestUCI: best ? moveUCI(best.move) : uci,
+        bestSAN: best ? moveToSAN(s, best.move) : san,
+        note: flag === 'good' ? '' :
+            `${san} ${flag === 'blunder' ? 'throws away material or the position' : flag === 'mistake' ? 'gives back a real advantage' : 'is a little loose'} — ${best ? moveToSAN(s, best.move) : ''} was stronger.` };
+}
+function liveReviewValidPrefix(moves) {
+    let n = 0;
+    while (n < moves.length && liveReviewCache[n] &&
+           liveReviewCache[n].ply === n && liveReviewCache[n].uci === moves[n]) n++;
+    if (liveReviewCache.length > n) liveReviewCache.length = n;
+    return n;
+}
+function scheduleLiveReview() {
+    if (modeState !== 'game' || activeStudy || lessonContinuation) return;
+    if (liveReviewTimer) return; // one idle worker at a time
+    const gen = liveReviewGen;
+    const run = () => {
+        liveReviewTimer = null;
+        if (gen !== liveReviewGen || modeState !== 'game' || activeStudy || lessonContinuation) return;
+        const moves = moveHistoryUCI.slice(), sans = moveHistorySAN.slice();
+        const done = liveReviewValidPrefix(moves);
+        if (done >= moves.length) return; // fully cached — History ready
+        // Replay to the first unreviewed ply, review just that one.
+        let s = initialState();
+        for (let i = 0; i < done; i++) {
+            const m = getLegalMoves(s).find(mv => uciMatches(moveUCI(mv), moves[i]));
+            if (!m) return;
+            s = applyMoveRaw(s, m);
+        }
+        const r = reviewPlyResult(s, moves[done], sans[done], done);
+        if (!r) return;
+        // Moves may have changed during the search (branch/reset):
+        // only keep the result if it still matches the live history.
+        if (gen !== liveReviewGen || moveHistoryUCI[done] !== moves[done] ||
+            liveReviewValidPrefix(moveHistoryUCI) !== done) { scheduleLiveReview(); return; }
+        liveReviewCache[done] = r;
+        if (typeof persistResumeState === 'function') persistResumeState();
+        if (done + 1 < moveHistoryUCI.length) scheduleLiveReview();
+    };
+    // Idle slice after a beat (render/narration/bot first); the
+    // timeout guarantees progress even if the page stays busy.
+    liveReviewTimer = setTimeout(() => {
+        if (window.requestIdleCallback) {
+            const id = requestIdleCallback(run, { timeout: 1500 });
+            liveReviewTimer = id; // truthy guard; cleared in run()
+        } else run();
+    }, 400);
+}
+function reviewCounts(results) {
+    const counts = { blunder: 0, mistake: 0, inaccuracy: 0, brilliant: 0, brilliantWhite: 0, brilliantBlack: 0 };
+    results.forEach((r, i) => {
+        if (r.brilliant) { counts.brilliant++; if (i % 2 === 0) counts.brilliantWhite++; else counts.brilliantBlack++; }
+        if (counts[r.flag] !== undefined) counts[r.flag]++;
+    });
+    return counts;
+}
 function reviewGame(opts) {
     const auto = !!(opts && opts.auto === true);
     const onDone = (opts && typeof opts.onDone === 'function') ? opts.onDone : null;
@@ -9310,55 +9431,12 @@ function reviewGame(opts) {
         summary.textContent = 'Play some moves first, then review the game here.';
         return;
     }
-    summary.textContent = 'Reviewing at max engine depth…';
-    // One move per tick so max-depth search never freezes the page.
-    const results = [];
-    let s = initialState();
-    const counts = { blunder: 0, mistake: 0, inaccuracy: 0, brilliant: 0, brilliantWhite: 0, brilliantBlack: 0 };
-    const total = movesSnap.length;
-    let i = 0;
-    try { reviewTT.clear(); } catch (_) {}
-    const step = () => {
-        if (myRun !== reviewRunId || moveHistoryUCI.join(',') !== movesSnap.join(',')) return; // reset / new game
-        if (i < total) {
-            summary.textContent = `Reviewing at max engine depth… move ${i + 1} of ${total}`;
-            const uci = movesSnap[i];
-            const legal = getLegalMoves(s);
-            const played = legal.find(mv => uciMatches(moveUCI(mv), uci));
-            if (!played) { i = total; setTimeout(step, 0); return; }
-            const san = sanSnap[i] || moveToSAN(s, played);
-            const scored = legal.map(mv => ({ move: mv,
-                score: -negamax(applyMoveRaw(s, mv), 1, -Infinity, Infinity) }))
-                .sort((a, b) => b.score - a.score);
-            // Flags/loss from the max-depth engine, not the bot tier.
-            const deep = reviewRootSearch(s, scored, uci);
-            const best = deep.best;
-            const playedScore = deep.playedScore;
-            const brilliantReason = brilliantCheck(s, played, scored);
-            if (brilliantReason) {
-                counts.brilliant++;
-                if (i % 2 === 0) counts.brilliantWhite++; else counts.brilliantBlack++;
-            }
-            const loss = Math.max(0, (best ? best.score : playedScore) - playedScore);
-            const flag = loss >= 300 ? 'blunder' : loss >= 150 ? 'mistake' : loss >= 70 ? 'inaccuracy' : 'good';
-            if (counts[flag] !== undefined) counts[flag]++;
-            const bestUCI = best ? moveUCI(best.move) : uci;
-            results.push({ ply: i, uci, san, flag, loss: Math.round(loss),
-                brilliant: !!brilliantReason, brilliantReason: brilliantReason || '',
-                bestUCI, bestSAN: best ? moveToSAN(s, best.move) : san,
-                note: flag === 'good' ? '' :
-                    `${san} ${flag === 'blunder' ? 'throws away material or the position' : flag === 'mistake' ? 'gives back a real advantage' : 'is a little loose'} — ${best ? moveToSAN(s, best.move) : ''} was stronger.` });
-            s = applyMoveRaw(s, played);
-            i++;
-            setTimeout(step, 0);
-            return;
-        }
+    const finish = results => {
         reviewResults = results;
-        renderMoveHistory(); // !! marks + brilliant count in the history list
-        // Paint the engine marks on the board right away (review
-        // highlights are auto-ON after checkmate; squares + badges).
+        renderMoveHistory();
         if (typeof renderBoard === 'function') renderBoard();
         if (typeof renderHistoryNav === 'function') renderHistoryNav();
+        const counts = reviewCounts(results);
         const flaggedCount = counts.blunder + counts.mistake + counts.inaccuracy;
         summary.textContent = `Max-depth review: ✨ ${counts.brilliant} brilliant !! (⚪ ${counts.brilliantWhite} · ⚫ ${counts.brilliantBlack}) · ` +
             `🔴 ${counts.blunder} blunder${counts.blunder === 1 ? '' : 's'} · ` +
@@ -9366,6 +9444,36 @@ function reviewGame(opts) {
             (!flaggedCount && !counts.brilliant ? ' — clean game, nicely played!' : '. Tap a coloured move below to jump to it.');
         if (!auto) narrate((identifyOpening() ? identifyOpening().replace('📖 ', '') + '. ' : '') + summary.textContent + (identifyMatingPattern() ? ' ' + identifyMatingPattern().replace('♟️ ', '') + '.' : ''));
         if (onDone) onDone(summary.textContent);
+    };
+    // Instant path: incremental cache already covers every move.
+    const cached = liveReviewValidPrefix(movesSnap);
+    if (cached >= movesSnap.length) { finish(liveReviewCache.slice(0, movesSnap.length)); return; }
+    // Otherwise compute only the missing tail, one ply per tick.
+    summary.textContent = 'Reviewing at max engine depth…';
+    const results = liveReviewCache.slice(0, cached);
+    let s = initialState();
+    for (let i = 0; i < cached; i++) {
+        const m = getLegalMoves(s).find(mv => uciMatches(moveUCI(mv), movesSnap[i]));
+        if (!m) break;
+        s = applyMoveRaw(s, m);
+    }
+    let i = results.length;
+    const total = movesSnap.length;
+    const step = () => {
+        if (myRun !== reviewRunId || moveHistoryUCI.join(',') !== movesSnap.join(',')) return;
+        if (i < total) {
+            summary.textContent = `Reviewing at max engine depth… move ${i + 1} of ${total}`;
+            const r = reviewPlyResult(s, movesSnap[i], sanSnap[i], i);
+            if (!r) { i = total; setTimeout(step, 0); return; }
+            results.push(r);
+            liveReviewCache[i] = r; // tail work also feeds the cache
+            const played = getLegalMoves(s).find(mv => uciMatches(moveUCI(mv), movesSnap[i]));
+            s = applyMoveRaw(s, played);
+            i++;
+            setTimeout(step, 0);
+            return;
+        }
+        finish(results);
     };
     setTimeout(step, 30);
 }
@@ -9617,7 +9725,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.4.9';
+const APP_VERSION = 'v3.5.0';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -9897,8 +10005,10 @@ function onlRebuild(moves) {
     }
     viewIndex = moveHistoryUCI.length;
     selectedSq = null;
+    liveReviewCache = (liveReviewCache || []).filter((r,i)=>r && r.ply===i && r.uci===moveHistoryUCI[i]);
     if (online && online.myColor) flipped = online.myColor === 'b';
     renderAll();
+    if (typeof scheduleLiveReview === 'function') scheduleLiveReview();
 }
 function onlComputeResult() {
     const legal = getLegalMoves(state);
@@ -11611,7 +11721,7 @@ function init() {
     renderPuzzleTab();
     const autoResumedOnline = initOnline(); // online wins over local
     if (!onlinePendingInvite && !autoResumedOnline) autoRestoreResume();
-    // Freestyle branch record (v3.4.9): if a refresh/sync dropped the
+    // Freestyle branch record (v3.5.0): if a refresh/sync dropped the
     // in-memory branch, rebuild the saved ORIGINAL so Resume returns
     // to it exactly. Only when current moves match the branch or original.
     try {
@@ -11627,6 +11737,7 @@ function init() {
                     historyBranch = { uci:_uci, san:_san, snapshots:_sn,
                         viewIndex: Math.max(0,Math.min(_uci.length,_hb.originalViewIndex||0)),
                         reviewResults: Array.isArray(_hb.reviewResults)?_hb.reviewResults:null,
+                        liveReviewCache: Array.isArray(_hb.liveReviewCache)?_hb.liveReviewCache:[],
                         autoReviewKey:_hb.autoReviewKey||'', reviewHighlightsOn:!!_hb.reviewHighlightsOn,
                         learningMode:!!_hb.learningMode, endBubbleShownKey:'' };
                     renderAll();
@@ -12327,7 +12438,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.4.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.5.0', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
