@@ -663,7 +663,7 @@
         #piecesCat{overflow:visible}
         #piecesCat>summary{border-radius:14px}
         #piecesCat[open]>summary{border-radius:14px 14px 0 0}
-        /* Board theme + board size also drive the preview (v3.4.8, Owner
+        /* Board theme + board size also drive the preview (v3.4.9, Owner
            Jan 1): cells use the exact board square colours for the chosen
            theme, and the pill scales with the board-size preset while
            staying small (240-320px, Large = 300px as before). */
@@ -694,7 +694,7 @@
         .set-row button, .set-row select { justify-self: start; max-width: 100%; }
         @media (max-width: 520px) { .set-row { grid-template-columns: 1fr; } .set-row button, .set-row select { width: 100%; } }
 
-        /* Desktop layout (v3.4.8, Owner Jan 1): Coach + narrator sit
+        /* Desktop layout (v3.4.9, Owner Jan 1): Coach + narrator sit
            underneath the board so the board gets the room; the listening
            (live) pill, timer/clock, Back/Next nav and the Moves toggles
            live in a right rail beside the board. Mobile (<1024px) is
@@ -716,7 +716,8 @@
             #desktopRail{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px;min-width:0}
             .side-col{grid-column:2;grid-row:2;width:100%;min-width:0}
             #desktopRail #voiceStatusPill{flex-wrap:wrap}
-            #desktopRail #clockBar,#desktopRail #navBar,#desktopRail #movesFilterGuideSection{width:100%}
+            #desktopRail #clockBar,#desktopRail #navBar,#desktopRail #historyReviewBanner,#desktopRail #movesFilterGuideSection{width:100%}
+            #desktopRail #btnResumeHistory{display:block;width:100%;margin:8px 0 0;padding:10px 14px;font-size:14px}
             #desktopRail #navBar{justify-content:center}
             #desktopRail #navBar button{flex:1 1 auto}
             .coach-narrator-under{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
@@ -754,7 +755,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.4.8 · Jan 1</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.4.9 · Jan 1</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -941,7 +942,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.4.8</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.4.9</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -1242,7 +1243,7 @@
 
                 <!-- History Navigation Bar -->
                 <div id="navBar" class="flex flex-wrap items-center justify-center gap-2 bg-slate-900/80 border border-slate-700/60 rounded-2xl p-2.5" aria-label="History navigation">
-                    <button id="navStartBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition" title="Start">|&lt;</button>
+                    <button id="navStartBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition" title="Starting position">|&lt; Starting position</button>
                     <button id="navBackBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition">&lt; Back</button>
                     <span id="navPositionBadge" class="px-4 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono font-bold text-cyan-300">Live • 0/0</span>
                     <button id="btnReset" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-600 transition" title="Double-tap to reset the board to the starting position">↺ Reset board</button>
@@ -1254,7 +1255,7 @@
                     <span id="historyReviewText">Reviewing earlier move</span>
                     <button id="btnResumeHistory" class="hidden ml-2 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition" title="Leave the freestyle branch and return to the exact history position you left">▶ Resume history</button>
                 </div>
-                <!-- Coach + narrator underneath the board (v3.4.8 desktop; same order on mobile) -->
+                <!-- Coach + narrator underneath the board (v3.4.9 desktop; same order on mobile) -->
                 <div class="coach-narrator-under">
                 <!-- Study Step Coach Banner -->
                 <div id="studyCoachBanner" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-2xl p-4 space-y-2.5">
@@ -1312,7 +1313,7 @@
                 </div>
             </div>
 
-            <!-- Desktop right rail (v3.4.8): listening pill, timer, Back/Next, toggles beside the board -->
+            <!-- Desktop right rail (v3.4.9): listening pill, timer, Back/Next, toggles beside the board -->
             <div id="desktopRail" aria-label="Game controls"></div>
 
             <!-- Right: Lessons, then Tabs (Openings / Mates / History) -->
@@ -1415,7 +1416,7 @@
 
 
 <script>
-/* Desktop rail relocation (v3.4.8): at >=1024px move the listening
+/* Desktop rail relocation (v3.4.9): at >=1024px move the listening
    pill (status only, never a toggle), timer/clock, Back/Next nav and
    Moves toggles into the right rail beside the board; below that,
    restore each node to its original spot so mobile is unchanged.
@@ -1423,7 +1424,7 @@
    above where the listening pill sits on mobile. */
 (function(){
   var rail=document.getElementById('desktopRail'); if(!rail) return;
-  var ids=['voiceStatusPill','clockBar','navBar','movesFilterGuideSection'];
+  var ids=['voiceStatusPill','clockBar','navBar','historyReviewBanner','movesFilterGuideSection'];
   var homes={};
   ids.forEach(function(id){var el=document.getElementById(id); if(el) homes[id]={el:el,parent:el.parentNode,next:el.nextSibling};});
   var mq=window.matchMedia('(min-width: 1024px)');
@@ -1829,14 +1830,13 @@ function historyBranchLabel(idx) {
 }
 function startHistoryBranchIfNeeded() {
     if (historyBranch || modeState !== 'game' || onlineApplying) return false;
-    if (activeStudy || lessonContinuation) return false; // lessons keep their own explore/retry flow
     if (viewIndex >= moveHistoryUCI.length) return false;
     historyBranch = {
         uci: moveHistoryUCI.slice(),
         san: moveHistorySAN.slice(),
         snapshots: stateSnapshots.map(cloneState),
         viewIndex,
-        reviewResults: reviewResults ? reviewResults.slice() : null,
+        reviewResults: reviewResults ? JSON.parse(JSON.stringify(reviewResults)) : null,
         autoReviewKey,
         reviewHighlightsOn,
         learningMode,
@@ -1859,7 +1859,7 @@ function resumeHistoryBranch() {
     moveHistoryUCI = saved.uci.slice();
     moveHistorySAN = saved.san.slice();
     stateSnapshots = saved.snapshots.map(cloneState);
-    reviewResults = saved.reviewResults ? saved.reviewResults.slice() : null;
+    reviewResults = saved.reviewResults ? JSON.parse(JSON.stringify(saved.reviewResults)) : null;
     autoReviewKey = saved.autoReviewKey || '';
     reviewHighlightsOn = !!saved.reviewHighlightsOn;
     learningMode = !!saved.learningMode;
@@ -4930,6 +4930,15 @@ function renderHistoryNav() {
         ? `${viewIndex === total ? '🌿 Freestyle' : '🌿 Freestyle review'} • ${viewIndex}/${total}`
         : (viewIndex === total ? `Live • ${viewIndex}/${total}` : `Review • ${viewIndex}/${total}`);
     if (resumeBtn) resumeBtn.classList.toggle('hidden', !historyBranch);
+    try {
+        if (historyBranch) localStorage.setItem('luminachess_history_branch', JSON.stringify({
+            original: historyBranch.uci.slice(), originalViewIndex: historyBranch.viewIndex,
+            branch: moveHistoryUCI.slice(), branchViewIndex: viewIndex,
+            reviewHighlightsOn: historyBranch.reviewHighlightsOn, learningMode: historyBranch.learningMode,
+            reviewResults: historyBranch.reviewResults, autoReviewKey: historyBranch.autoReviewKey, savedAt: Date.now()
+        }));
+        else localStorage.removeItem('luminachess_history_branch');
+    } catch (_) {}
     if (banner) {
         const isRev = viewIndex < total;
         banner.classList.toggle('hidden', !(isRev || historyBranch));
@@ -9608,7 +9617,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.4.8';
+const APP_VERSION = 'v3.4.9';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -11602,6 +11611,29 @@ function init() {
     renderPuzzleTab();
     const autoResumedOnline = initOnline(); // online wins over local
     if (!onlinePendingInvite && !autoResumedOnline) autoRestoreResume();
+    // Freestyle branch record (v3.4.9): if a refresh/sync dropped the
+    // in-memory branch, rebuild the saved ORIGINAL so Resume returns
+    // to it exactly. Only when current moves match the branch or original.
+    try {
+        if (!historyBranch && modeState === 'game') {
+            const _hb = JSON.parse(localStorage.getItem('luminachess_history_branch') || 'null');
+            const _same = (a,b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((u,i)=>uciMatches(u,b[i]));
+            if (_hb && Array.isArray(_hb.original) && _hb.original.length &&
+                (_same(moveHistoryUCI,_hb.branch) || _same(moveHistoryUCI,_hb.original))) {
+                let _bs = initialState(); const _sn=[cloneState(_bs)],_san=[],_uci=[];
+                for (const _u of _hb.original) { const _m=getLegalMoves(_bs).find(mv=>uciMatches(moveUCI(mv),_u)); if(!_m) break;
+                    _san.push(moveToSAN(_bs,_m)); _bs=applyMoveRaw(_bs,_m); _uci.push(moveUCI(_m)); _sn.push(cloneState(_bs)); }
+                if (_uci.length === _hb.original.length) {
+                    historyBranch = { uci:_uci, san:_san, snapshots:_sn,
+                        viewIndex: Math.max(0,Math.min(_uci.length,_hb.originalViewIndex||0)),
+                        reviewResults: Array.isArray(_hb.reviewResults)?_hb.reviewResults:null,
+                        autoReviewKey:_hb.autoReviewKey||'', reviewHighlightsOn:!!_hb.reviewHighlightsOn,
+                        learningMode:!!_hb.learningMode, endBubbleShownKey:'' };
+                    renderAll();
+                }
+            }
+        }
+    } catch (_) {}
 }
 
 if (document.readyState === 'loading') {
@@ -12295,7 +12327,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.4.8', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.4.9', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
