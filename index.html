@@ -757,7 +757,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         LuminaChess Studio
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.5.3 · Jan 1</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself · 💡 move helpers above the board · Openings, Mates, Voice & Narrator · <span class="text-slate-500">v3.5.4 · Jan 1</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -944,7 +944,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.5.3</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.5.4</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -4278,6 +4278,7 @@ function moveSearchScore(s, m) {
     return v;
 }
 function negamax(s, depth, alpha, beta) {
+    if (typeof reviewSearchDeadline !== 'undefined' && reviewSearchDeadline && (++reviewNodeCount & 255) === 0 && Date.now() > reviewSearchDeadline) throw { reviewTimeout: true };
     if (depth === 0) return evaluatePosition(s);
     const legal = getLegalMoves(s);
     if (legal.length === 0) return isInCheck(s.board, s.turn) ? -100000 - depth : 0;
@@ -9086,7 +9087,7 @@ function resumeSavedGame() {
     }
     updateToggleButtons();
     renderAll(); // re-persists the active record
-    if (typeof scheduleLiveReview === 'function') scheduleLiveReview(); // finish any unreviewed plies in idle time
+    if (typeof scheduleLiveReview === 'function') scheduleLiveReview(10000); // v3.5.4: backlog resumes 10s after re-entry, never during load
     // No resume recap narration (v2.6.5): returning to a game is visual only.
     if (lessonContinuation && lessonContinuation.phase === 'waiting')
         maybeScheduleLessonContinuation();
@@ -9260,7 +9261,7 @@ function reviewBestMove(s) {
 // Candidate moves get a deeper search with capture quiescence,
 // because the shallow review search can't see past a queen sac.
 function reviewQSearch(s, alpha, beta, ply) {
-    if (reviewSearchDeadline && (++reviewNodeCount & 2047) === 0 && Date.now() > reviewSearchDeadline)
+    if (reviewSearchDeadline && (++reviewNodeCount & 255) === 0 && Date.now() > reviewSearchDeadline)
         throw { reviewTimeout: true };
     const inCheck = isInCheck(s.board, s.turn);
     let best = inCheck ? -Infinity : evaluatePosition(s);
@@ -9293,9 +9294,9 @@ function reviewQSearch(s, alpha, beta, ply) {
     return best;
 }
 const reviewTT = new Map();
-let reviewSearchDeadline = 0, reviewNodeCount = 0; // Super GM time budget
+var reviewSearchDeadline = 0, reviewNodeCount = 0; // var: negamax deadline check may run before this line // Super GM time budget
 function reviewDeepSearch(s, depth, alpha, beta) {
-    if (reviewSearchDeadline && (++reviewNodeCount & 2047) === 0 && Date.now() > reviewSearchDeadline)
+    if (reviewSearchDeadline && (++reviewNodeCount & 255) === 0 && Date.now() > reviewSearchDeadline)
         throw { reviewTimeout: true };
     if (depth === 0) return reviewQSearch(s, alpha, beta, 0);
     const key = positionKey(s) + '|' + depth + '|' +
@@ -9378,18 +9379,23 @@ function reviewPlyResult(s, uci, san, i, budgetMs) {
     const played = legal.find(mv => uciMatches(moveUCI(mv), uci));
     if (!played) return null;
     san = san || moveToSAN(s, played);
-    const scored = legal.map(mv => ({ move: mv,
-        score: -negamax(applyMoveRaw(s, mv), 1, -Infinity, Infinity) }))
-        .sort((a, b) => b.score - a.score);
-    let best, playedScore, brilliantReason = null;
+    let scored, best, playedScore, brilliantReason = null;
     try {
+        // v3.5.4: deadline covers the shallow pass too — it ran
+        // unbounded before and could block the phone on re-entry.
         if (budgetMs) { reviewNodeCount = 0; reviewSearchDeadline = Date.now() + budgetMs; }
+        scored = legal.map(mv => ({ move: mv,
+            score: -negamax(applyMoveRaw(s, mv), 1, -Infinity, Infinity) }))
+            .sort((a, b) => b.score - a.score);
         const deep = reviewRootSearch(s, scored, uci);
         best = deep.best; playedScore = deep.playedScore;
         brilliantReason = brilliantCheck(s, played, scored);
     } catch (e) {
         if (!e || !e.reviewTimeout) throw e;
-        // Freeze guard: fall back to shallow scores, never block UI.
+        // Freeze guard: fall back to shallow/static scores, never block UI.
+        if (!scored) scored = legal.map(mv => ({ move: mv,
+            score: -evaluatePosition(applyMoveRaw(s, mv)) }))
+            .sort((a, b) => b.score - a.score);
         best = scored[0] ? { move: scored[0].move, score: scored[0].score } : null;
         const pe = scored.find(x => moveUCI(x.move) === uci);
         playedScore = pe ? pe.score : (best ? best.score : 0);
@@ -9410,13 +9416,14 @@ function liveReviewValidPrefix(moves) {
     if (liveReviewCache.length > n) liveReviewCache.length = n;
     return n;
 }
-function scheduleLiveReview() {
+function scheduleLiveReview(delayMs) {
     if (modeState !== 'game' || activeStudy || lessonContinuation) return;
     if (liveReviewTimer) return; // one idle worker at a time
     const gen = liveReviewGen;
     const run = () => {
         liveReviewTimer = null;
         if (gen !== liveReviewGen || modeState !== 'game' || activeStudy || lessonContinuation) return;
+        if (document.hidden) { scheduleLiveReview(5000); return; } // never search while backgrounded
         const moves = moveHistoryUCI.slice(), sans = moveHistorySAN.slice();
         const done = liveReviewValidPrefix(moves);
         if (done >= moves.length) return; // fully cached — History ready
@@ -9427,7 +9434,7 @@ function scheduleLiveReview() {
             if (!m) return;
             s = applyMoveRaw(s, m);
         }
-        const r = reviewPlyResult(s, moves[done], sans[done], done, 220);
+        const r = reviewPlyResult(s, moves[done], sans[done], done, 70);
         if (!r) return;
         // Moves may have changed during the search (branch/reset):
         // only keep the result if it still matches the live history.
@@ -9435,7 +9442,7 @@ function scheduleLiveReview() {
             liveReviewValidPrefix(moveHistoryUCI) !== done) { scheduleLiveReview(); return; }
         liveReviewCache[done] = r;
         if (typeof persistResumeState === 'function') persistResumeState();
-        if (done + 1 < moveHistoryUCI.length) scheduleLiveReview();
+        if (done + 1 < moveHistoryUCI.length) scheduleLiveReview(3000); // breathe between plies
     };
     // Idle slice after a beat (render/narration/bot first); the
     // timeout guarantees progress even if the page stays busy.
@@ -9444,7 +9451,7 @@ function scheduleLiveReview() {
             const id = requestIdleCallback(run, { timeout: 4000 });
             liveReviewTimer = id; // truthy guard; cleared in run()
         } else run();
-    }, 1200);
+    }, typeof delayMs === 'number' ? delayMs : 3000);
 }
 function reviewCounts(results) {
     const counts = { blunder: 0, mistake: 0, inaccuracy: 0, brilliant: 0, brilliantWhite: 0, brilliantBlack: 0 };
@@ -9501,14 +9508,14 @@ function reviewGame(opts) {
         if (myRun !== reviewRunId || moveHistoryUCI.join(',') !== movesSnap.join(',')) return;
         if (i < total) {
             summary.textContent = `Reviewing at max engine depth… move ${i + 1} of ${total}`;
-            const r = reviewPlyResult(s, movesSnap[i], sanSnap[i], i, 600);
+            const r = reviewPlyResult(s, movesSnap[i], sanSnap[i], i, 200);
             if (!r) { i = total; setTimeout(step, 0); return; }
             results.push(r);
             liveReviewCache[i] = r; // tail work also feeds the cache
             const played = getLegalMoves(s).find(mv => uciMatches(moveUCI(mv), movesSnap[i]));
             s = applyMoveRaw(s, played);
             i++;
-            setTimeout(step, 0);
+            setTimeout(step, 300); // v3.5.4: yield to UI between plies
             return;
         }
         finish(results);
@@ -9763,7 +9770,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.5.3';
+const APP_VERSION = 'v3.5.4';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -12479,7 +12486,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.5.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.5.4', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
