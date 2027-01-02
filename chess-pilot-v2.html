@@ -757,7 +757,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 bg-clip-text text-transparent">
                         Chess Pilot v2
                     </h1>
-                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v3.5.2 · Jan 1</span></p>
+                    <p class="text-xs text-slate-400">Open board vs yourself • 💡 move helpers above the board • 55 openings • 16 mates • 58 puzzles · <span class="text-slate-500">v3.5.3 · Jan 1</span></p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -944,7 +944,7 @@
         <div id="settingsPanel" class="hidden bg-slate-900/85 border border-slate-700/60 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="btnSettingsClose" aria-expanded="true" aria-controls="settingsPanel" class="flex items-center gap-1 text-sm font-extrabold text-slate-100 px-2 py-1 -ml-2 rounded-lg hover:bg-slate-800 transition" title="Collapse Settings">⚙️ Settings <span aria-hidden="true">▾</span></button>
-                <span class="text-[11px] text-slate-400">Tap a category · v3.5.2</span>
+                <span class="text-[11px] text-slate-400">Tap a category · v3.5.3</span>
                 <button type="button" id="btnSettingsCollapse" aria-label="Collapse Settings" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">Collapse ▴</button>
             </div>
 
@@ -9347,7 +9347,7 @@ function brilliantCheck(s, played, scored) {
 // slice, starting after a short delay, so board/mic/music/bot are
 // never blocked by more than the single-ply search the old
 // end-of-game review already ran per tick.
-function reviewPlyResult(s, uci, san, i) {
+function reviewPlyResult(s, uci, san, i, budgetMs) {
     const legal = getLegalMoves(s);
     const played = legal.find(mv => uciMatches(moveUCI(mv), uci));
     if (!played) return null;
@@ -9355,9 +9355,19 @@ function reviewPlyResult(s, uci, san, i) {
     const scored = legal.map(mv => ({ move: mv,
         score: -negamax(applyMoveRaw(s, mv), 1, -Infinity, Infinity) }))
         .sort((a, b) => b.score - a.score);
-    const deep = reviewRootSearch(s, scored, uci);
-    const best = deep.best, playedScore = deep.playedScore;
-    const brilliantReason = brilliantCheck(s, played, scored);
+    let best, playedScore, brilliantReason = null;
+    try {
+        if (budgetMs) { reviewNodeCount = 0; reviewSearchDeadline = Date.now() + budgetMs; }
+        const deep = reviewRootSearch(s, scored, uci);
+        best = deep.best; playedScore = deep.playedScore;
+        brilliantReason = brilliantCheck(s, played, scored);
+    } catch (e) {
+        if (!e || !e.reviewTimeout) throw e;
+        // Freeze guard: fall back to shallow scores, never block UI.
+        best = scored[0] ? { move: scored[0].move, score: scored[0].score } : null;
+        const pe = scored.find(x => moveUCI(x.move) === uci);
+        playedScore = pe ? pe.score : (best ? best.score : 0);
+    } finally { reviewSearchDeadline = 0; }
     const loss = Math.max(0, (best ? best.score : playedScore) - playedScore);
     const flag = loss >= 300 ? 'blunder' : loss >= 150 ? 'mistake' : loss >= 70 ? 'inaccuracy' : 'good';
     return { ply: i, uci, san, flag, loss: Math.round(loss),
@@ -9391,7 +9401,7 @@ function scheduleLiveReview() {
             if (!m) return;
             s = applyMoveRaw(s, m);
         }
-        const r = reviewPlyResult(s, moves[done], sans[done], done);
+        const r = reviewPlyResult(s, moves[done], sans[done], done, 220);
         if (!r) return;
         // Moves may have changed during the search (branch/reset):
         // only keep the result if it still matches the live history.
@@ -9405,10 +9415,10 @@ function scheduleLiveReview() {
     // timeout guarantees progress even if the page stays busy.
     liveReviewTimer = setTimeout(() => {
         if (window.requestIdleCallback) {
-            const id = requestIdleCallback(run, { timeout: 1500 });
+            const id = requestIdleCallback(run, { timeout: 4000 });
             liveReviewTimer = id; // truthy guard; cleared in run()
         } else run();
-    }, 400);
+    }, 1200);
 }
 function reviewCounts(results) {
     const counts = { blunder: 0, mistake: 0, inaccuracy: 0, brilliant: 0, brilliantWhite: 0, brilliantBlack: 0 };
@@ -9465,7 +9475,7 @@ function reviewGame(opts) {
         if (myRun !== reviewRunId || moveHistoryUCI.join(',') !== movesSnap.join(',')) return;
         if (i < total) {
             summary.textContent = `Reviewing at max engine depth… move ${i + 1} of ${total}`;
-            const r = reviewPlyResult(s, movesSnap[i], sanSnap[i], i);
+            const r = reviewPlyResult(s, movesSnap[i], sanSnap[i], i, 600);
             if (!r) { i = total; setTimeout(step, 0); return; }
             results.push(r);
             liveReviewCache[i] = r; // tail work also feeds the cache
@@ -9727,7 +9737,7 @@ function populateStudyLists() {
 // intents (queued offline, resent until ack); host validates + broadcasts
 // authoritative state (moves + FEN). Chess is perfect-information, so no
 // hidden-card sanitizing is needed.
-const APP_VERSION = 'v3.5.2';
+const APP_VERSION = 'v3.5.3';
 const ONLINE_MQTT_CDNS = [
     'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
     'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -12434,7 +12444,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='LuminaChess', VER='v3.5.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='LuminaChess', VER='v3.5.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
